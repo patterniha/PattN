@@ -59,7 +59,7 @@ mkdir -p "$destination"
 # Preserve the complete official bin/ tree, including future upstream assets and Cores.
 cp -a "$source_bin/." "$destination/"
 
-# PattN: Xray-core from patterniha/Xray-core and the geo files from Chocolate4U, as in PattN's desktop packages
+# PattN: Xray-core from patterniha/Xray-core and the geo files from FDeghy, as in PattN's desktop packages
 case "$rid" in
   linux-x64) xray_asset="Xray-linux-64.zip" ;;
   linux-arm64) xray_asset="Xray-linux-arm64-v8a.zip" ;;
@@ -72,7 +72,7 @@ unzip -q -o "$temporary_directory/xray-core.zip" xray -d "$temporary_directory/x
 cp "$temporary_directory/xray-core/xray" "$destination/xray/xray"
 for geo_file in geosite.dat geoip.dat; do
   curl --fail --location --retry 3 --retry-delay 2 --silent --show-error \
-    --output "$destination/$geo_file" "https://github.com/Chocolate4U/Iran-v2ray-rules/releases/latest/download/$geo_file"
+    --output "$destination/$geo_file" "https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/$geo_file"
 done
 mkdir -p "$destination/srss"
 for rule_set in geosite-category-ir geoip-ir; do
@@ -89,4 +89,4 @@ if [ -f "$destination/sing_box/libcronet.so" ]; then
 fi
 
 printf 'Integrated complete upstream %s Core/data bin payload into %s\n' "$rid" "$destination"
-printf 'Replaced Xray-core with patterniha/Xray-core and the geo files with Chocolate4U'"'"'s\n'
+printf 'Replaced Xray-core with patterniha/Xray-core and the geo files with FDeghy'"'"'s\n'

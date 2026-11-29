@@ -112,11 +112,11 @@ jobs:
       run: |
         bash package-aether.sh "$Target-$Arch" "PattN-$Target-$Arch/bin"
 
-    - name: Bundle Chocolate4U geo files
+    - name: Bundle FDeghy geo files and Iran rule-sets
       run: |
         set -euo pipefail
-        wget -nv -O "PattN-$Target-$Arch/bin/geosite.dat" "https://github.com/Chocolate4U/Iran-v2ray-rules/releases/latest/download/geosite.dat"
-        wget -nv -O "PattN-$Target-$Arch/bin/geoip.dat" "https://github.com/Chocolate4U/Iran-v2ray-rules/releases/latest/download/geoip.dat"
+        wget -nv -O "PattN-$Target-$Arch/bin/geosite.dat" "https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/geosite.dat"
+        wget -nv -O "PattN-$Target-$Arch/bin/geoip.dat" "https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/geoip.dat"
         mkdir -p "PattN-$Target-$Arch/bin/srss"
         wget -nv -O "PattN-$Target-$Arch/bin/srss/geosite-category-ir.srs" "https://raw.githubusercontent.com/chocolate4u/Iran-sing-box-rules/rule-set/geosite-category-ir.srs"
         wget -nv -O "PattN-$Target-$Arch/bin/srss/geoip-ir.srs" "https://raw.githubusercontent.com/chocolate4u/Iran-sing-box-rules/rule-set/geoip-ir.srs"

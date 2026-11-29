@@ -307,7 +307,7 @@ jobs:
             New-Item -ItemType Directory -Path $destinationBin -Force | Out-Null
             Copy-Item -Path (Join-Path $sourceBin '*') -Destination $destinationBin -Recurse -Force
           }
-          # PattN: patterniha/Xray-core and Chocolate4U's geo files, as in PattN's desktop packages
+          # PattN: patterniha/Xray-core and FDeghy's geo files, as in PattN's desktop packages
           & ./v2rayN/v2rayN.WebAPI/Scripts/add-pattn-cores.ps1 -Rid win-x64 `
             -BinDirectory (Join-Path $publishDirectory 'bin'), (Join-Path $previousDirectory 'bin')
           foreach ($directory in @($publishDirectory, $previousDirectory)) {
@@ -468,7 +468,7 @@ jobs:
           $destinationBin = Join-Path $publishDirectory 'bin'
           New-Item -ItemType Directory -Path $destinationBin -Force | Out-Null
           Copy-Item -Path (Join-Path $sourceBin '*') -Destination $destinationBin -Recurse -Force
-          # PattN: patterniha/Xray-core and Chocolate4U's geo files, as in PattN's desktop packages
+          # PattN: patterniha/Xray-core and FDeghy's geo files, as in PattN's desktop packages
           & ./v2rayN/v2rayN.WebAPI/Scripts/add-pattn-cores.ps1 -Rid win-arm64 -BinDirectory $destinationBin
           foreach ($relative in @('xray\xray.exe','sing_box\sing-box.exe','mihomo\mihomo.exe','geoip.dat','geosite.dat','geoip.metadb','Country.mmdb')) {
             $required = Join-Path $destinationBin $relative

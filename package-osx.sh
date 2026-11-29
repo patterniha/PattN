@@ -24,9 +24,9 @@ chmod +x "$OutputPath/bin/xray/xray"
 # or signature check fails the package, so a broken or foreign download never ships
 bash "$(cd "$(dirname "$0")" && pwd)/package-aether.sh" "$Arch" "$OutputPath/bin" || exit 1
 
-# PattN: bundle Chocolate4U geo files
-wget -nv -O "$OutputPath/bin/geosite.dat" "https://github.com/Chocolate4U/Iran-v2ray-rules/releases/latest/download/geosite.dat"
-wget -nv -O "$OutputPath/bin/geoip.dat" "https://github.com/Chocolate4U/Iran-v2ray-rules/releases/latest/download/geoip.dat"
+# PattN: bundle FDeghy geo files and Iran rule-sets
+wget -nv -O "$OutputPath/bin/geosite.dat" "https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/geosite.dat"
+wget -nv -O "$OutputPath/bin/geoip.dat" "https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/geoip.dat"
 mkdir -p "$OutputPath/bin/srss"
 wget -nv -O "$OutputPath/bin/srss/geosite-category-ir.srs" "https://raw.githubusercontent.com/chocolate4u/Iran-sing-box-rules/rule-set/geosite-category-ir.srs"
 wget -nv -O "$OutputPath/bin/srss/geoip-ir.srs" "https://raw.githubusercontent.com/chocolate4u/Iran-sing-box-rules/rule-set/geoip-ir.srs"
