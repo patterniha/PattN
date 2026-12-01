@@ -42,7 +42,7 @@ public partial class CoreConfigV2rayService
             var simpleDnsItem = context.SimpleDnsItem;
             var dnsItem = new Dns4Ray();
 
-            var strategy4Freedom = simpleDnsItem?.Strategy4Freedom ?? Global.AsIs;
+            var strategy4Freedom = simpleDnsItem.Strategy4Freedom ?? Global.AsIs;
             //Outbound Freedom domainStrategy
             if (strategy4Freedom.IsNotEmpty() && strategy4Freedom != Global.AsIs)
             {
@@ -53,7 +53,7 @@ public partial class CoreConfigV2rayService
                 }
             }
 
-            var strategy4Proxy = simpleDnsItem?.Strategy4Proxy ?? Global.AsIs;
+            var strategy4Proxy = simpleDnsItem.Strategy4Proxy ?? Global.AsIs;
             //Outbound Proxy domainStrategy
             if (strategy4Proxy.IsNotEmpty() && strategy4Proxy != Global.AsIs)
             {
@@ -75,7 +75,7 @@ public partial class CoreConfigV2rayService
                     });
             }
 
-            var strategy4DialProxy = simpleDnsItem?.Strategy4ProxyDial ?? Global.AsIs;
+            var strategy4DialProxy = simpleDnsItem.Strategy4ProxyDial ?? Global.AsIs;
             //Outbound DialProxy domainStrategy
             if (strategy4DialProxy.IsNotEmpty() && strategy4DialProxy != Global.AsIs)
             {
@@ -93,12 +93,19 @@ public partial class CoreConfigV2rayService
                     });
             }
 
-            FillDnsServers(dnsItem);
+            var plan = BuildDnsRoutingPlan(simpleDnsItem);
+            var fakeIPMatchDomain = BuildFakeIPMatchDomain(plan, simpleDnsItem);
+            if (fakeIPMatchDomain.Count > 0)
+            {
+                GenFakeDns(simpleDnsItem);
+            }
+
+            FillDnsServers(dnsItem, plan, fakeIPMatchDomain);
             FillDnsHosts(dnsItem);
 
             dnsItem.disableFallbackIfMatch = true;
-            dnsItem.serveStale = simpleDnsItem?.ServeStale is true ? true : null;
-            dnsItem.enableParallelQuery = simpleDnsItem?.ParallelQuery is true ? true : null;
+            dnsItem.serveStale = simpleDnsItem.ServeStale is true ? true : null;
+            dnsItem.enableParallelQuery = simpleDnsItem.ParallelQuery is true ? true : null;
 
             if (simpleDnsItem.BlockAAAAQuery == true)
             {
@@ -165,8 +172,8 @@ public partial class CoreConfigV2rayService
 
     private void CheckFakeIPRanges()
     {
-        var simpleDnsItem = _config.SimpleDNSItem;
-        if (simpleDnsItem?.FakeIP != true)
+        var simpleDnsItem = context.SimpleDnsItem;
+        if (simpleDnsItem.FakeIP != true)
         {
             return;
         }
@@ -181,10 +188,10 @@ public partial class CoreConfigV2rayService
         }
     }
 
-    private void GenFakeDns()
+    private void GenFakeDns(SimpleDNSItem simpleDnsItem)
     {
         // PattN: the IPv4 pool is checked and sized by the same rule as the IPv6 one, min(addresses - 1, 65535)
-        if (!FakeIPUtils.TryParseIPv4Range(_config.SimpleDNSItem.FakeIPRange, out var fakeipRange, out var poolSize))
+        if (!FakeIPUtils.TryParseIPv4Range(simpleDnsItem.FakeIPRange, out var fakeipRange, out var poolSize))
         {
             throw new ArgumentException("Invalid IPv4 FakeIP range.");
         }
@@ -194,10 +201,10 @@ public partial class CoreConfigV2rayService
             poolSize = poolSize,
         };
         _coreConfig.fakedns = JsonUtils.SerializeToNode(fakeDns);
-        // PattN: the IPv6 pool is on unless turned off (ConfigHandler sets it on)
-        if (_config.SimpleDNSItem.FakeIPv6 != false && _config.SimpleDNSItem.BlockAAAAQuery != true)
+        // PattN: the IPv6 pool is on unless turned off (ConfigTextHandler sets it on)
+        if (simpleDnsItem.FakeIPv6 != false && simpleDnsItem.BlockAAAAQuery != true)
         {
-            if (!FakeIPUtils.TryParseIPv6Range(_config.SimpleDNSItem.FakeIPv6Range, out var range6, out var poolSize6))
+            if (!FakeIPUtils.TryParseIPv6Range(simpleDnsItem.FakeIPv6Range, out var range6, out var poolSize6))
             {
                 throw new ArgumentException("Invalid IPv6 FakeIP range.");
             }
@@ -207,84 +214,110 @@ public partial class CoreConfigV2rayService
         }
     }
 
-    private void FillDnsServers(Dns4Ray dnsItem)
+    /// <summary>
+    /// Side-effect free result of parsing the configured DNS servers and routing rules.
+    /// </summary>
+    private sealed class DnsRoutingPlan
     {
-        var simpleDNSItem = context.SimpleDnsItem;
+        public List<string> DirectDns { get; init; } = [];
+        public List<string> RemoteDns { get; init; } = [];
+        public List<string> BootstrapDns { get; init; } = [];
+        public HashSet<string> DnsServerDomains { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public HashSet<string> DirectDomainList { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public HashSet<string> DirectGeositeList { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public HashSet<string> ProxyDomainList { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public HashSet<string> ProxyGeositeList { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public HashSet<string> ExpectedDomainList { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public HashSet<string> ExpectedIPs { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public HashSet<string> ExpectedRegions { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public bool UseDirectDns { get; set; }
+    }
 
-        var directDNSAddress = ParseDnsAddresses(simpleDNSItem?.DirectDNS, Global.DomainDirectDNSAddress.First());
-        var remoteDNSAddress = ParseDnsAddresses(simpleDNSItem?.RemoteDNS, Global.DomainRemoteDNSAddress.First());
-
-        var directDomainList = new HashSet<string>();
-        var directGeositeList = new HashSet<string>();
-        var proxyDomainList = new HashSet<string>();
-        var proxyGeositeList = new HashSet<string>();
-        var expectedDomainList = new HashSet<string>();
-        var expectedIPs = new HashSet<string>();
-        var regionName = string.Empty;
-
-        var bootstrapDNSAddress = ParseDnsAddresses(simpleDNSItem?.BootstrapDNS, Global.DomainPureIPDNSAddress.First());
-        var dnsServerDomains = new HashSet<string>();
-
-        foreach (var dns in directDNSAddress)
+    private DnsRoutingPlan BuildDnsRoutingPlan(SimpleDNSItem simpleDnsItem)
+    {
+        var plan = new DnsRoutingPlan
         {
+            DirectDns = ParseDnsAddresses(simpleDnsItem.DirectDNS, Global.DomainDirectDNSAddress.First()),
+            RemoteDns = ParseDnsAddresses(simpleDnsItem.RemoteDNS, Global.DomainRemoteDNSAddress.First()),
+            BootstrapDns = ParseDnsAddresses(simpleDnsItem.BootstrapDNS, Global.DomainPureIPDNSAddress.First()),
+        };
+
+        // The domain of a DNS server has to be resolved by the bootstrap servers, so gather
+        // them from every configured server address in a single pass.
+        foreach (var dns in plan.DirectDns.Concat(plan.RemoteDns))
+        {
+            if (IPAddress.TryParse(dns, out _))
+            {
+                continue;
+            }
             var (domain, _, _, _) = Utils.ParseUrl(dns);
-            if (domain == "localhost")
+            if (domain != "localhost" && Utils.IsDomain(domain))
             {
-                continue;
-            }
-            if (Utils.IsDomain(domain))
-            {
-                dnsServerDomains.Add($"full:{domain}");
-            }
-        }
-        foreach (var dns in remoteDNSAddress)
-        {
-            var (domain, _, _, _) = Utils.ParseUrl(dns);
-            if (domain == "localhost")
-            {
-                continue;
-            }
-            if (Utils.IsDomain(domain))
-            {
-                dnsServerDomains.Add($"full:{domain}");
+                plan.DnsServerDomains.Add($"full:{domain}");
             }
         }
 
-        if (!string.IsNullOrEmpty(simpleDNSItem?.DirectExpectedIPs))
+        foreach (var ip in (Utils.String2List(simpleDnsItem.DirectExpectedIPs) ?? [])
+                     .Select(s => s.Trim())
+                     .Where(s => s.IsNotEmpty()))
         {
-            expectedIPs = (Utils.String2List(simpleDNSItem.DirectExpectedIPs) ?? [])
-                .Select(s => s.Trim())
-                .Where(s => !string.IsNullOrEmpty(s))
-                .ToHashSet();
-
-            foreach (var region in from ip in expectedIPs
-                                   where ip.StartsWith(Global.GeoIPPrefix, StringComparison.OrdinalIgnoreCase)
-                                   select ip[Global.GeoIPPrefix.Length..]
-                                   into region
-                                   where !string.IsNullOrEmpty(region)
-                                   select region)
-            {
-                regionName = region;
-            }
+            plan.ExpectedIPs.Add(ip);
         }
 
-        var routing = context.RoutingItem;
-        var rules = JsonUtils.Deserialize<List<RulesItem>>(routing?.RuleSet) ?? [];
-        // PattN: the first rule that takes everything decides, as it does for the traffic: one after it is never reached
-        var useDirectDns = rules.FirstOrDefault(IsCatchAllRule)?.OutboundTag == Global.DirectTag;
-        foreach (var item in rules)
+        foreach (var region in plan.ExpectedIPs
+                     .Where(ip => ip.StartsWith(Global.GeoIPPrefix, StringComparison.OrdinalIgnoreCase))
+                     .Select(ip => ip[Global.GeoIPPrefix.Length..])
+                     .Where(region => region.IsNotEmpty()))
         {
-            if (!item.Enabled || item.Domain is null || item.Domain.Count == 0)
+            plan.ExpectedRegions.Add(region);
+        }
+
+        var rules = JsonUtils.Deserialize<List<RulesItem>>(context.RoutingItem?.RuleSet) ?? [];
+        // The core stops at the first matching rule, so only the first catch-all rule
+        // decides whether the default DNS path goes direct.
+        plan.UseDirectDns = rules.FirstOrDefault(IsCatchAllRule)?.OutboundTag == Global.DirectTag;
+        CollectRoutingDomains(rules, plan);
+
+        return plan;
+    }
+
+    private static HashSet<string> BuildFakeIPMatchDomain(DnsRoutingPlan plan, SimpleDNSItem simpleDnsItem)
+    {
+        var fakeIPMatchDomain = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (simpleDnsItem.FakeIP != true)
+        {
+            return fakeIPMatchDomain;
+        }
+
+        fakeIPMatchDomain.UnionWith(plan.ProxyDomainList);
+        fakeIPMatchDomain.UnionWith(plan.ProxyGeositeList);
+        if (simpleDnsItem.GlobalFakeIp != false)
+        {
+            fakeIPMatchDomain.UnionWith(plan.DirectDomainList);
+            fakeIPMatchDomain.UnionWith(plan.DirectGeositeList);
+            fakeIPMatchDomain.UnionWith(plan.ExpectedDomainList);
+        }
+        return fakeIPMatchDomain;
+    }
+
+    private static void CollectRoutingDomains(List<RulesItem> rules, DnsRoutingPlan plan)
+    {
+        // A domain keeps the classification of the first (highest priority) rule mentioning it.
+        var classifiedDomains = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var rule in rules)
+        {
+            if (!rule.Enabled || rule.Domain is not { Count: > 0 })
             {
                 continue;
             }
 
-            if (item.RuleType == ERuleType.Routing)
+            if (rule.RuleType == ERuleType.Routing || rule.OutboundTag == Global.BlockTag)
             {
                 continue;
             }
 
-            foreach (var domain in item.Domain)
+            var isDirect = rule.OutboundTag == Global.DirectTag;
+            foreach (var domain in rule.Domain)
             {
                 if (domain.StartsWith('#'))
                 {
@@ -292,155 +325,155 @@ public partial class CoreConfigV2rayService
                 }
 
                 var normalizedDomain = domain.Replace(Global.RoutingRuleComma, ",");
-
-                if (item.OutboundTag == Global.DirectTag)
+                if (!classifiedDomains.Add(normalizedDomain))
                 {
-                    if (normalizedDomain.StartsWith(Global.GeoSitePrefix) || normalizedDomain.StartsWith("ext:"))
+                    continue;
+                }
+
+                if (IsGeositeDomain(normalizedDomain))
+                {
+                    if (!isDirect)
                     {
-                        var isExpectedDomain = !regionName.IsNullOrEmpty()
-                            && (normalizedDomain.EndsWith($"-{regionName}")
-                            || normalizedDomain.EndsWith($"@{regionName}")
-                            || normalizedDomain == Global.GeoSitePrefix + regionName);
-                        var targetList = isExpectedDomain ? expectedDomainList : directGeositeList;
-                        targetList.Add(normalizedDomain);
+                        plan.ProxyGeositeList.Add(normalizedDomain);
+                    }
+                    else if (plan.ExpectedRegions.Any(region => IsExpectedRegionDomain(normalizedDomain, region)))
+                    {
+                        plan.ExpectedDomainList.Add(normalizedDomain);
                     }
                     else
                     {
-                        directDomainList.Add(normalizedDomain);
+                        plan.DirectGeositeList.Add(normalizedDomain);
                     }
                 }
-                else if (item.OutboundTag != Global.BlockTag)
+                else if (isDirect)
                 {
-                    if (normalizedDomain.StartsWith(Global.GeoSitePrefix) || normalizedDomain.StartsWith("ext:"))
-                    {
-                        proxyGeositeList.Add(normalizedDomain);
-                    }
-                    else
-                    {
-                        proxyDomainList.Add(normalizedDomain);
-                    }
+                    plan.DirectDomainList.Add(normalizedDomain);
+                }
+                else
+                {
+                    plan.ProxyDomainList.Add(normalizedDomain);
                 }
             }
         }
+    }
 
-        dnsItem.servers ??= [];
+    private static bool IsGeositeDomain(string domain)
+    {
+        return domain.StartsWith(Global.GeoSitePrefix) || domain.StartsWith("ext:");
+    }
 
-        if (dnsServerDomains.Count > 0)
+    private static bool IsExpectedRegionDomain(string domain, string region)
+    {
+        return domain.EndsWith($"-{region}", StringComparison.OrdinalIgnoreCase)
+               || domain.EndsWith($"@{region}", StringComparison.OrdinalIgnoreCase)
+               || string.Equals(domain, Global.GeoSitePrefix + region, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static List<string> ParseDnsAddresses(string? dnsInput, string defaultAddress)
+    {
+        var addresses = (Utils.String2List(dnsInput) ?? [])
+            .Select(addr => addr.Trim())
+            .Where(addr => addr.IsNotEmpty())
+            .Select(addr => addr.StartsWith("dhcp", StringComparison.OrdinalIgnoreCase) ? "localhost" : addr)
+            .Distinct()
+            .ToList();
+        return addresses.Count > 0 ? addresses : [defaultAddress];
+    }
+
+    /// <summary>
+    /// Builds the DNS servers of the generated config. FakeDNS is decided by the caller.
+    /// </summary>
+    private void FillDnsServers(Dns4Ray dnsItem, DnsRoutingPlan plan, HashSet<string> fakeIPMatchDomain)
+    {
+        var servers = new List<DnsServer4Ray>();
+
+        if (plan.DnsServerDomains.Count > 0)
         {
-            AddDnsServers(bootstrapDNSAddress, dnsServerDomains);
+            AddDnsServers(plan.BootstrapDns, plan.DnsServerDomains);
         }
         if (context.ProtectDomainList.Count > 0)
         {
             // finalQuery: the protected (proxy server) domains must be answered by the direct
             // servers alone, never falling through to resolvers that dial through the proxy itself
             // full: so only the proxy host itself matches, a plain entry is a substring match in Xray DNS
-            AddDnsServers(directDNSAddress, context.ProtectDomainList.Select(d => $"full:{d}").ToHashSet(), true);
+            AddDnsServers(plan.DirectDns, context.ProtectDomainList.Select(d => $"full:{d}").ToHashSet(), true);
+        }
+        // PattN: no skipFallback ("Fix DNS 3"): a name no server lists falls back to FakeDNS first, so it gets a fake IP
+        // too; Xray's own lookups skip FakeDNS and go on to the real servers after it
+        AddDnsServers(["fakedns"], fakeIPMatchDomain, false, false, skipFallback: false);
+
+        AddDnsServers(plan.RemoteDns, plan.ProxyDomainList);
+        AddDnsServers(plan.DirectDns, plan.DirectDomainList, true);
+        AddDnsServers(plan.RemoteDns, plan.ProxyGeositeList);
+        AddDnsServers(plan.DirectDns, plan.DirectGeositeList, true);
+        AddDnsServers(plan.DirectDns, plan.ExpectedDomainList, true, false, plan.ExpectedIPs);
+        AddDnsServers(plan.RemoteDns, plan.ExpectedDomainList);
+
+        if (plan.UseDirectDns)
+        {
+            AddDnsServers(plan.DirectDns, null, true, skipFallback: false);
         }
 
-        if (simpleDNSItem.FakeIP == true)
+        dnsItem.servers = servers.Select(s => JsonUtils.SerializeToNode(s)!).ToList();
+        if (!plan.UseDirectDns)
         {
-            var fakeIPMatchDomain = new HashSet<string>(proxyDomainList);
-            fakeIPMatchDomain.UnionWith(proxyGeositeList);
-            if (simpleDNSItem.GlobalFakeIp != false)
-            {
-                fakeIPMatchDomain.UnionWith(directDomainList);
-                fakeIPMatchDomain.UnionWith(directGeositeList);
-                fakeIPMatchDomain.UnionWith(expectedDomainList);
-            }
-            if (fakeIPMatchDomain.Count > 0)
-            {
-                GenFakeDns();
-                // PattN: never the final query: Xray skips FakeDNS for its own lookups, so a final FakeDNS would end them
-                // unanswered; the real servers after it, which list every domain it lists, answer them
-                AddDnsServers(["fakedns"], fakeIPMatchDomain, finalQuery: false, skipFallback: false);
-            }
-        }
-
-        AddDnsServers(remoteDNSAddress, proxyDomainList);
-        AddDnsServers(directDNSAddress, directDomainList, true);
-        AddDnsServers(remoteDNSAddress, proxyGeositeList);
-        AddDnsServers(directDNSAddress, directGeositeList, true);
-        AddDnsServers(directDNSAddress, expectedDomainList, true, expectedIPs, false);
-        AddDnsServers(remoteDNSAddress, expectedDomainList);
-
-        if (!useDirectDns)
-        {
-            dnsItem.servers.AddRange(JsonUtils.SerializeToArray(remoteDNSAddress)!);
-        }
-        else
-        {
-            foreach (var dns in directDNSAddress)
-            {
-                var dnsServer = CreateDnsServer(dns, []);
-                dnsServer.tag = Global.DirectDnsTag;
-                dnsServer.skipFallback = false;
-                dnsItem.servers.Add(JsonUtils.SerializeToNode(dnsServer));
-            }
+            // The trailing default servers stay as plain addresses.
+            dnsItem.servers.AddRange(JsonUtils.SerializeToArray(plan.RemoteDns)!);
         }
         return;
 
-        static List<string> ParseDnsAddresses(string? dnsInput, string defaultAddress)
+        void AddDnsServers(List<string> dnsAddresses, HashSet<string>? domains, bool isDirectDns = false,
+            bool finalQuery = true, HashSet<string>? expectedIPs = null, bool skipFallback = true)
         {
-            var addresses = (Utils.String2List(dnsInput) ?? [])
-                .Select(addr => addr.Trim())
-                .Where(addr => !string.IsNullOrEmpty(addr))
-                .Select(addr => addr.StartsWith("dhcp", StringComparison.OrdinalIgnoreCase) ? "localhost" : addr)
-                .Distinct()
-                .ToList() ?? [defaultAddress];
-            return addresses.Count > 0 ? addresses : new List<string> { defaultAddress };
-        }
-
-        static DnsServer4Ray CreateDnsServer(string dnsAddress, HashSet<string> domains, HashSet<string>? expectedIPs = null)
-        {
-            var (domain, scheme, port, path) = Utils.ParseUrl(dnsAddress);
-            var domainFinal = dnsAddress;
-            int? portFinal = null;
-            if (scheme.IsNullOrEmpty() || scheme.StartsWith("udp", StringComparison.OrdinalIgnoreCase))
-            {
-                domainFinal = domain;
-                portFinal = port > 0 ? port : null;
-            }
-            else if (scheme.StartsWith("tcp", StringComparison.OrdinalIgnoreCase))
-            {
-                domainFinal = scheme + "://" + domain;
-                portFinal = port > 0 ? port : null;
-            }
-            var dnsServer = new DnsServer4Ray
-            {
-                address = domainFinal,
-                port = portFinal,
-                skipFallback = true,
-                domains = domains.Count > 0 ? domains.ToList() : null,
-                expectedIPs = expectedIPs?.Count > 0 ? expectedIPs.ToList() : null
-            };
-            return dnsServer;
-        }
-
-        void AddDnsServers(List<string> dnsAddresses, HashSet<string> domains, bool isDirectDns = false, HashSet<string>? expectedIPs = null, bool finalQuery = true, bool skipFallback = true)
-        {
-            if (domains.Count <= 0)
+            if (domains is { Count: 0 })
             {
                 return;
             }
+
             for (var i = 0; i < dnsAddresses.Count; i++)
             {
-                var dnsAddress = dnsAddresses[i];
-                var dnsServer = CreateDnsServer(dnsAddress, domains, expectedIPs);
-                if (isDirectDns)
-                {
-                    dnsServer.tag = Global.DirectDnsTag;
-                }
-                if (finalQuery && i == dnsAddresses.Count - 1)
-                {
-                    dnsServer.finalQuery = true;
-                }
-                if (!skipFallback)
-                {
-                    dnsServer.skipFallback = null;
-                }
-                var dnsServerNode = JsonUtils.SerializeToNode(dnsServer);
-                dnsItem.servers.Add(dnsServerNode);
+                var dnsServer = CreateDnsServer(dnsAddresses[i], domains, expectedIPs);
+                dnsServer.tag = isDirectDns ? Global.DirectDnsTag : null;
+                dnsServer.finalQuery = finalQuery && i == dnsAddresses.Count - 1 ? true : null;
+                dnsServer.skipFallback = skipFallback;
+                servers.Add(dnsServer);
             }
+        }
+
+        static DnsServer4Ray CreateDnsServer(string dnsAddress, HashSet<string>? domains, HashSet<string>? expectedIPs = null)
+        {
+            string addressFinal;
+            int? portFinal = null;
+            if (IPAddress.TryParse(dnsAddress, out _))
+            {
+                // Bare IPs (including bare IPv6) must not go through URL parsing, otherwise the
+                // last colon group of an IPv6 address could be taken as a port.
+                addressFinal = dnsAddress;
+            }
+            else
+            {
+                var (domain, scheme, port, _) = Utils.ParseUrl(dnsAddress);
+                addressFinal = dnsAddress;
+                if (scheme.IsNullOrEmpty() || scheme.StartsWith("udp", StringComparison.OrdinalIgnoreCase))
+                {
+                    addressFinal = domain;
+                    portFinal = port > 0 ? port : null;
+                }
+                else if (scheme.StartsWith("tcp", StringComparison.OrdinalIgnoreCase))
+                {
+                    addressFinal = scheme + "://" + domain;
+                    portFinal = port > 0 ? port : null;
+                }
+            }
+
+            return new DnsServer4Ray
+            {
+                address = addressFinal,
+                port = portFinal,
+                skipFallback = true,
+                domains = domains is { Count: > 0 } ? domains.ToList() : null,
+                expectedIPs = expectedIPs is { Count: > 0 } ? expectedIPs.ToList() : null,
+            };
         }
     }
 

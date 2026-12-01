@@ -103,6 +103,11 @@ public sealed class AppManager
 
         Task.Run(async () => await ConfigDbHandler.MigrateProfileExtra()).Wait();
 
+        Task.Run(async () => await ConfigTextHandler.MigrateConfigText()).Wait();
+
+        // PattN: once the sources are in the routing settings, the Chocolate4U ones an earlier PattN saved move to FDeghy's fork
+        ConfigTextHandler.MigrateIranSources(CurrentConfig.RoutingBasicItem);
+
         return true;
     }
 

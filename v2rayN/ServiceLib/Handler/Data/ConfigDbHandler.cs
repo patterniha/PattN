@@ -2452,7 +2452,7 @@ public static class ConfigDbHandler
     /// <returns>0 if successful</returns>
     public static async Task<int> InitRouting(bool blImportAdvancedRules = false)
     {
-        if (CurrentConfig.ConstItem.RouteRulesTemplateSourceUrl.IsNullOrEmpty())
+        if (CurrentConfig.RoutingBasicItem.RouteRulesTemplateSourceUrl.IsNullOrEmpty())
         {
             await InitBuiltinRouting(blImportAdvancedRules);
         }
@@ -2474,7 +2474,7 @@ public static class ConfigDbHandler
     public static async Task<int> InitExternalRouting(bool blImportAdvancedRules = false)
     {
         using var downloadHandle = await DownloadService.CreateDownloadServiceWithCheck();
-        var templateContent = await downloadHandle.TryDownloadString(CurrentConfig.ConstItem.RouteRulesTemplateSourceUrl);
+        var templateContent = await downloadHandle.TryDownloadString(CurrentConfig.RoutingBasicItem.RouteRulesTemplateSourceUrl);
         if (templateContent.IsNullOrEmpty())
         {
             return await InitBuiltinRouting(blImportAdvancedRules); // fallback
@@ -2985,27 +2985,27 @@ public static class ConfigDbHandler
         switch (type)
         {
             case EPresetType.Default:
-                CurrentConfig.ConstItem.GeoSourceUrl = "";
-                CurrentConfig.ConstItem.SrsSourceUrl = "";
-                CurrentConfig.ConstItem.RouteRulesTemplateSourceUrl = "";
+                CurrentConfig.RoutingBasicItem.GeoSourceUrl = "";
+                CurrentConfig.RoutingBasicItem.SrsSourceUrl = "";
+                CurrentConfig.RoutingBasicItem.RouteRulesTemplateSourceUrl = "";
                 break;
 
             case EPresetType.China:
-                CurrentConfig.ConstItem.GeoSourceUrl = Global.GeoFilesSources[3];
-                CurrentConfig.ConstItem.SrsSourceUrl = Global.SingboxRulesetSources[3];
-                CurrentConfig.ConstItem.RouteRulesTemplateSourceUrl = "";
+                CurrentConfig.RoutingBasicItem.GeoSourceUrl = Global.GeoFilesSources[3];
+                CurrentConfig.RoutingBasicItem.SrsSourceUrl = Global.SingboxRulesetSources[3];
+                CurrentConfig.RoutingBasicItem.RouteRulesTemplateSourceUrl = "";
                 break;
 
             case EPresetType.Russia:
-                CurrentConfig.ConstItem.GeoSourceUrl = Global.GeoFilesSources[1];
-                CurrentConfig.ConstItem.SrsSourceUrl = Global.SingboxRulesetSources[1];
-                CurrentConfig.ConstItem.RouteRulesTemplateSourceUrl = Global.RoutingRulesSources[1];
+                CurrentConfig.RoutingBasicItem.GeoSourceUrl = Global.GeoFilesSources[1];
+                CurrentConfig.RoutingBasicItem.SrsSourceUrl = Global.SingboxRulesetSources[1];
+                CurrentConfig.RoutingBasicItem.RouteRulesTemplateSourceUrl = Global.RoutingRulesSources[1];
                 break;
 
             case EPresetType.Iran:
-                CurrentConfig.ConstItem.GeoSourceUrl = Global.GeoFilesSources[2];
-                CurrentConfig.ConstItem.SrsSourceUrl = Global.SingboxRulesetSources[2];
-                CurrentConfig.ConstItem.RouteRulesTemplateSourceUrl = Global.RoutingRulesSources[2];
+                CurrentConfig.RoutingBasicItem.GeoSourceUrl = Global.GeoFilesSources[2];
+                CurrentConfig.RoutingBasicItem.SrsSourceUrl = Global.SingboxRulesetSources[2];
+                CurrentConfig.RoutingBasicItem.RouteRulesTemplateSourceUrl = Global.RoutingRulesSources[2];
                 break;
         }
 
@@ -3024,7 +3024,7 @@ public static class ConfigDbHandler
         // The IR rule-sets need geosite "category-ir" and geoip "ir", and geosite:gfw only exists on Loyalsoldier/runetfreedom;
         // an active routing with categories missing from the new dats would stop the core from starting.
         // Derived from the effective geo source so the mapping follows whatever the built-in default is.
-        var effectiveGeoUrl = CurrentConfig.ConstItem.GeoSourceUrl.IsNullOrEmpty() ? Global.GeoUrl : CurrentConfig.ConstItem.GeoSourceUrl;
+        var effectiveGeoUrl = CurrentConfig.RoutingBasicItem.GeoSourceUrl.IsNullOrEmpty() ? Global.GeoUrl : CurrentConfig.RoutingBasicItem.GeoSourceUrl;
         var routingPrefix = effectiveGeoUrl.Contains("Iran-v2ray-rules", StringComparison.OrdinalIgnoreCase) ? "IR-"
             : effectiveGeoUrl.Contains("russia", StringComparison.OrdinalIgnoreCase) ? "RU"
             : "V4-";

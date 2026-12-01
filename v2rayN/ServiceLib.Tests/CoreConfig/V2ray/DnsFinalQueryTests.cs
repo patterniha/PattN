@@ -118,7 +118,8 @@ public class DnsFinalQueryTests
 
         var fakeDns = servers.Single(server => server.address == "fakedns");
         await fakeDns.finalQuery.Should().BeNull();
-        await fakeDns.skipFallback.Should().BeNull();
+        // "Fix DNS 3": FakeDNS takes part in the fallback (Xray's default, written as false or left out)
+        await (fakeDns.skipFallback == true).Should().BeFalse();
         foreach (var domain in fakeDns.domains!)
         {
             await Holding(servers, domain).Any(server => server.address != "fakedns" && server.finalQuery == true).Should().BeTrue().Because(domain);

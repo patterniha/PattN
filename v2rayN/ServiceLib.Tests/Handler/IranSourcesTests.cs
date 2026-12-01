@@ -27,19 +27,19 @@ public class IranSourcesTests
     [Test]
     public async Task SavedChocolateSourcesMoveToTheFork()
     {
-        var constItem = new ConstItem
+        var routingBasicItem = new RoutingBasicItem
         {
             GeoSourceUrl = ChocolateGeoSourceUrl,
             SrsSourceUrl = ChocolateSrsSourceUrl,
             RouteRulesTemplateSourceUrl = ChocolateRoutingRulesSourceUrl,
         };
 
-        await ConfigTextHandler.MigrateIranSources(constItem).Should().BeTrue();
+        await ConfigTextHandler.MigrateIranSources(routingBasicItem).Should().BeTrue();
 
-        await constItem.GeoSourceUrl.Should().BeEqualTo(Global.GeoFilesSources[2]);
-        await constItem.RouteRulesTemplateSourceUrl.Should().BeEqualTo(Global.RoutingRulesSources[2]);
-        await constItem.SrsSourceUrl.Should().BeEqualTo(ChocolateSrsSourceUrl);
-        await ConfigTextHandler.MigrateIranSources(constItem).Should().BeFalse();
+        await routingBasicItem.GeoSourceUrl.Should().BeEqualTo(Global.GeoFilesSources[2]);
+        await routingBasicItem.RouteRulesTemplateSourceUrl.Should().BeEqualTo(Global.RoutingRulesSources[2]);
+        await routingBasicItem.SrsSourceUrl.Should().BeEqualTo(ChocolateSrsSourceUrl);
+        await ConfigTextHandler.MigrateIranSources(routingBasicItem).Should().BeFalse();
     }
 
     [Test]
@@ -49,12 +49,12 @@ public class IranSourcesTests
     [Arguments("https://cdn.jsdelivr.net/gh/Chocolate4U/Iran-v2ray-rules@release/{0}.dat")]
     public async Task AnyOtherSavedSourceStays(string? url)
     {
-        var constItem = new ConstItem { GeoSourceUrl = url, RouteRulesTemplateSourceUrl = url };
+        var routingBasicItem = new RoutingBasicItem { GeoSourceUrl = url, RouteRulesTemplateSourceUrl = url };
 
-        await ConfigTextHandler.MigrateIranSources(constItem).Should().BeFalse();
+        await ConfigTextHandler.MigrateIranSources(routingBasicItem).Should().BeFalse();
 
-        await constItem.GeoSourceUrl.Should().BeEqualTo(url);
-        await constItem.RouteRulesTemplateSourceUrl.Should().BeEqualTo(url);
+        await routingBasicItem.GeoSourceUrl.Should().BeEqualTo(url);
+        await routingBasicItem.RouteRulesTemplateSourceUrl.Should().BeEqualTo(url);
     }
 
     // The Iran routing needs geosite "category-ir" and geoip "ir", which only the Iran-v2ray-rules geo files have, and
@@ -77,7 +77,7 @@ public class IranSourcesTests
         try
         {
             var config = CoreConfigTestFactory.CreateConfig();
-            config.ConstItem.GeoSourceUrl = geoSourceUrl;
+            config.RoutingBasicItem.GeoSourceUrl = geoSourceUrl;
             CoreConfigTestFactory.BindAppManagerConfig(config);
             await SQLiteHelper.Instance.InsertAllAsync(new[] { iran, v4 });
 
