@@ -201,7 +201,7 @@ public partial class UpdateService(DownloadService downloadService, Config confi
         {
             return new UpdateResult(false, "");
         }
-        return new UpdateResult(true, new SemanticVersion(tagName));
+        return new UpdateResult(true, SemanticVersion.ParseOrZero(tagName));
     }
 
     private static string GetProgressMsg(GitHubReleaseProgress progress)
@@ -250,7 +250,7 @@ public partial class UpdateService(DownloadService downloadService, Config confi
             {
                 var msg = string.Format(ResUI.NotFoundCore, @"", "", "");
                 //ShowMsg(true, msg);
-                return (new SemanticVersion(""), null);
+                return (SemanticVersion.Zero, null);
             }
 
             // PattN: Xray on Windows never runs as xray.exe, not even to tell its version: its copy is checked against
@@ -261,7 +261,7 @@ public partial class UpdateService(DownloadService downloadService, Config confi
             filePath = CoreInfoManager.RunFileOf(coreInfo, filePath, out var runFailure);
             if (filePath.IsNullOrEmpty())
             {
-                return (new SemanticVersion(""), runFailure);
+                return (SemanticVersion.Zero, runFailure);
             }
 
             // PattN: an Xray that does not answer in time is stopped, rather than hold the files Xray's starts wait for
@@ -273,13 +273,13 @@ public partial class UpdateService(DownloadService downloadService, Config confi
             var result = await Utils.GetCliWrapOutput(filePath, coreInfo.VersionArg, versionWait.Token);
             var echo = result ?? "";
             var version = SemVerRegex().Match(echo).Groups["version"].Value;
-            return (new SemanticVersion(version), null);
+            return (SemanticVersion.ParseOrZero(version), null);
         }
         catch (Exception ex)
         {
             Logging.SaveLog(_tag, ex);
             await UpdateFunc(false, ex.Message);
-            return (new SemanticVersion(""), null);
+            return (SemanticVersion.Zero, null);
         }
     }
 
@@ -324,7 +324,7 @@ public partial class UpdateService(DownloadService downloadService, Config confi
                     }
                 case ECoreType.v2rayN:
                     {
-                        curVersion = new SemanticVersion(Utils.GetVersionInfo());
+                        curVersion = SemanticVersion.ParseOrZero(Utils.GetVersionInfo());
                         message = string.Format(ResUI.IsLatestN, Global.AppName, curVersion.ToStandardVersionString("v"));
                         url = string.Format(coreUrl, version);
                         break;
