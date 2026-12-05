@@ -36,11 +36,13 @@ AETHER_RAW_URL="https://raw.githubusercontent.com/patterniha/Aether"
 # Where pt-build.sh takes lyrebird's source from when the project's GitLab cannot be reached.
 GO_PROXY_URL="https://proxy.golang.org"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# The repository root: the script lives in scripts/, beside the packaging scripts that call it.
+REPO_ROOT="$(dirname -- "$SCRIPT_DIR")"
 # Where the app keeps the address of the list and Psiphon's key, which the list is checked with here.
-GLOBAL_CS="$SCRIPT_DIR/v2rayN/ServiceLib/Global.cs"
-KEY_SOURCE="$SCRIPT_DIR/v2rayN/ServiceLib/Aether/PsiphonServerList.cs"
+GLOBAL_CS="$REPO_ROOT/v2rayN/ServiceLib/Global.cs"
+KEY_SOURCE="$REPO_ROOT/v2rayN/ServiceLib/Aether/PsiphonServerList.cs"
 # The license texts PattN carries for aether (AGPL-3.0) and psiphon-tunnel-core (GPL-3.0).
-LICENSE_SOURCE="$SCRIPT_DIR/licenses/aether"
+LICENSE_SOURCE="$REPO_ROOT/licenses/aether"
 
 # The release archive of the Aether core for a build, as CoreInfoManager names it for the check-update page: the
 # static musl builds on Linux, which run whatever the C library. Fails for a build that has none.

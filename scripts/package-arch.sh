@@ -6,7 +6,7 @@
 # result under /opt/v2rayN with the same launcher, desktop entry and icon as the .deb. Only the last step differs:
 # a throw-away PKGBUILD wraps the staged tree and makepkg builds the package.
 #
-# Usage: ./package-arch.sh [version] [--buildfrom 1|2|3] [--netcore] [--with-core xray|sing-box|both]
+# Usage: ./scripts/package-arch.sh [version] [--buildfrom 1|2|3] [--netcore] [--with-core xray|sing-box|both]
 #                          [--xray-ver X] [--singbox-ver X] [--arch x64]
 # Output: ~/archbuild/pattn-bin-<pkgver>-1-x86_64.pkg.tar.zst   (pkgver is the version with "-" turned into ".")
 #
@@ -123,7 +123,8 @@ install_dependencies() {
 
 prepare_workspace() {
   SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-  cd "$SCRIPT_DIR"
+  REPO_ROOT="$(dirname -- "$SCRIPT_DIR")"
+  cd "$REPO_ROOT"
 
   if [[ -f .gitmodules ]]; then
     git submodule sync --recursive || true

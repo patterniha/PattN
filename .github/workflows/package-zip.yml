@@ -110,7 +110,7 @@ jobs:
     # server list in bin; a failed checksum or signature check fails the job (package-aether.sh)
     - name: Bundle patterniha/Aether and Psiphon's server list
       run: |
-        bash package-aether.sh "$Target-$Arch" "PattN-$Target-$Arch/bin"
+        bash scripts/package-aether.sh "$Target-$Arch" "PattN-$Target-$Arch/bin"
 
     - name: Bundle FDeghy geo files and Iran rule-sets
       run: |

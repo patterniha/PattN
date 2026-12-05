@@ -38,7 +38,7 @@ on:
       - '.github/workflows/build-all.yml'
       - '.github/workflows/upload-sign.yml'
       # PattN: the container and the release packages bundle the Aether core with package-aether.sh
-      - 'package-aether.sh'
+      - 'scripts/package-aether.sh'
       - 'licenses/aether/**'
   push:
     branches: [master]
@@ -55,7 +55,7 @@ on:
       - '.github/workflows/build-all.yml'
       - '.github/workflows/upload-sign.yml'
       # PattN: the container and the release packages bundle the Aether core with package-aether.sh
-      - 'package-aether.sh'
+      - 'scripts/package-aether.sh'
       - 'licenses/aether/**'
 permissions:
   contents: read
@@ -173,7 +173,7 @@ jobs:
           persist-credentials: false
       - name: Bundle patterniha/Aether and Psiphon's server list
         if: needs.identity.outputs.release == 'true'
-        run: bash package-aether.sh windows-64 "$RUNNER_TEMP/aether-windows/bin"
+        run: bash scripts/package-aether.sh windows-64 "$RUNNER_TEMP/aether-windows/bin"
       - uses: actions/upload-artifact@v7
         if: needs.identity.outputs.release == 'true'
         with:
@@ -569,7 +569,7 @@ jobs:
             linux-arm64) platform=linux-arm64 ;;
             *) echo "::error::no Aether archive mapping for $RID"; exit 1 ;;
           esac
-          bash package-aether.sh "$platform" "v2rayN/v2rayN.WebAPI/publish/$RID/bin"
+          bash scripts/package-aether.sh "$platform" "v2rayN/v2rayN.WebAPI/publish/$RID/bin"
       - name: Package API install and self-update ZIPs
         if: needs.identity.outputs.release == 'true'
         run: python3 v2rayN/v2rayN.WebAPI/Scripts/web-release-assets.py package --rid "$RID" --publish "v2rayN/v2rayN.WebAPI/publish/$RID" --dist dist

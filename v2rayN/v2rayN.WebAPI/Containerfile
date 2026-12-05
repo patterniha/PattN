@@ -14,7 +14,7 @@ RUN sh /usr/local/bin/fetch-core-bundle "$RID" /out/bin
 # openssl; a failed checksum, signature or license fetch fails the build. linux-riscv64 and linux-loongarch64 have no
 # Aether archive, and the script bundles nothing there.
 RUN apk add --no-cache bash python3 openssl
-COPY package-aether.sh /pattn/package-aether.sh
+COPY scripts/package-aether.sh /pattn/scripts/package-aether.sh
 COPY licenses/aether/ /pattn/licenses/aether/
 COPY v2rayN/ServiceLib/Global.cs /pattn/v2rayN/ServiceLib/Global.cs
 COPY v2rayN/ServiceLib/Aether/PsiphonServerList.cs /pattn/v2rayN/ServiceLib/Aether/PsiphonServerList.cs
@@ -23,7 +23,7 @@ RUN case "$RID" in \
       linux-arm64) platform=linux-arm64 ;; \
       *) platform="$RID" ;; \
     esac \
-    && bash /pattn/package-aether.sh "$platform" /out/bin
+    && bash /pattn/scripts/package-aether.sh "$platform" /out/bin
 
 FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS publish
 ARG RID
