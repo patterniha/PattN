@@ -421,7 +421,7 @@
     <value>الخيارات</value>
   </data>
   <data name="menuPromotion" xml:space="preserve">
-    <value>الترويج</value>
+    <value>قناة تلغرام</value>
   </data>
   <data name="menuReload" xml:space="preserve">
     <value>إعادة التحميل</value>
@@ -588,6 +588,21 @@
   <data name="TbAlterId" xml:space="preserve">
     <value>Alter ID</value>
   </data>
+  <data name="TbCipherSuites" xml:space="preserve">
+    <value>Cipher Suites</value>
+  </data>
+  <data name="TbDialMode" xml:space="preserve">
+    <value>dialMode</value>
+  </data>
+  <data name="TbTcpUserTimeout" xml:space="preserve">
+    <value>tcpUserTimeout</value>
+  </data>
+  <data name="TbTcpUserTimeoutHint" xml:space="preserve">
+    <value>بالمللي ثانية (مثلًا 10000). فارغ = افتراضي النظام.</value>
+  </data>
+  <data name="TbTargetStrategy" xml:space="preserve">
+    <value>targetStrategy</value>
+  </data>
   <data name="TbFingerprint" xml:space="preserve">
     <value>بصمة</value>
   </data>
@@ -721,7 +736,7 @@
     <value>تفعيل Mux للتعدد</value>
   </data>
   <data name="TbSettingsN" xml:space="preserve">
-    <value>إعدادات v2rayN</value>
+    <value>إعدادات PattN</value>
   </data>
   <data name="TbSettingsPass" xml:space="preserve">
     <value>كلمة مرور المصادقة</value>
@@ -893,6 +908,18 @@
   </data>
   <data name="LvFilter" xml:space="preserve">
     <value>تصفية الأسماء المستعارة بالتعابير النمطية</value>
+  </data>
+  <data name="LvOverrideAddress" xml:space="preserve">
+    <value>استبدال العنوان</value>
+  </data>
+  <data name="LvOverridePort" xml:space="preserve">
+    <value>استبدال المنفذ</value>
+  </data>
+  <data name="TipOverrideAddress" xml:space="preserve">
+    <value>اتركه فارغًا للإبقاء على العنوان القادم من الاشتراك</value>
+  </data>
+  <data name="TipOverridePort" xml:space="preserve">
+    <value>اتركه فارغًا للإبقاء على المنفذ القادم من الاشتراك</value>
   </data>
   <data name="TbDisplayLog" xml:space="preserve">
     <value>عرض السجل</value>
@@ -1341,6 +1368,9 @@
   <data name="menuRegionalPresetsIran" xml:space="preserve">
     <value>إيران</value>
   </data>
+  <data name="menuRegionalPresetsChina" xml:space="preserve">
+    <value>الصين</value>
+  </data>
   <data name="TbSettingsChinaUserTip" xml:space="preserve">
     <value>يمكن لمستخدمي الصين تجاهل هذا البند</value>
   </data>
@@ -1777,7 +1807,7 @@
     <value>PreSharedKey</value>
   </data>
   <data name="menuExport2InnerUri" xml:space="preserve">
-    <value>تصدير رابط المشاركة الداخلي لـ v2rayN إلى الحافظة</value>
+    <value>تصدير رابط المشاركة الداخلي لـ PattN إلى الحافظة</value>
   </data>
   <data name="MsgCheckUpdateHasNewVersion" xml:space="preserve">
     <value>يتوفر إصدار جديد لـ {0}: {1}</value>
@@ -1843,7 +1873,7 @@
     <value>مزوّد الشهادات الجذرية</value>
   </data>
   <data name="TbRootCertificateProviderTip" xml:space="preserve">
-    <value>ينطبق فقط على عمليات التنزيل وطلبات الشبكة لواجهة v2rayN الرسومية. لا يؤثر على التحقق من شهادات النواة.</value>
+    <value>ينطبق فقط على عمليات التنزيل وطلبات الشبكة لواجهة PattN الرسومية. لا يؤثر على التحقق من شهادات النواة.</value>
   </data>
   <data name="TbProxyDialResolveStrategy" xml:space="preserve">
     <value>استراتيجية تحليل عنوان IP للوكيل عند الاتصال به</value>
@@ -1902,14 +1932,686 @@
   <data name="TbSortingProcess" xml:space="preserve">
     <value>العملية</value>
   </data>
+  <data name="TbEchOutbound" xml:space="preserve">
+    <value>EchOutbound</value>
+  </data>
+  <data name="MsgEchOutboundNeedsEchConfigList" xml:space="preserve">
+    <value>يتطلب EchOutbound وجود EchConfigList</value>
+  </data>
+  <data name="MsgEchOutboundInvalidTag" xml:space="preserve">
+    <value>يحتاج EchOutbound إلى "tag" غير فارغ، لا يكون direct أو block، ولا يبدأ بـ proxy</value>
+  </data>
+  <data name="MsgEchOutboundTagConflict" xml:space="preserve">
+    <value>الوسم «{0}» الخاص بـ EchOutbound مستخدم بالفعل في outbound آخر</value>
+  </data>
   <data name="menuAddMasqueServer" xml:space="preserve">
     <value>إضافة [MASQUE]</value>
+  </data>
+  <data name="MsgAetherConfigSingleProfile" xml:space="preserve">
+    <value>لا يمكن أن يستخدم الإعداد الواحد إلا ملف إعداد Aether واحدًا</value>
+  </data>
+  <data name="MsgAetherConfigTwoExits" xml:space="preserve">
+    <value>سيتعيّن على نواة Aether واحدة هنا الخروج بطريقتين: النفق نفسه مستخدم وحده وخلف قفزة من سلسلة وكلاء، أو خلف قفزتين مختلفتين، أو بإعدادين مختلفين لـ exit-node</value>
+  </data>
+  <data name="MsgAetherChainOneProfile" xml:space="preserve">
+    <value>لا يمكن أن تحتوي سلسلة الوكلاء إلا على ملف إعداد Aether واحد</value>
+  </data>
+  <data name="MsgAetherChainHopMissing" xml:space="preserve">
+    <value>تعذّر بناء القفزة التي يخرج عبرها ملف إعداد Aether في سلسلة الوكلاء هذه، وكانت نواة Aether ستصل إلى الإنترنت من دونها</value>
+  </data>
+  <data name="MsgAetherChainHopGroup" xml:space="preserve">
+    <value>سيخرج ملف إعداد Aether في سلسلة الوكلاء «{0}» عبر مجموعة سياسات أو سلسلة وكلاء؛ ضع ملف إعداد واحدًا في جهة الدخول منه</value>
+  </data>
+  <data name="MsgAetherInGroupHop" xml:space="preserve">
+    <value>ملف إعداد Aether «{1}» موجود داخل «{0}»، التي تتصل عبرها سلسلة وكلاء؛ ضع ملف إعداد Aether في السلسلة نفسها</value>
+  </data>
+  <data name="MsgAetherChainHopDropped" xml:space="preserve">
+    <value>سلسلة الوكلاء «{0}» تحتوي على ملف إعداد Aether، فإما أن تُبنى كاملة وإما ألا تُبنى أبدًا: تعذّر استخدام «{1}»، ومن دونه كانت السلسلة ستنقل حركة المرور عبر طريق أقصر مما تحدده</value>
+  </data>
+  <data name="MsgAetherExitNodeNotFound" xml:space="preserve">
+    <value>لم يُعثر على ملف إعداد باسم «{0}»</value>
+  </data>
+  <data name="MsgAetherExitNodeDuplicate" xml:space="preserve">
+    <value>عُثر على ملفَّي إعداد باسم «{0}»؛ يرجى إعادة تسمية أحدهما</value>
+  </data>
+  <data name="MsgAetherExitNodeUnusable" xml:space="preserve">
+    <value>ملف إعداد exit-node «{0}» لا يُنتج أي outbound؛ اختر ملفًا آخر، أو freedom</value>
+  </data>
+  <data name="MsgAetherExitNodeEchUnusable" xml:space="preserve">
+    <value>لا يمكن استخدام echOutbound الخاص بملف إعداد exit-node «{0}»؛ أصلحه في ذلك الملف، أو اختر ملفًا آخر، أو freedom</value>
+  </data>
+  <data name="MsgAetherListenPortTaken" xml:space="preserve">
+    <value>المنفذ {0}، الذي تحتاجه نواة Aether، يستخدمه التطبيق نفسه بالفعل، مثلًا لوكيله المحلي؛ غيّر منفذ استماع Aether في الإعدادات، أو منافذ الأمر</value>
+  </data>
+  <data name="MsgAetherSecondaryPortTaken" xml:space="preserve">
+    <value>أحد الواردات (inbound) في هذا الإعداد يستمع بالفعل على {0}، وهو المنفذ الأعلى بثلاثة من منفذ استماع Aether، والذي تخرج عبره نواة Aether؛ غيّر منفذ استماع Aether في الإعدادات</value>
+  </data>
+  <data name="MsgAetherGroupLeavesOut" xml:space="preserve">
+    <value>مجموعة السياسات «{0}» تستبعد «{1}»: فهو ملف إعداد Aether ثانٍ بإعدادات أخرى، والنواة الواحدة تخدم ملف إعداد واحدًا</value>
+  </data>
+  <data name="MsgAetherConnecting" xml:space="preserve">
+    <value>لا تزال نواة Aether قيد الاتصال</value>
+  </data>
+  <data name="MsgAetherConnected" xml:space="preserve">
+    <value>نواة Aether متصلة</value>
+  </data>
+  <data name="MsgAetherCoreStopped" xml:space="preserve">
+    <value>توقّفت نواة Aether عن العمل</value>
+  </data>
+  <data name="MsgAetherCoreStoppedNoEchKey" xml:space="preserve">
+    <value>توقّفت نواة Aether: ميزة ECH مفعّلة، لكن لم يُعثر على مفتاح ECH صالح للاستخدام. ومن دونه كان اسم الخادم سيُرسل مكشوفًا.</value>
+  </data>
+  <data name="MsgAetherCoreStoppedWithError" xml:space="preserve">
+    <value>توقّفت نواة Aether عن العمل: {0}</value>
+  </data>
+  <data name="MsgAetherCoreStoppedChainEnded" xml:space="preserve">
+    <value>توقّف تور أو سايفون داخل نفق Aether، فأُوقف الاتصال: {0}</value>
+  </data>
+  <data name="MsgAetherCoreCannotStart" xml:space="preserve">
+    <value>تعذّر تشغيل نواة Aether. على Windows، تحتاج aether-core الأقدم من 2.3.2 إلى Microsoft Visual C++ 2015-2022 Redistributable (x64)؛ حدّث aether-core من «التحقق من التحديثات»</value>
+  </data>
+  <data name="MsgAetherTemplateExitNodeSelected" xml:space="preserve">
+    <value>يختار موازن (balancer) أو مرصد (observatory) في هذا الإعداد الـ outbound التي تبدأ وسومها بـ {0}، ومنها exit-node، وهو الـ outbound الذي تخرج عبره نواة Aether؛ غيّر ذلك المحدِّد</value>
+  </data>
+  <data name="MsgAetherTestSkipped" xml:space="preserve">
+    <value>لم يُختبر: ملف إعداد Aether قيد التشغيل يشغل منفذ استماع Aether</value>
+  </data>
+  <data name="MsgPsiphonServersUpdated" xml:space="preserve">
+    <value>حُدِّث psiphon_servers: {0} خادم، نُشر في {1}</value>
+  </data>
+  <data name="MsgPsiphonServersInvalid" xml:space="preserve">
+    <value>ملف psiphon_servers الذي نُزِّل ليس قائمة خوادم سايفون الموقّعة؛ تبقى القائمة المستخدمة حاليًا</value>
+  </data>
+  <data name="MsgPsiphonServersCurrent" xml:space="preserve">
+    <value>psiphon_servers محدَّث بالفعل ({0})</value>
+  </data>
+  <data name="TbSettingsAetherListenPort" xml:space="preserve">
+    <value>منفذ استماع Aether</value>
+  </data>
+  <data name="TbSettingsAetherListenPortTip" xml:space="preserve">
+    <value>تأخذ النواة أيضًا المنافذ الثلاثة التي تليه</value>
+  </data>
+  <data name="FillAetherListenPort" xml:space="preserve">
+    <value>استخدم منفذًا من 1024 إلى 65532 لمنفذ استماع Aether</value>
+  </data>
+  <data name="MsgAetherListenPortLocalProxy" xml:space="preserve">
+    <value>لا يجوز أن يشمل منفذ استماع Aether والمنافذ الثلاثة التي تليه المنافذ المحلية لـ PattN: المنفذ المختلط والمنافذ الستة التي تليه</value>
+  </data>
+  <data name="MsgAetherListenPortInUse" xml:space="preserve">
+    <value>المنفذ {0}، الذي تستمع عليه نواة Aether، يستخدمه برنامج آخر أو يحجزه النظام؛ غيّر منفذ استماع Aether في الإعدادات، أو منافذ الأمر</value>
+  </data>
+  <data name="MsgAetherSecondaryPortInUse" xml:space="preserve">
+    <value>المنفذ {0}، الأعلى بثلاثة من منفذ استماع Aether والذي يفتحه Xray لتخرج عبره نواة Aether، يستخدمه برنامج آخر أو يحجزه النظام؛ غيّر منفذ استماع Aether في الإعدادات</value>
+  </data>
+  <data name="MsgRoutingRuleChainHopNotBuilt" xml:space="preserve">
+    <value>تعذّر بناء «{0}» في سلسلة اشتراكه</value>
+  </data>
+  <data name="MsgAetherListenPortInvalid" xml:space="preserve">
+    <value>يطلب أمر ملف إعداد Aether من النواة الاستماع على {0}، وهو ليس منفذًا (من 1 إلى 65535)؛ غيّر منافذ الأمر</value>
+  </data>
+  <data name="MsgAetherListenAddressInvalid" xml:space="preserve">
+    <value>يعطي أمر ملف إعداد Aether للخيار {0} عنوانًا لا تقبله النواة؛ اكتب عنوان IP ومنفذًا بعده، مثل 127.0.0.1:20808</value>
+  </data>
+  <data name="MsgAetherListenAddressUnreachable" xml:space="preserve">
+    <value>يعطي أمر ملف إعداد Aether للخيار {0} عنوانًا لا يتصل به التطبيق: يتصل التطبيق بالنواة على 127.0.0.1، لذا اكتب 127.0.0.1، أو 0.0.0.0 لكل العناوين، ومنفذًا بعده</value>
+  </data>
+  <data name="MsgAetherListenPortShared" xml:space="preserve">
+    <value>يطلب أمر ملف إعداد Aether من النواة الاستماع على {0} باثنين من مستمعيها (المستمع الذي لا يذكره الأمر يظل يستمع: الذي يتصل به التطبيق على منفذ استماع Aether، وأي مستمع آخر على المنفذ الافتراضي للنواة، 1819 أو 1820 أو 1821)؛ أعطِ كل مستمع منفذًا خاصًا به</value>
+  </data>
+  <data name="MsgRoutingRuleTargetNotFound" xml:space="preserve">
+    <value>لم يُعثر على ملف إعداد باسم «{0}»</value>
+  </data>
+  <data name="MsgRoutingRuleTargetDuplicate" xml:space="preserve">
+    <value>عُثر على ملفَّي إعداد باسم «{0}»؛ يرجى إعادة تسمية أحدهما</value>
+  </data>
+  <data name="MsgRoutingRuleTargetUnbuilt" xml:space="preserve">
+    <value>تعذّر بناء ملف الإعداد «{0}» الذي ترسل إليه قاعدة توجيه حركة المرور؛ أصلحه، أو عطّل القواعد التي تستخدمه</value>
+  </data>
+  <data name="menuAddAetherServer" xml:space="preserve">
+    <value>إضافة إعداد Aether يدويًا</value>
+  </data>
+  <data name="TbAetherRenewKey" xml:space="preserve">
+    <value>الحصول على مفاتيح WARP جديدة…</value>
+  </data>
+  <data name="TbAetherProtocol" xml:space="preserve">
+    <value>البروتوكول</value>
+  </data>
+  <data name="TbAetherTransport" xml:space="preserve">
+    <value>النقل</value>
+  </data>
+  <data name="TbAetherMasqueSni" xml:space="preserve">
+    <value>اسم خادم MASQUE (SNI)</value>
+  </data>
+  <data name="TbAetherFragment" xml:space="preserve">
+    <value>تجزئة ClientHello</value>
+  </data>
+  <data name="TbAetherFragmentSize" xml:space="preserve">
+    <value>حجم الأجزاء (بايت)</value>
+  </data>
+  <data name="TbAetherFragmentDelay" xml:space="preserve">
+    <value>التأخير بين الأجزاء (ms)</value>
+  </data>
+  <data name="TbAetherEch" xml:space="preserve">
+    <value>Encrypted Client Hello (ECH)</value>
+  </data>
+  <data name="TbAetherEchHint" xml:space="preserve">
+    <value>يخفي اسم الخادم في مصافحة MASQUE؛ ومن دون مفتاح صالح للاستخدام لا يتصل Aether</value>
+  </data>
+  <data name="TbAetherEchDns" xml:space="preserve">
+    <value>DNS لـ ECH</value>
+  </data>
+  <data name="TbAetherEchDomain" xml:space="preserve">
+    <value>نطاق ECH</value>
+  </data>
+  <data name="TbAetherScanMode" xml:space="preserve">
+    <value>وضع الفحص</value>
+  </data>
+  <data name="TbAetherScanTurbo" xml:space="preserve">
+    <value>توربو</value>
+  </data>
+  <data name="TbAetherScanBalanced" xml:space="preserve">
+    <value>متوازن</value>
+  </data>
+  <data name="TbAetherScanThorough" xml:space="preserve">
+    <value>شامل</value>
+  </data>
+  <data name="TbAetherScanVerified" xml:space="preserve">
+    <value>مُتحقَّق منه</value>
+  </data>
+  <data name="TbAetherScanIronclad" xml:space="preserve">
+    <value>مضمون</value>
+  </data>
+  <data name="TbAetherObfuscation" xml:space="preserve">
+    <value>التمويه</value>
+  </data>
+  <data name="TbAetherNoizeAuto" xml:space="preserve">
+    <value>تلقائي</value>
+  </data>
+  <data name="TbAetherNoizeOff" xml:space="preserve">
+    <value>إيقاف</value>
+  </data>
+  <data name="TbAetherNoizeLight" xml:space="preserve">
+    <value>خفيف</value>
+  </data>
+  <data name="TbAetherNoizeFirewall" xml:space="preserve">
+    <value>جدار الحماية</value>
+  </data>
+  <data name="TbAetherNoizeBalanced" xml:space="preserve">
+    <value>متوازن</value>
+  </data>
+  <data name="TbAetherNoizeGfw" xml:space="preserve">
+    <value>GFW</value>
+  </data>
+  <data name="TbAetherNoizeAggressive" xml:space="preserve">
+    <value>شديد</value>
+  </data>
+  <data name="TbAetherFingerprint" xml:space="preserve">
+    <value>بصمة</value>
+  </data>
+  <data name="TbAetherIpVersion" xml:space="preserve">
+    <value>إصدار IP</value>
+  </data>
+  <data name="TbAetherExitNode" xml:space="preserve">
+    <value>exit-node</value>
+  </data>
+  <data name="TbAetherExitNodeFreedom" xml:space="preserve">
+    <value>freedom (الافتراضي)</value>
+  </data>
+  <data name="TbAetherExitNodeHint" xml:space="preserve">
+    <value>تخرج النواة عبر outbound هذا الملف، كما عبر قفزة في سلسلة وكلاء؛ إعدادات finalMask وdialMode وtcpUserTimeout أدناه خاصة بـ freedom فقط</value>
+  </data>
+  <data name="TbAetherExitFinalMask" xml:space="preserve">
+    <value>JSON خام لـ finalMask الخاص بـ exit-node، بالصيغة: { FinalMaskObject }</value>
+  </data>
+  <data name="TbAetherExitDialMode" xml:space="preserve">
+    <value>exit-node dialMode</value>
+  </data>
+  <data name="TbAetherExitTcpUserTimeout" xml:space="preserve">
+    <value>exit-node tcpUserTimeout</value>
+  </data>
+  <data name="TbLabelNumbered" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="TbAetherPsiphon" xml:space="preserve">
+    <value>سايفون</value>
+  </data>
+  <data name="TbAetherPsiphonOff" xml:space="preserve">
+    <value>إيقاف</value>
+  </data>
+  <data name="TbAetherPsiphonChain" xml:space="preserve">
+    <value>WARP أولًا، ثم سايفون</value>
+  </data>
+  <data name="TbAetherPsiphonReverse" xml:space="preserve">
+    <value>سايفون أولًا، ثم WARP</value>
+  </data>
+  <data name="TbAetherPsiphonOnly" xml:space="preserve">
+    <value>سايفون فقط</value>
+  </data>
+  <data name="TbAetherTor" xml:space="preserve">
+    <value>تور (Tor)</value>
+  </data>
+  <data name="TbAetherTorOff" xml:space="preserve">
+    <value>إيقاف</value>
+  </data>
+  <data name="TbAetherTorChain" xml:space="preserve">
+    <value>WARP أولًا، ثم تور</value>
+  </data>
+  <data name="TbAetherTorReverse" xml:space="preserve">
+    <value>تور أولًا، ثم WARP</value>
+  </data>
+  <data name="TbAetherTorOnly" xml:space="preserve">
+    <value>تور فقط</value>
+  </data>
+  <data name="TbAetherPsiphonMode" xml:space="preserve">
+    <value>طريقة اتصال سايفون</value>
+  </data>
+  <data name="TbAetherPsiphonModeAuto" xml:space="preserve">
+    <value>تلقائي</value>
+  </data>
+  <data name="TbAetherPsiphonModeCdn" xml:space="preserve">
+    <value>عبر CDN فقط (fronting)</value>
+  </data>
+  <data name="TbAetherPsiphonModeDirect" xml:space="preserve">
+    <value>مباشر فقط</value>
+  </data>
+  <data name="TbAetherPsiphonCdnIps" xml:space="preserve">
+    <value>عناوين IP لـ CDN</value>
+  </data>
+  <data name="TbAetherPsiphonCdnSni" xml:space="preserve">
+    <value>أسماء خوادم CDN (SNI)</value>
+  </data>
+  <data name="TbAetherPsiphonListHint" xml:space="preserve">
+    <value>افصل بينها بفواصل؛ اتركه فارغًا لاستخدام القائمة المدمجة</value>
+  </data>
+  <data name="TbAetherPsiphonCdnSets" xml:space="preserve">
+    <value>قوائم حواف CDN المراد فحصها</value>
+  </data>
+  <data name="TbAetherPsiphonCdnSetsAll" xml:space="preserve">
+    <value>كل القوائم المدمجة في سايفون</value>
+  </data>
+  <data name="TbAetherPsiphonCdnSetsHint" xml:space="preserve">
+    <value>أيّ قوائم الحواف المدمجة في سايفون يجرّبها فحص الـ fronting. عدم تحديد أي منها يعني جميعها؛ وإلى جانب عناوين IP الخاصة بك تُجرَّب بعدها</value>
+  </data>
+  <data name="TbAetherCdnSetCloudflare" xml:space="preserve">
+    <value>Cloudflare</value>
+  </data>
+  <data name="TbAetherCdnSetFastly" xml:space="preserve">
+    <value>Fastly</value>
+  </data>
+  <data name="TbAetherCdnSetCloudfront" xml:space="preserve">
+    <value>CloudFront</value>
+  </data>
+  <data name="TbAetherCdnSetAkamai" xml:space="preserve">
+    <value>Akamai (قائمة سايفون)</value>
+  </data>
+  <data name="TbAetherCdnSetBunny" xml:space="preserve">
+    <value>Bunny (قائمة سايفون)</value>
+  </data>
+  <data name="TbAetherCdnSetVercel" xml:space="preserve">
+    <value>Vercel</value>
+  </data>
+  <data name="TbAetherCdnSetGithub" xml:space="preserve">
+    <value>GitHub</value>
+  </data>
+  <data name="TbAetherCdnSetCurated" xml:space="preserve">
+    <value>حواف fronting مختارة</value>
+  </data>
+  <data name="TbAetherCdnSetLegacy" xml:space="preserve">
+    <value>تجاوزات Android القديمة</value>
+  </data>
+  <data name="TbAetherPsiphonRegion" xml:space="preserve">
+    <value>بلد الخروج</value>
+  </data>
+  <data name="TbAetherPsiphonRegionAny" xml:space="preserve">
+    <value>أي بلد</value>
+  </data>
+  <data name="TbAetherPsiphonBundledList" xml:space="preserve">
+    <value>البدء من قائمة الخوادم المرفقة</value>
+  </data>
+  <data name="TbAetherPsiphonBundledListHint" xml:space="preserve">
+    <value>تشغيل: يتصل سايفون فورًا بالخوادم الموجودة في psiphon_servers.dat ولا يجلب قائمة جديدة إلا عند فشلها. إيقاف: يجلب قائمة جديدة قبل أول اتصال له، لذا يجب أن تكون القائمة قابلة للوصول، كما هي خلف WARP</value>
+  </data>
+  <data name="TbAetherClearPsiphon" xml:space="preserve">
+    <value>مسح بيانات سايفون</value>
+  </data>
+  <data name="TbAetherClearPsiphonHint" xml:space="preserve">
+    <value>ينسى الخوادم التي تعلّمها سايفون والقوائم التي جلبها. يبدأ تشغيله التالي من القائمة المرفقة مجددًا، أو من تنزيل جديد عندما يكون الخيار أعلاه متوقفًا</value>
+  </data>
+  <data name="TbAetherTorBridges" xml:space="preserve">
+    <value>الجسور</value>
+  </data>
+  <data name="TbAetherTorBridgesAuto" xml:space="preserve">
+    <value>عند حجب تور</value>
+  </data>
+  <data name="TbAetherTorBridgesFirst" xml:space="preserve">
+    <value>من البداية</value>
+  </data>
+  <data name="TbAetherTorBridgesNever" xml:space="preserve">
+    <value>أبدًا</value>
+  </data>
+  <data name="TbAetherTorBridgesOwn" xml:space="preserve">
+    <value>أسطر الجسور الخاصة بي</value>
+  </data>
+  <data name="TbAetherTorRelays" xml:space="preserve">
+    <value>مصادر الجسور</value>
+  </data>
+  <data name="TbAetherTorRelaysAuto" xml:space="preserve">
+    <value>bridgedb والمرحّلات العامة</value>
+  </data>
+  <data name="TbAetherTorRelaysOnly" xml:space="preserve">
+    <value>المرحّلات العامة فقط</value>
+  </data>
+  <data name="TbAetherTorRelaysOff" xml:space="preserve">
+    <value>bridgedb فقط</value>
+  </data>
+  <data name="TbAetherTorBridgeLines" xml:space="preserve">
+    <value>أسطر الجسور</value>
+  </data>
+  <data name="TbAetherTorBridgeLinesHint" xml:space="preserve">
+    <value>جسر في كل سطر، كما في torrc: obfs4 1.2.3.4:443 FINGERPRINT cert=… iat-mode=0</value>
+  </data>
+  <data name="TbAetherOuterHop" xml:space="preserve">
+    <value>القفزة الخارجية</value>
+  </data>
+  <data name="TbAetherInnerHop" xml:space="preserve">
+    <value>القفزة الداخلية</value>
+  </data>
+  <data name="TbAetherEndpointHint" xml:space="preserve">
+    <value>اتركه فارغًا للفحص</value>
+  </data>
+  <data name="TbAetherGoolPeerHint" xml:space="preserve">
+    <value>اتركه فارغًا لاستخدام نقطة النهاية التي يعيّنها WARP</value>
+  </data>
+  <data name="TbAetherOtherSettings" xml:space="preserve">
+    <value>إعدادات أخرى</value>
+  </data>
+  <data name="TbAetherDns" xml:space="preserve">
+    <value>DNS داخل النفق</value>
+  </data>
+  <data name="TbAetherDnsHint" xml:space="preserve">
+    <value>افصل بينها بفواصل؛ اتركه فارغًا لاستخدام 1.1.1.1 و1.0.0.1</value>
+  </data>
+  <data name="TbAetherExitLoc" xml:space="preserve">
+    <value>موقع الخروج</value>
+  </data>
+  <data name="TbAetherExitLocHint" xml:space="preserve">
+    <value>DE,SE يسمح بها وحدها؛ !IR,RU يرفضها؛ والفراغ يقبل أي بلد</value>
+  </data>
+  <data name="TbAetherScan" xml:space="preserve">
+    <value>البحث عن نقطة نهاية</value>
+  </data>
+  <data name="TbAetherScanning" xml:space="preserve">
+    <value>جارٍ الفحص…</value>
+  </data>
+  <data name="TbAetherScanAnyway" xml:space="preserve">
+    <value>افحص على أي حال</value>
+  </data>
+  <data name="TbAetherSaveAnyway" xml:space="preserve">
+    <value>احفظ على أي حال</value>
+  </data>
+  <data name="MsgAetherScanBlocked" xml:space="preserve">
+    <value>افصل ملف إعداد Aether قبل الفحص؛ فالفحص سيفتح نفقًا ثانيًا بمفتاح الاتصال الجاري</value>
+  </data>
+  <data name="TbAetherCommand" xml:space="preserve">
+    <value>أمر Aether</value>
+  </data>
+  <data name="TbAetherCommandCustom" xml:space="preserve">
+    <value>مُعدَّل يدويًا: يُشغَّل هذا الأمر كما هو مكتوب، ولا تُطبَّق الإعدادات أعلاه، باستثناء إعدادات Xray-core</value>
+  </data>
+  <data name="TbAetherUseSettings" xml:space="preserve">
+    <value>استخدام الإعدادات</value>
+  </data>
+  <data name="TbAetherLog" xml:space="preserve">
+    <value>السجل</value>
+  </data>
+  <data name="TbAetherLogEmpty" xml:space="preserve">
+    <value>تظهر هنا نتائج الفحص وحالة مفتاح WARP</value>
+  </data>
+  <data name="MsgAetherKeysMissing" xml:space="preserve">
+    <value>ليس لديك مفتاح WARP المطلوب؛ يرجى الحصول عليه أولًا</value>
+  </data>
+  <data name="MsgAetherInvalidMasqueSni" xml:space="preserve">
+    <value>يجب أن يكون اسم خادم MASQUE (SNI) اسم نطاق، مثل www.cloudflare.com</value>
+  </data>
+  <data name="MsgAetherInvalidEndpoint" xml:space="preserve">
+    <value>استخدم عنوان IP ومنفذًا، أو اترك العنوان فارغًا للفحص</value>
+  </data>
+  <data name="MsgAetherInvalidHop" xml:space="preserve">
+    <value>اكتب عنوانًا ومنفذًا، مثل 162.159.192.1:2408</value>
+  </data>
+  <data name="MsgAetherSameHop" xml:space="preserve">
+    <value>يجب أن تكون للقفزتين عناوين مختلفة</value>
+  </data>
+  <data name="MsgAetherInvalidFragment" xml:space="preserve">
+    <value>استخدم رقمًا أو نطاقًا مثل 16-32: الحجم من 1 إلى 4096 بايت، والتأخير من 0 إلى 1000 ms</value>
+  </data>
+  <data name="MsgAetherInvalidDns" xml:space="preserve">
+    <value>اكتب عناوين خوادم DNS مثل 1.1.1.1 أو 10.0.0.1:5353، مفصولة بفواصل</value>
+  </data>
+  <data name="MsgAetherInvalidExitLoc" xml:space="preserve">
+    <value>اكتب رموز البلدان المكوّنة من حرفين مفصولة بفواصل، مع ! في البداية لرفضها</value>
+  </data>
+  <data name="MsgAetherInvalidEchDns" xml:space="preserve">
+    <value>يجب أن يكون DNS لـ ECH بالصيغة udp://IP أو tcp://IP أو عنوان https:// لخادم DNS-over-HTTPS</value>
+  </data>
+  <data name="MsgAetherInvalidEchDomain" xml:space="preserve">
+    <value>يجب أن يكون نطاق ECH اسم نطاق، مثل cloudflare-ech.com</value>
+  </data>
+  <data name="MsgAetherPsiphonNeedsMasque" xml:space="preserve">
+    <value>وضع «سايفون أولًا، ثم WARP» يعمل مع بروتوكول MASQUE فقط</value>
+  </data>
+  <data name="MsgAetherTorNeedsMasque" xml:space="preserve">
+    <value>وضع «تور أولًا، ثم WARP» يعمل مع بروتوكول MASQUE فقط</value>
+  </data>
+  <data name="MsgAetherTorPsiphonConflict" xml:space="preserve">
+    <value>لا يعمل تور وسايفون معًا إلا إذا كان أحدهما داخل النفق والآخر حوله</value>
+  </data>
+  <data name="MsgAetherTorBridgesMissing" xml:space="preserve">
+    <value>اكتب سطر جسر واحدًا على الأقل، أو اختر إعدادًا آخر للجسور</value>
+  </data>
+  <data name="MsgAetherNextPortTaken" xml:space="preserve">
+    <value>مع وجود تور أو سايفون في المسار تستخدم النواة أيضًا المنافذ التي تلي منفذ استماع Aether، ولا يجوز أن يكون أيٌّ منها منفذ الوكيل المحلي للتطبيق؛ غيّر منفذ استماع Aether في الإعدادات</value>
+  </data>
+  <data name="MsgAetherInvalidCommand" xml:space="preserve">
+    <value>يجب أن يحدد الأمر وسائط نواة Aether، مع المنفذ الذي تستمع عليه بعد --bind</value>
+  </data>
+  <data name="MsgAetherScanStarted" xml:space="preserve">
+    <value>جارٍ البحث عن نقطة نهاية…</value>
+  </data>
+  <data name="MsgAetherScanFound" xml:space="preserve">
+    <value>عُثر على {0}</value>
+  </data>
+  <data name="MsgAetherScanFoundHops" xml:space="preserve">
+    <value>عُثر على القفزة الخارجية {0} والقفزة الداخلية {1}</value>
+  </data>
+  <data name="MsgAetherScanSuccess" xml:space="preserve">
+    <value>عُثر على نقطة نهاية</value>
+  </data>
+  <data name="MsgAetherScanFailed" xml:space="preserve">
+    <value>لم يُعثر على نقطة نهاية</value>
+  </data>
+  <data name="MsgAetherScanCancelled" xml:space="preserve">
+    <value>أُلغي الفحص</value>
+  </data>
+  <data name="MsgAetherPsiphonCleared" xml:space="preserve">
+    <value>مُسحت بيانات سايفون</value>
+  </data>
+  <data name="MsgAetherPsiphonClearFailed" xml:space="preserve">
+    <value>تعذّر مسح بيانات سايفون</value>
+  </data>
+  <data name="MsgAetherPsiphonClearBlocked" xml:space="preserve">
+    <value>افصل ملف إعداد Aether قبل مسح بيانات سايفون؛ فالاتصال الجاري يستخدمها</value>
+  </data>
+  <data name="TbPresetDefault" xml:space="preserve">
+    <value>الافتراضي</value>
+  </data>
+  <data name="TbPresetChoose" xml:space="preserve">
+    <value>اختيار {0} جاهز</value>
+  </data>
+  <data name="TbPresetReplace" xml:space="preserve">
+    <value>استبدال</value>
+  </data>
+  <data name="TbPresetReplaceTitle" xml:space="preserve">
+    <value>استبدال {0}؟</value>
+  </data>
+  <data name="TbPresetReplaceMessage" xml:space="preserve">
+    <value>{0} الحالي ليس في القائمة وسيُفقد. هل تريد استبداله بـ {1}؟</value>
+  </data>
+  <data name="MsgAetherKeyWireguardReady" xml:space="preserve">
+    <value>مفتاح WireGuard: الجهاز {0}، IPv4 {1}، IPv6 {2}</value>
+  </data>
+  <data name="MsgAetherKeyWireguardMissing" xml:space="preserve">
+    <value>مفتاح WireGuard: لا يوجد بعد؛ يُسجَّل مفتاح عند أول فحص أو اتصال</value>
+  </data>
+  <data name="MsgAetherKeyWireguardInnerReady" xml:space="preserve">
+    <value>مفتاح القفزة الداخلية لـ WireGuard: الجهاز {0}، IPv4 {1}، IPv6 {2}</value>
+  </data>
+  <data name="MsgAetherKeyWireguardInnerMissing" xml:space="preserve">
+    <value>مفتاح القفزة الداخلية لـ WireGuard: لا يوجد بعد؛ يُسجَّل مفتاح عند أول فحص أو اتصال</value>
+  </data>
+  <data name="MsgAetherKeyMasqueReady" xml:space="preserve">
+    <value>مفتاح MASQUE: الجهاز {0}، IPv4 {1}، IPv6 {2}</value>
+  </data>
+  <data name="MsgAetherKeyMasqueMissing" xml:space="preserve">
+    <value>مفتاح MASQUE: لا يوجد بعد؛ يُسجَّل مفتاح عند أول فحص أو اتصال</value>
+  </data>
+  <data name="MsgAetherKeyMasqueInnerReady" xml:space="preserve">
+    <value>مفتاح القفزة الداخلية لـ MASQUE: الجهاز {0}، IPv4 {1}، IPv6 {2}</value>
+  </data>
+  <data name="MsgAetherKeyMasqueInnerMissing" xml:space="preserve">
+    <value>مفتاح القفزة الداخلية لـ MASQUE: لا يوجد بعد؛ يُسجَّل مفتاح عند أول فحص أو اتصال</value>
+  </data>
+  <data name="MsgAetherKeyGoolReady" xml:space="preserve">
+    <value>مفتاح WireGuard over MASQUE: الجهاز {0}، IPv4 {1}، IPv6 {2}</value>
+  </data>
+  <data name="MsgAetherKeyGoolMissing" xml:space="preserve">
+    <value>مفتاح WireGuard over MASQUE: لا يوجد بعد؛ يُسجَّل مفتاح عند أول فحص أو اتصال</value>
+  </data>
+  <data name="MsgAetherKeyOuterReady" xml:space="preserve">
+    <value>مفتاح القفزة الخارجية: الجهاز {0}، IPv4 {1}، IPv6 {2}</value>
+  </data>
+  <data name="MsgAetherKeyOuterMissing" xml:space="preserve">
+    <value>مفتاح القفزة الخارجية: لا يوجد بعد؛ يُسجَّل مفتاح عند أول فحص أو اتصال</value>
+  </data>
+  <data name="MsgAetherKeyInnerReady" xml:space="preserve">
+    <value>مفتاح القفزة الداخلية: الجهاز {0}، IPv4 {1}، IPv6 {2}</value>
+  </data>
+  <data name="MsgAetherKeyInnerMissing" xml:space="preserve">
+    <value>مفتاح القفزة الداخلية: لا يوجد بعد؛ يُسجَّل مفتاح عند أول فحص أو اتصال</value>
+  </data>
+  <data name="MsgAetherPsiphonUnavailable" xml:space="preserve">
+    <value>psiphon-tunnel-core غير موجود في مجلد نواة Aether، لذا لا يمكن لملف إعداد يستخدم سايفون أن يتصل؛ حدّث aether-core من «التحقق من التحديثات»</value>
+  </data>
+  <data name="MsgAetherTorTransportsUnavailable" xml:space="preserve">
+    <value>lyrebird غير موجود في مجلد نواة Aether، لذا لا يمكن استخدام جسور تور؛ ولا يتصل تور إلا حيث لا يكون محجوبًا</value>
+  </data>
+  <data name="MsgAetherCoreUnavailable" xml:space="preserve">
+    <value>نواة Aether غير مثبّتة؛ احصل على aether-core من «التحقق من التحديثات»</value>
+  </data>
+  <data name="TbAetherGetKeys" xml:space="preserve">
+    <value>الحصول على مفاتيح WARP جديدة</value>
+  </data>
+  <data name="TbAetherRenewing" xml:space="preserve">
+    <value>جارٍ الحصول على مفاتيح WARP جديدة…</value>
+  </data>
+  <data name="TbAetherKeysKind" xml:space="preserve">
+    <value>الحصول على مفاتيح جديدة لـ</value>
+  </data>
+  <data name="TbAetherKeysKindAll" xml:space="preserve">
+    <value>الكل</value>
+  </data>
+  <data name="TbAetherKeysApiAddress" xml:space="preserve">
+    <value>عنوان API</value>
+  </data>
+  <data name="TbAetherKeysApiAddressHint" xml:space="preserve">
+    <value>اتركه فارغًا لاستخدام عنوان اسم خادم API</value>
+  </data>
+  <data name="TbAetherKeysApiSni" xml:space="preserve">
+    <value>اسم خادم API (SNI)</value>
+  </data>
+  <data name="TbAetherKeysApiSniHint" xml:space="preserve">
+    <value>اتركه فارغًا لاستخدام مضيف API</value>
+  </data>
+  <data name="TbAetherKeysApiHost" xml:space="preserve">
+    <value>مضيف API</value>
+  </data>
+  <data name="TbAetherKeysApiHostHint" xml:space="preserve">
+    <value>اتركه فارغًا لاستخدام api.devices.cloudflare.com، ثم api.cloudflareclient.com إذا لم يأتِ رد وكان اسم الخادم فارغًا أيضًا. ترفض Cloudflare اسم خادم يختلف عن المضيف</value>
+  </data>
+  <data name="TbAetherKeysFragmentHint" xml:space="preserve">
+    <value>يرسل ClientHello لطلبات WARP API على أجزاء، للشبكات التي تحجب اسم API</value>
+  </data>
+  <data name="TbAetherKeysEchHint" xml:space="preserve">
+    <value>يخفي اسم الخادم في طلبات WARP API؛ ومن دون مفتاح ECH صالح للاستخدام لا يُطلب أي مفتاح WARP</value>
+  </data>
+  <data name="MsgAetherRenewBlocked" xml:space="preserve">
+    <value>افصل ملف إعداد Aether قبل الحصول على هذه المفاتيح؛ فالاتصال الجاري يستخدمها</value>
+  </data>
+  <data name="TbAetherKeysLogEmpty" xml:space="preserve">
+    <value>تظهر هنا مخرجات النواة ومفاتيح WARP</value>
+  </data>
+  <data name="MsgAetherKeyRenewing" xml:space="preserve">
+    <value>جارٍ تسجيل مفاتيح WARP جديدة؛ تبقى المفاتيح المستخدمة في مكانها حتى تجهز جميع المفاتيح الجديدة…</value>
+  </data>
+  <data name="MsgAetherKeyRenewed" xml:space="preserve">
+    <value>مفاتيح WARP الجديدة في مكانها وستُستخدم من الاتصال التالي</value>
+  </data>
+  <data name="MsgAetherKeyRenewFailed" xml:space="preserve">
+    <value>فشل تسجيل مفاتيح WARP الجديدة؛ احتُفظ بالمفاتيح الحالية</value>
+  </data>
+  <data name="MsgAetherKeyRenewCancelled" xml:space="preserve">
+    <value>أُلغي الحصول على مفاتيح WARP جديدة</value>
+  </data>
+  <data name="MsgAetherKeysInvalidApiAddress" xml:space="preserve">
+    <value>يجب أن يكون عنوان API عنوان IP أو اسم نطاق، مع منفذ أو من دونه، مثل 188.114.97.6:443 أو [2606:4700::1]:8443</value>
+  </data>
+  <data name="MsgAetherKeysInvalidApiSni" xml:space="preserve">
+    <value>يجب أن يكون اسم خادم API اسم نطاق، مثل api.devices.cloudflare.com</value>
+  </data>
+  <data name="MsgAetherKeysInvalidApiHost" xml:space="preserve">
+    <value>يجب أن يكون مضيف API اسم نطاق، مثل api.devices.cloudflare.com</value>
+  </data>
+  <data name="MsgAetherKeysInvalidCommand" xml:space="preserve">
+    <value>يجب أن يسجّل الأمر مفاتيح: --register متبوعًا بـ all أو wg أو masque أو mim أو gool-classic (WARP-in-WARP) أو gool (WireGuard over MASQUE)</value>
+  </data>
+  <data name="MsgCipherSuitesNeedUnsafe" xml:space="preserve">
+    <value>لا تُطبَّق cipherSuites إلا مع البصمة unsafe. اختر unsafe، أو امسح cipherSuites.</value>
+  </data>
+  <data name="MsgWebsocketAlpnHttp1Only" xml:space="preserve">
+    <value>لا يتصل WebSocket وHTTPUpgrade إلا مع alpn بقيمة http/1.1 أو من دونها. اختر http/1.1، أو اترك alpn فارغًا.</value>
+  </data>
+  <data name="menuAetherLicenses" xml:space="preserve">
+    <value>تراخيص نواة Aether</value>
+  </data>
+  <data name="MsgXrayRunCopyFailed" xml:space="preserve">
+    <value>على Windows يشغّل PattN نواة Xray-core باسم {0}، وهو نسخة من xray.exe، وتعذّر جعل هذه النسخة مطابقة لـ xray.exe: {1}</value>
+  </data>
+  <data name="MsgXrayCopyInUse" xml:space="preserve">
+    <value>لم تُحدَّث Xray-core: لا تزال نسخة من Xray تعمل من {0}، كما يفعل اختبار السرعة أو زمن الاستجابة؛ حدّث مجددًا بعد انتهائه</value>
+  </data>
+  <data name="menuDonate" xml:space="preserve">
+    <value>التبرّع</value>
+  </data>
+  <data name="TbOk" xml:space="preserve">
+    <value>موافق</value>
+  </data>
+  <data name="TbCurvePreferences" xml:space="preserve">
+    <value>Curve Preferences</value>
+  </data>
+  <data name="TbEnableSessionResumption" xml:space="preserve">
+    <value>Enable Session Resumption</value>
+  </data>
+  <data name="MsgCurvePreferencesNeedUnsafe" xml:space="preserve">
+    <value>لا تُطبَّق curvePreferences إلا مع البصمة unsafe. اختر unsafe، أو امسح curvePreferences.</value>
   </data>
   <data name="TbFakeIPv6" xml:space="preserve">
     <value>FakeIP لـ IPv6</value>
   </data>
   <data name="TbFakeIPv6Tips" xml:space="preserve">
     <value>إرجاع عناوين IPv6 الوهمية أيضًا. يتطلب تفعيل FakeIP والسماح باستعلامات AAAA.</value>
+  </data>
+  <data name="FillCorrectFakeIPv4Range" xml:space="preserve">
+    <value>أدخل نطاق IPv4 صالحًا بصيغة CIDR يحتوي على عنوانين على الأقل، مثل 198.18.0.0/15.</value>
   </data>
   <data name="FillCorrectFakeIPv6Range" xml:space="preserve">
     <value>أدخل نطاق CIDR صالحًا لـ IPv6 يحتوي على عنوانين على الأقل، مثل fc00::/18.</value>
