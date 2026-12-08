@@ -92,7 +92,8 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
             }
 
             var finalRule = BuildFinalRule();
-            if (!string.IsNullOrEmpty(finalRule?.balancerTag))
+            if (!string.IsNullOrEmpty(finalRule?.balancerTag)
+                || finalRule?.outboundTag != Global.ProxyTag)
             {
                 _coreConfig.routing.rules.Add(finalRule);
             }
@@ -355,7 +356,7 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
                 },
             });
 
-            _coreConfig.routing.rules.Add(BuildFinalRule());
+            _coreConfig.routing.rules.Add(BuildFinalRule(false));
 
             // PattN: a test has no DNS (one bound to the uplink has its own, D2-3), so the Aether outbounds pass every
             // name on. A test whose own core the tester starts (it picks the secondary port) routes that core through

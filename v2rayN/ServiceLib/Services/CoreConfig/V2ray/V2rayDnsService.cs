@@ -145,31 +145,6 @@ public partial class CoreConfigV2rayService
         }
     }
 
-    // PattN: internal, for the sing-box configuration too (SingboxDnsService.UseDirectDns)
-    internal static bool IsCatchAllRule(RulesItem rule)
-    {
-        if (!rule.Enabled)
-        {
-            return false;
-        }
-
-        var hasNoFilters = rule.InboundTag is not { Count: > 0 }
-                            && rule.Domain is not { Count: > 0 }
-                            && rule.Protocol is not { Count: > 0 }
-                            && rule.Process is not { Count: > 0 };
-
-        var isWildcardIp = rule.Ip is null
-                            || rule.Ip.Count == 0
-                            || rule.Ip.Contains("0.0.0.0/0")
-                            || rule.Ip.Contains("::/0");
-
-        var isWildcardPort = string.IsNullOrEmpty(rule.Port) || rule.Port is "0-65535" or "1-65535";
-
-        var isWildcardNetwork = string.IsNullOrEmpty(rule.Network) || rule.Network is "tcp,udp" or "udp,tcp";
-
-        return hasNoFilters && isWildcardIp && isWildcardPort && isWildcardNetwork;
-    }
-
     private void CheckFakeIPRanges()
     {
         var simpleDnsItem = context.SimpleDnsItem;
@@ -275,7 +250,9 @@ public partial class CoreConfigV2rayService
         var rules = JsonUtils.Deserialize<List<RulesItem>>(context.RoutingItem?.RuleSet) ?? [];
         // The core stops at the first matching rule, so only the first catch-all rule
         // decides whether the default DNS path goes direct.
-        plan.UseDirectDns = rules.FirstOrDefault(IsCatchAllRule)?.OutboundTag == Global.DirectTag;
+        var catchAll = rules.FirstOrDefault(it => RoutingRuleUtils.IsCatchAllRule(it));
+        plan.UseDirectDns = (catchAll?.OutboundTag
+            ?? RoutingRuleUtils.GetFinalOutboundTag(context.RoutingItem)) == Global.DirectTag;
         CollectRoutingDomains(rules, plan);
 
         return plan;
@@ -398,9 +375,14 @@ public partial class CoreConfigV2rayService
             // full: so only the proxy host itself matches, a plain entry is a substring match in Xray DNS
             AddDnsServers(plan.DirectDns, context.ProtectDomainList.Select(d => $"full:{d}").ToHashSet(), true);
         }
-        // PattN: no skipFallback ("Fix DNS 3"): a name no server lists falls back to FakeDNS first, so it gets a fake IP
-        // too; Xray's own lookups skip FakeDNS and go on to the real servers after it
-        AddDnsServers(["fakedns"], fakeIPMatchDomain, false, false, skipFallback: false);
+        if (fakeIPMatchDomain.Count > 0)
+        {
+            servers.Add(new()
+            {
+                address = "fakedns",
+                domains = fakeIPMatchDomain.ToList(),
+            });
+        }
 
         AddDnsServers(plan.RemoteDns, plan.ProxyDomainList);
         AddDnsServers(plan.DirectDns, plan.DirectDomainList, true);

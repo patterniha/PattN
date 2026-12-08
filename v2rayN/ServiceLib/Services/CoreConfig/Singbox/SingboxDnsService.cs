@@ -710,8 +710,9 @@ public partial class CoreConfigSingboxService
         var rules = JsonUtils.Deserialize<List<RulesItem>>(routing.RuleSet) ?? [];
 
         // PattN: the first rule that takes everything decides, as it does for the traffic, and as the Xray configuration
-        // does (CoreConfigV2rayService.IsCatchAllRule): the last rule alone decided even after a rule that takes
-        // everything to the proxy, which no traffic gets past
-        return rules.FirstOrDefault(CoreConfigV2rayService.IsCatchAllRule)?.OutboundTag == Global.DirectTag;
+        // does (V2rayDnsService): the last rule alone decided even after a rule that takes everything to the proxy, which
+        // no traffic gets past; without such a rule, the final outbound decides
+        var catchAll = rules.FirstOrDefault(it => RoutingRuleUtils.IsCatchAllRule(it));
+        return (catchAll?.OutboundTag ?? RoutingRuleUtils.GetFinalOutboundTag(routing)) == Global.DirectTag;
     }
 }
