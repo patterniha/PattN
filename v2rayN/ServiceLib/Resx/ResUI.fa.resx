@@ -1873,7 +1873,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>ارائه‌دهنده‌ی گواهی ریشه</value>
   </data>
   <data name="TbRootCertificateProviderTip" xml:space="preserve">
-    <value>فقط روی دانلودها و درخواست‌های شبکه‌ی رابط کاربری v2rayN اعمال می‌شود و بر اعتبارسنجی گواهی توسط هسته تأثیری ندارد.</value>
+    <value>فقط روی دانلودها و درخواست‌های شبکه‌ی رابط کاربری PattN اعمال می‌شود و بر اعتبارسنجی گواهی توسط هسته تأثیری ندارد.</value>
   </data>
   <data name="TbProxyDialResolveStrategy" xml:space="preserve">
     <value>استراتژی resolve در اتصال پروکسی</value>
