@@ -159,8 +159,11 @@ public class RuleTargetChainTests
         };
     }
 
-    /// <summary>What <paramref name="build" /> gives while the active routing has <paramref name="rules" />.</summary>
-    internal static async Task<T> WithRules<T>(List<RulesItem> rules, Func<Task<T>> build)
+    /// <summary>
+    /// What <paramref name="build" /> gives while the active routing has <paramref name="rules" />, and the final outbound
+    /// <paramref name="finalOutboundTag" />, the proxy when none.
+    /// </summary>
+    internal static async Task<T> WithRules<T>(List<RulesItem> rules, Func<Task<T>> build, string? finalOutboundTag = null)
     {
         // The tables Build reads, which the app's start makes and a test can be the first to use: the rules' targets are
         // looked up among the profiles though the test stores none.
@@ -174,6 +177,7 @@ public class RuleTargetChainTests
             Id = NewName("routing"),
             Remarks = "rule targets",
             RuleSet = JsonUtils.Serialize(rules),
+            FinalOutboundTag = finalOutboundTag,
             DomainStrategy = Global.AsIs,
             DomainStrategy4Singbox = string.Empty,
             IsActive = true,
@@ -229,6 +233,16 @@ public class RuleTargetChainTests
     /// <summary>Xray dials the rule's chain from its exit hop, tagged as the rule's outbound, to its entry hop.</summary>
     private static async Task AssertXrayChain(CoreConfigContext context, ProfileItem chain, params ProfileItem[] storedEntryFirst)
     {
+        var config = await XrayChainConfig(context, chain, storedEntryFirst);
+        await config.routing.rules.Any(rule => rule.domain?.Contains($"full:{RuleDomain}") == true && rule.outboundTag == RuleTag(chain)).Should().BeTrue();
+    }
+
+    /// <summary>
+    /// The Xray configuration of <paramref name="context" />, which dials the chain from its exit hop, tagged as the outbound
+    /// the rules and the final outbound send to, to its entry hop, once.
+    /// </summary>
+    private static async Task<V2rayConfig> XrayChainConfig(CoreConfigContext context, ProfileItem chain, params ProfileItem[] storedEntryFirst)
+    {
         var generated = new CoreConfigV2rayService(context).GenerateClientConfigContent();
         await generated.Success.Should().BeTrue().Because(generated.Msg ?? string.Empty);
         var config = JsonUtils.Deserialize<V2rayConfig>(generated.Data!.ToString())!;
@@ -242,7 +256,7 @@ public class RuleTargetChainTests
             await (outbound.streamSettings?.sockopt?.dialerProxy).Should().BeEqualTo(dialer);
         }
         await config.outbounds.Count(outbound => outbound.tag.Contains(tag, StringComparison.Ordinal)).Should().BeEqualTo(exitFirst.Count);
-        await config.routing.rules.Any(rule => rule.domain?.Contains($"full:{RuleDomain}") == true && rule.outboundTag == tag).Should().BeTrue();
+        return config;
     }
 
     // ---- Xray
@@ -832,6 +846,175 @@ public class RuleTargetChainTests
         await built.Success.Should().BeFalse();
         await built.PreSocksResult.Should().BeNull();
         await built.CombinedValidatorResult.Errors.Should().BeEquivalentTo([string.Format(ResUI.MsgRoutingRuleTargetNotFound, nobody)]);
+    }
+
+    // ---- the final outbound (upstream #10776), the catch-all rule upstream made it from: its profile is found, built and
+    // refused as a rule's target is (E2, D1), where upstream takes the first profile of the name, alone
+
+    /// <summary>The context Build makes for <paramref name="main" /> while the active routing has no rule, and the final outbound <paramref name="final" />.</summary>
+    private static Task<CoreConfigContextBuilderResult> BuildWithFinal(Config config, ProfileItem main, string final, bool refuseRuleTargets = true)
+    {
+        return WithRules([], () => CoreConfigContextBuilder.Build(config, main, refuseRuleTargets: refuseRuleTargets), final);
+    }
+
+    /// <summary>Upstream's final rule (V2rayRoutingService.BuildFinalRule): every connection, by no condition but the network.</summary>
+    private static bool IsXrayFinalRule(RulesItem4Ray rule)
+    {
+        return rule.network == "tcp,udp" && rule.port == null && rule.inboundTag == null && rule.ip == null
+               && rule.domain == null && rule.protocol == null && rule.process == null;
+    }
+
+    [Test]
+    public async Task TheFinalOutboundToAProfileOfASubscriptionWithNeighboursRunsInsideTheirChain()
+    {
+        var prev = XrayHop("prev", "198.51.100.101");
+        var next = XrayHop("next", "198.51.100.103");
+        var target = In(await Subscription(prev.Remarks, next.Remarks), XrayHop("target", "198.51.100.102"));
+        await Store(prev, next, target);
+        var main = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, NewName("main"), NewName("main"));
+
+        var (context, result) = await BuildWithFinal(NewConfig(), main, target.Remarks);
+
+        await result.Success.Should().BeTrue().Because(string.Join(" | ", result.Errors));
+        var hops = Hops(prev, target, next);
+        var chain = await AssertChain(context, target, hops);
+        var config = await XrayChainConfig(context, chain, hops);
+        // The last rule, which takes what no rule before it takes.
+        var final = config.routing.rules.Last();
+        await IsXrayFinalRule(final).Should().BeTrue();
+        await final.outboundTag.Should().BeEqualTo(RuleTag(chain));
+    }
+
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task AFinalOutboundNamingAProfileNoneOrSeveralHaveRefusesTheSessionAndNeverTakesTheFirst(bool several)
+    {
+        var name = NewName(several ? "twice" : "nobody");
+        var first = Vless(NewName("first"), name, "198.51.100.104");
+        var second = Vless(NewName("second"), name, "198.51.100.105");
+        if (several)
+        {
+            await Store(first, second);
+        }
+        var main = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, NewName("main"), NewName("main"));
+        var refusal = string.Format(several ? ResUI.MsgRoutingRuleTargetDuplicate : ResUI.MsgRoutingRuleTargetNotFound, name);
+
+        await AssertRefused(await BuildWithFinal(NewConfig(), main, name), [refusal], first, second);
+
+        // A test's context sends what no rule takes to the proxy, as upstream does for a name no profile has.
+        var (context, result) = await BuildWithFinal(NewConfig(), main, name, refuseRuleTargets: false);
+        await result.Success.Should().BeTrue().Because(string.Join(" | ", result.Errors));
+        await result.Warnings.Should().Contain(several
+            ? string.Format(ResUI.MsgFinalOutboundNodeError, name, refusal)
+            : string.Format(ResUI.MsgFinalOutboundNodeNotFound, name));
+        await AssertNoneRegistered(context, first, second);
+        await (context.RoutingItem?.FinalOutboundTag).Should().BeEqualTo(Global.ProxyTag);
+        var g = await Succeeds(context);
+        await g.Config.routing.rules.Any(IsXrayFinalRule).Should().BeFalse();
+    }
+
+    [Test]
+    public async Task AFinalOutboundThatCannotBeBuiltRefusesTheSession()
+    {
+        // A profile Xray cannot run (TUIC): the final outbound's own message, and why after it.
+        var tuic = TuicHop("tuic", "198.51.100.106");
+        await Store(tuic);
+        var main = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, NewName("main"), NewName("main"));
+
+        var session = await BuildWithFinal(NewConfig(), main, tuic.Remarks);
+
+        await session.Success.Should().BeFalse();
+        var errors = session.ValidatorResult.Errors;
+        await errors.First().Should().BeEqualTo(string.Format(ResUI.MsgFinalOutboundTargetUnbuilt, tuic.Remarks));
+        await (errors.Count > 1).Should().BeTrue().Because(string.Join(" | ", errors));
+        await AssertNoneRegistered(session.Context, tuic);
+
+        var (context, result) = await BuildWithFinal(NewConfig(), main, tuic.Remarks, refuseRuleTargets: false);
+        await result.Success.Should().BeTrue();
+        await result.Warnings.Should().Contain(string.Format(ResUI.MsgFinalOutboundNodeError, tuic.Remarks, errors[1]));
+        await RuleNode(context, tuic).Should().BeNull();
+        await (context.RoutingItem?.FinalOutboundTag).Should().BeEqualTo(Global.ProxyTag);
+    }
+
+    [Test]
+    public async Task ARuleAndTheFinalOutboundToTheSameProfileShareItsChain()
+    {
+        var prev = XrayHop("prev", "198.51.100.107");
+        var target = In(await Subscription(prev.Remarks, null), XrayHop("target", "198.51.100.108"));
+        await Store(prev, target);
+        var main = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, NewName("main"), NewName("main"));
+
+        var (context, result) = await WithRules([Rule(target.Remarks)], () => CoreConfigContextBuilder.Build(NewConfig(), main), target.Remarks);
+
+        await result.Success.Should().BeTrue().Because(string.Join(" | ", result.Errors));
+        var hops = Hops(prev, target, null);
+        var chain = await AssertChain(context, target, hops);
+        var config = await XrayChainConfig(context, chain, hops);
+        await config.routing.rules.Any(rule => rule.domain?.Contains($"full:{RuleDomain}") == true && rule.outboundTag == RuleTag(chain)).Should().BeTrue();
+        await config.routing.rules.Last().outboundTag.Should().BeEqualTo(RuleTag(chain));
+    }
+
+    [Test]
+    public async Task UnderSingBoxTheFinalOutboundToAProfileOfASubscriptionRunsInsideItsChain()
+    {
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var prev = SingboxHop("prev", "198.51.100.109");
+        var target = In(await Subscription(prev.Remarks, null), SingboxHop("target", "198.51.100.110"));
+        await Store(prev, target);
+        var main = CoreConfigTestFactory.CreateSocksNode(ECoreType.sing_box, NewName("main"), NewName("main"));
+
+        var (context, result) = await BuildWithFinal(config, main, target.Remarks);
+
+        await result.Success.Should().BeTrue().Because(string.Join(" | ", result.Errors));
+        var chain = await AssertChain(context, target, prev, target);
+        var generated = new CoreConfigSingboxService(context).GenerateClientConfigContent();
+        await generated.Success.Should().BeTrue().Because(generated.Msg ?? string.Empty);
+        var singbox = JsonUtils.Deserialize<SingboxConfig>(generated.Data!.ToString())!;
+        var tag = RuleTag(chain);
+        await singbox.route.final.Should().BeEqualTo(tag);
+        var exit = singbox.outbounds.Single(outbound => outbound.tag == tag);
+        await exit.server.Should().BeEqualTo(target.Address);
+        await exit.detour.Should().BeEqualTo(HopTag(tag, [target, prev], 1));
+    }
+
+    // D1-R1, D1-R2: sing-box in front sends what no rule takes to Xray behind it, which builds the whole chain, rather than
+    // the way it can build without the profile itself.
+    [Test]
+    public async Task InFrontOfXraySingBoxSendsAFinalOutboundWhoseChainItCannotBuildWholeToXray()
+    {
+        var prev = XrayHop("prev", "198.51.100.111");
+        var target = In(await Subscription(prev.Remarks, null), XhttpHop("xhttp", "198.51.100.112"));
+        await Store(prev, target);
+        var main = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, NewName("main"), NewName("main"));
+
+        var built = await WithRules([], () => CoreConfigContextBuilder.BuildAll(LegacyTunConfig(), main), target.Remarks);
+
+        await built.Success.Should().BeTrue();
+        var front = built.PreSocksResult!;
+        await front.ValidatorResult.Warnings.Should().Contain(string.Format(ResUI.MsgFinalOutboundNodeError, target.Remarks,
+            string.Format(ResUI.MsgRoutingRuleChainHopNotBuilt, target.Remarks)));
+        await RuleNode(front.Context, target).Should().BeNull();
+        await (front.Context.RoutingItem?.FinalOutboundTag).Should().BeEqualTo(Global.ProxyTag);
+        var behind = built.MainResult.Context;
+        var chain = await AssertChain(behind, target, prev, target);
+        var config = await XrayChainConfig(behind, chain, prev, target);
+        await config.routing.rules.Last().outboundTag.Should().BeEqualTo(RuleTag(chain));
+    }
+
+    [Test]
+    public async Task ACustomConfigurationsSessionIsNotRefusedForItsFinalOutbound()
+    {
+        // A custom configuration runs as it is written, by none of the routing (PattNG getV2rayConfig), as for a rule.
+        var nobody = NewName("nobody");
+        var custom = CustomConfig(NewName("custom main"));
+        await Store(custom);
+
+        var (_, result) = await BuildWithFinal(NewConfig(), custom, nobody);
+
+        await result.Success.Should().BeTrue();
+        await result.Warnings.Should().Contain(string.Format(ResUI.MsgFinalOutboundNodeNotFound, nobody));
     }
 
     // ---- the contexts of a test, which drop the routing rules (E2)

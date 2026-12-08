@@ -12,7 +12,8 @@ namespace v2rayN.WebAPI.Tests;
 
 // PattN (N2, PattNG RoutingEditViewModel): the API refuses a routing rule the desktop's rule editor refuses, one whose
 // target names no profile, or a name several profiles have, with code routing_rule_target_invalid and PattNG's words as
-// its detail; a rule the save keeps as it is stored is left alone, as the desktop's routing list saves it.
+// its detail; a rule the save keeps as it is stored is left alone, as the desktop's routing list saves it. A routing
+// profile's final outbound is refused as the desktop's routing settings refuse it, with code routing_final_target_invalid.
 [NotInParallel]
 public class RoutingRuleTargetTests
 {
@@ -33,11 +34,11 @@ public class RoutingRuleTargetTests
         RuleSet = JsonUtils.Serialize(rules.ToList(), false),
     };
 
-    private static async Task<string?> DetailOf(OperationView? refusal)
+    private static async Task<string?> DetailOf(OperationView? refusal, string code = "routing_rule_target_invalid")
     {
         await refusal.Should().NotBeNull();
         await refusal!.Success.Should().BeFalse();
-        await refusal.Code.Should().BeEqualTo("routing_rule_target_invalid");
+        await refusal.Code.Should().BeEqualTo(code);
         await refusal.MessageKey.Should().BeEqualTo(ApiMessageKeys.RoutingRulesInvalid);
         var data = System.Text.Json.JsonSerializer.SerializeToElement(refusal.Data);
         return data.GetProperty("detail").GetString();
@@ -174,5 +175,98 @@ public class RoutingRuleTargetTests
         {
             await SQLiteHelper.Instance.DeleteAsync(routing);
         }
+    }
+
+    // ---- the final outbound (upstream #10776), the catch-all rule upstream made it from
+
+    private const string FinalRefused = "routing_final_target_invalid";
+
+    private static RoutingItem Routing(string? final, string remarks = "routing") => new()
+    {
+        Remarks = remarks,
+        Url = string.Empty,
+        RuleSet = "[]",
+        DomainStrategy = Global.AsIs,
+        DomainStrategy4Singbox = string.Empty,
+        FinalOutboundTag = final!,
+    };
+
+    /// <summary>A rule without any condition, which the save moves into the final outbound.</summary>
+    private static RulesItem CatchAll(string target) => new()
+    {
+        Id = "all",
+        Remarks = "all",
+        OutboundTag = target,
+        Enabled = true,
+        Port = "0-65535",
+    };
+
+    [Test]
+    public async Task AFinalOutboundTheSaveSetsMustNameOneProfile()
+    {
+        var suffix = Guid.NewGuid().ToString("N");
+        var found = new ProfileItem { IndexId = $"found-{suffix}", ConfigType = EConfigType.VLESS, CoreType = ECoreType.Xray, Remarks = $"found-{suffix}" };
+        var shared = $"shared-{suffix}";
+        var twins = new[]
+        {
+            new ProfileItem { IndexId = $"twin-a-{suffix}", ConfigType = EConfigType.VLESS, CoreType = ECoreType.Xray, Remarks = shared },
+            new ProfileItem { IndexId = $"twin-b-{suffix}", ConfigType = EConfigType.Trojan, CoreType = ECoreType.Xray, Remarks = $"{shared} " },
+        };
+        var missing = $"missing-{suffix}";
+        SQLiteHelper.Instance.CreateTable<ProfileItem>();
+        SQLiteHelper.Instance.CreateTable<RoutingItem>();
+        // A routing profile stored before the profile its final outbound names was renamed away.
+        var stored = Routing(missing);
+        stored.Id = $"routing-{suffix}";
+        try
+        {
+            foreach (var profile in twins.Append(found))
+            {
+                await SQLiteHelper.Instance.ReplaceAsync(profile);
+            }
+            await SQLiteHelper.Instance.ReplaceAsync(stored);
+
+            // A new routing profile's, or another one in place of the stored one.
+            await (await DetailOf(await V2rayRuntime.RoutingFinalTargetRefusalAsync(Routing(missing), [], null), FinalRefused))
+                .Should().BeEqualTo(string.Format(ResUI.MsgRoutingRuleTargetNotFound, missing));
+            await (await DetailOf(await V2rayRuntime.RoutingFinalTargetRefusalAsync(Routing($" {shared}"), [], stored.Id), FinalRefused))
+                .Should().BeEqualTo(string.Format(ResUI.MsgRoutingRuleTargetDuplicate, shared));
+            // A catch-all rule the save moves into it.
+            await (await DetailOf(await V2rayRuntime.RoutingFinalTargetRefusalAsync(Routing(Global.ProxyTag), [CatchAll($"{missing}-2")], stored.Id), FinalRefused))
+                .Should().BeEqualTo(string.Format(ResUI.MsgRoutingRuleTargetNotFound, $"{missing}-2"));
+
+            // Kept as it is stored, of a routing profile that is not there, or what the start takes.
+            await (await V2rayRuntime.RoutingFinalTargetRefusalAsync(Routing(missing), [], stored.Id)).Should().BeNull();
+            await (await V2rayRuntime.RoutingFinalTargetRefusalAsync(Routing(Global.ProxyTag), [CatchAll(missing)], stored.Id)).Should().BeNull();
+            await (await V2rayRuntime.RoutingFinalTargetRefusalAsync(Routing($"{missing}-2"), [], $"absent-{suffix}")).Should().BeNull();
+            foreach (var final in new[] { $" {found.Remarks} ", Global.ProxyTag, Global.DirectTag, Global.BlockTag, string.Empty, null })
+            {
+                await (await V2rayRuntime.RoutingFinalTargetRefusalAsync(Routing(final), [], null)).Should().BeNull().Because(final ?? "null");
+            }
+        }
+        finally
+        {
+            foreach (var profile in twins.Append(found))
+            {
+                await SQLiteHelper.Instance.DeleteAsync(profile);
+            }
+            await SQLiteHelper.Instance.DeleteAsync(stored);
+        }
+    }
+
+    [Test]
+    public async Task TheSaveOfARoutingProfileIsRefusedBeforeAnythingIsApplied()
+    {
+        // The runtime has none of its services: the refusal comes before the save would reach them.
+        SQLiteHelper.Instance.CreateTable<ProfileItem>();
+        SQLiteHelper.Instance.CreateTable<RoutingItem>();
+        var missing = $"missing-{Guid.NewGuid():N}";
+        var remarks = $"routing-{Guid.NewGuid():N}";
+        var runtime = new V2rayRuntime(null!, null!, null!, null!, null!);
+
+        var refusal = await runtime.SaveRoutingProfileAsync(Routing(missing, remarks));
+
+        await (await DetailOf(refusal, FinalRefused)).Should().BeEqualTo(string.Format(ResUI.MsgRoutingRuleTargetNotFound, missing));
+        await (await ConfigDbQuery.RoutingItems() ?? []).Any(routing => routing.Remarks == remarks).Should().BeFalse();
     }
 }

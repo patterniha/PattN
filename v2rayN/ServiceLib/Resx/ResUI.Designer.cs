@@ -3058,6 +3058,15 @@ namespace ServiceLib.Resx {
         }
         
         /// <summary>
+        ///   查找类似 The profile &quot;{0}&quot;, the routing&apos;s final outbound, could not be built; fix it, or choose another final outbound 的本地化字符串。
+        /// </summary>
+        public static string MsgFinalOutboundTargetUnbuilt {
+            get {
+                return ResourceManager.GetString("MsgFinalOutboundTargetUnbuilt", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   查找类似 Got subscription content successfully 的本地化字符串。
         /// </summary>
         public static string MsgGetSubscriptionSuccessfully {

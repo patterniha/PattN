@@ -2061,6 +2061,9 @@ Təyin edildikdə sertifikat sabitlənəcək və "Təhlükəsiz olmayan əlaqəy
   <data name="MsgRoutingRuleTargetUnbuilt" xml:space="preserve">
     <value>Marşrutlaşdırma qaydasının trafik göndərdiyi "{0}" profili qurula bilmədi; onu düzəldin və ya ondan istifadə edən qaydaları söndürün</value>
   </data>
+  <data name="MsgFinalOutboundTargetUnbuilt" xml:space="preserve">
+    <value>Marşrutlaşdırmanın son çıxışı olan "{0}" profili qurula bilmədi; onu düzəldin və ya başqa son çıxış seçin</value>
+  </data>
   <data name="menuAddAetherServer" xml:space="preserve">
     <value>Aether konfiqurasiyasını əllə əlavə et</value>
   </data>

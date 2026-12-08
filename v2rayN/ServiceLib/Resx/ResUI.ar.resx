@@ -2067,6 +2067,9 @@
   <data name="MsgRoutingRuleTargetUnbuilt" xml:space="preserve">
     <value>تعذّر بناء ملف الإعداد «{0}» الذي ترسل إليه قاعدة توجيه حركة المرور؛ أصلحه، أو عطّل القواعد التي تستخدمه</value>
   </data>
+  <data name="MsgFinalOutboundTargetUnbuilt" xml:space="preserve">
+    <value>تعذّر بناء ملف الإعداد «{0}»، الصادر النهائي للتوجيه؛ أصلحه، أو اختر صادرًا نهائيًا آخر</value>
+  </data>
   <data name="menuAddAetherServer" xml:space="preserve">
     <value>إضافة إعداد Aether يدويًا</value>
   </data>

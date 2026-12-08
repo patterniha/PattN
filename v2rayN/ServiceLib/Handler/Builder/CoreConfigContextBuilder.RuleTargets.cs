@@ -23,10 +23,20 @@ public partial class CoreConfigContextBuilder
     /// </summary>
     private static bool RefusesRuleTarget(ProfileItem node, RulesItem rule, bool rulesCarriedBehind, bool refuseRuleTargets)
     {
+        return RefusesFinalTarget(node, rulesCarriedBehind, refuseRuleTargets)
+               && rule.RuleType != ERuleType.DNS;
+    }
+
+    /// <summary>
+    /// Whether the routing's final outbound refuses the context of <paramref name="node" /> when it names no profile, a
+    /// name several have, or a profile that cannot be built (E2), as a rule's target does (<see cref="RefusesRuleTarget" />):
+    /// the final outbound sends the traffic no rule takes, as the catch-all rule it was made from did.
+    /// </summary>
+    private static bool RefusesFinalTarget(ProfileItem node, bool rulesCarriedBehind, bool refuseRuleTargets)
+    {
         return refuseRuleTargets
                && !rulesCarriedBehind
-               && node.ConfigType != EConfigType.Custom
-               && rule.RuleType != ERuleType.DNS;
+               && node.ConfigType != EConfigType.Custom;
     }
 
     /// <summary>
@@ -63,11 +73,15 @@ public partial class CoreConfigContextBuilder
         return new RuleTargetRefusal(name, string.Format(message, name), []);
     }
 
-    /// <summary>The refusal for the target <paramref name="target" />, whose profile could not be built for <paramref name="reasons" />.</summary>
-    private static RuleTargetRefusal RuleTargetUnbuilt(string target, IEnumerable<string> reasons)
+    /// <summary>
+    /// The refusal for the target <paramref name="target" />, whose profile could not be built for <paramref name="reasons" />;
+    /// <paramref name="isFinal" /> when it is the routing's final outbound.
+    /// </summary>
+    private static RuleTargetRefusal RuleTargetUnbuilt(string target, IEnumerable<string> reasons, bool isFinal = false)
     {
         var name = KotlinText.Trim(target);
-        return new RuleTargetRefusal(name, string.Format(ResUI.MsgRoutingRuleTargetUnbuilt, name), [.. reasons]);
+        var message = isFinal ? ResUI.MsgFinalOutboundTargetUnbuilt : ResUI.MsgRoutingRuleTargetUnbuilt;
+        return new RuleTargetRefusal(name, string.Format(message, name), [.. reasons]);
     }
 
     /// <summary>

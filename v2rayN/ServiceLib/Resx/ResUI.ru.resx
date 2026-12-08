@@ -2067,6 +2067,9 @@
   <data name="MsgRoutingRuleTargetUnbuilt" xml:space="preserve">
     <value>Не удалось построить профиль «{0}», на который правило маршрутизации отправляет трафик; исправьте его или отключите правила, которые его используют</value>
   </data>
+  <data name="MsgFinalOutboundTargetUnbuilt" xml:space="preserve">
+    <value>Не удалось построить профиль «{0}», финальный исходящий маршрутизации; исправьте его или выберите другой финальный исходящий</value>
+  </data>
   <data name="menuAddAetherServer" xml:space="preserve">
     <value>Добавить конфигурацию Aether вручную</value>
   </data>

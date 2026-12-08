@@ -111,4 +111,15 @@ public partial class CoreConfigContextBuilder
         }
         return NameProblem(await FindRuleTargetAsync(rule.OutboundTag), rule.OutboundTag);
     }
+
+    /// <summary>
+    /// Why a routing cannot be saved with the final outbound <paramref name="finalOutboundTag" />, as a localized message
+    /// (N2), as a rule sending to it cannot (<see cref="RuleTargetProblemAsync" />): the final outbound takes the traffic
+    /// no rule takes, as the catch-all rule it was made from did, and a name of a profile has to find that one profile, as
+    /// at the start; null when it does, and for a built-in tag (proxy, direct, block) or none, which is the proxy.
+    /// </summary>
+    public static Task<string?> FinalTargetProblemAsync(string? finalOutboundTag)
+    {
+        return RuleTargetProblemAsync(new RulesItem { OutboundTag = finalOutboundTag });
+    }
 }

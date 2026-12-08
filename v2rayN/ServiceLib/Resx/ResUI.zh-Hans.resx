@@ -2059,6 +2059,9 @@
   <data name="MsgRoutingRuleTargetUnbuilt" xml:space="preserve">
     <value>无法构建路由规则发送流量所到的配置“{0}”；请修复它，或关闭使用它的规则</value>
   </data>
+  <data name="MsgFinalOutboundTargetUnbuilt" xml:space="preserve">
+    <value>无法构建作为路由最终出站的配置“{0}”；请修复它，或选择其他最终出站</value>
+  </data>
   <data name="menuAddAetherServer" xml:space="preserve">
     <value>手动添加 Aether 配置</value>
   </data>

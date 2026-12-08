@@ -75,128 +75,107 @@ public partial class CoreConfigContextBuilder
         }
         context = context with { Node = actNode };
         validatorResult.Warnings.AddRange(nodeValidatorResult.Warnings);
+        // PattN: the targets the context is refused for, each told once (E2)
+        var refusedTargets = new HashSet<string>(StringComparer.Ordinal);
         if (!(context.RoutingItem?.RuleSet.IsNullOrEmpty() ?? true)
             || context.RoutingItem?.FinalOutboundTag.IsNotEmpty() == true)
         {
             var routing = context.RoutingItem;
             var rules = JsonUtils.Deserialize<List<RulesItem>>(routing?.RuleSet) ?? [];
-            // PattN: the targets the context is refused for, each told once (E2)
-            var refusedTargets = new HashSet<string>(StringComparer.Ordinal);
             foreach (var ruleItem in rules.Where(ruleItem =>
                          ruleItem.Enabled && !Global.OutboundTags.Contains(ruleItem.OutboundTag)))
             {
-                if (ruleItem.OutboundTag.IsNullOrEmpty())
-                {
-                    validatorResult.Warnings.Add(string.Format(ResUI.MsgRoutingRuleEmptyOutboundTag, ruleItem.Remarks));
-                    ruleItem.OutboundTag = Global.ProxyTag;
-                    continue;
-                }
                 // PattN: whether this rule's target refuses the context rather than give way to the proxy (E2)
-                var refusesRule = RefusesRuleTarget(node, ruleItem, rulesCarriedBehind, refuseRuleTargets);
-                // PattN: found by its name among the profiles a rule can send to, never the first of several (E2); this
-                // replaces upstream's GetProfileItemViaRemarks lookup, which takes the first profile of the name
-                var ruleTarget = await FindRuleTargetAsync(ruleItem.OutboundTag);
-                var ruleOutboundNode = (ruleTarget as ByName<ProfileItem>.One)?.Value;
-                if (ruleOutboundNode == null)
-                {
-                    // PattN: a name no profile has, or several have, refuses the context (E2); where it does not, a name
-                    // several have finds none of them, and says so
-                    if (refusesRule)
-                    {
-                        RefuseRuleTarget(validatorResult, refusedTargets, RuleTargetNotFound(ruleTarget, ruleItem.OutboundTag));
-                        continue;
-                    }
-                    if (ruleTarget is ByName<ProfileItem>.Several)
-                    {
-                        validatorResult.Warnings.Add(string.Format(ResUI.MsgRoutingRuleOutboundNodeError, ruleItem.Remarks,
-                            ruleItem.OutboundTag, RuleTargetNotFound(ruleTarget, ruleItem.OutboundTag).Message));
-                        ruleItem.OutboundTag = Global.ProxyTag;
-                        continue;
-                    }
-                    validatorResult.Warnings.Add(string.Format(ResUI.MsgRoutingRuleOutboundNodeNotFound,
-                        ruleItem.Remarks, ruleItem.OutboundTag));
-                    ruleItem.OutboundTag = Global.ProxyTag;
-                    continue;
-                }
-
-                // PattN: the profile a rule sends to runs inside its subscription's previous/next chain, as the main
-                // profile does (PattNG CoreConfigContextBuilder.kt resolveOutbound), where upstream resolves it alone
-                // (includeSubChain false). A chain whose subscription names a hop no profile has, or several have (N1), or
-                // holding an Aether profile that lacks a hop, is refused for the rule as for the main profile, as any
-                // target that cannot be built: the context is refused for it (E2), or, where rule targets do not refuse
-                // it, the rule goes to the proxy with the error as a warning.
-                // PattN: what resolving it adds to the context is taken back when the rule cannot use it (D1-R4)
-                var stateBeforeRule = RuleTargetState.Of(context);
-                var (actRuleNode, ruleNodeValidatorResult) = await ResolveNodeAsync(context, ruleOutboundNode, true);
-                // PattN: a chain that lost the profile itself, or in front of the core that carries the rule a hop, cannot
-                // carry the rule (D1-R1, D1-R2)
-                if (ruleNodeValidatorResult.Success
-                    && await RuleChainShortfallAsync(ruleOutboundNode, actRuleNode, ruleNodeValidatorResult,
-                        rulesCarriedBehind) is { } shortfall)
-                {
-                    ruleNodeValidatorResult = shortfall;
-                }
-                validatorResult.Warnings.AddRange(ruleNodeValidatorResult.Warnings.Select(w =>
-                    string.Format(ResUI.MsgRoutingRuleOutboundNodeWarning, ruleItem.Remarks, ruleItem.OutboundTag, w)));
-                if (!ruleNodeValidatorResult.Success)
-                {
-                    // PattN: a target that cannot be built refuses the context, with why after it (E2); nothing of it stays
-                    if (refusesRule)
-                    {
-                        RefuseRuleTarget(validatorResult, refusedTargets,
-                            RuleTargetUnbuilt(ruleItem.OutboundTag, ruleNodeValidatorResult.Errors));
-                        stateBeforeRule.Restore(context);
-                        continue;
-                    }
-                    validatorResult.Warnings.AddRange(ruleNodeValidatorResult.Errors.Select(e =>
-                        string.Format(ResUI.MsgRoutingRuleOutboundNodeError, ruleItem.Remarks, ruleItem.OutboundTag,
-                            e)));
-                    // PattN: (D1-R4)
-                    stateBeforeRule.Restore(context);
-                    ruleItem.OutboundTag = Global.ProxyTag;
-                    continue;
-                }
-                // PattN: a policy group keeps its strategy inside its subscription's chain (D1-R3)
-                KeepRuleGroupStrategy(ruleOutboundNode, actRuleNode);
-
-                context.AllProxiesMap[$"remark:{ruleItem.OutboundTag}"] = actRuleNode;
+                ruleItem.OutboundTag = await ResolveRoutingOutboundAsync(ruleItem.OutboundTag, ruleItem.Remarks,
+                    RefusesRuleTarget(node, ruleItem, rulesCarriedBehind, refuseRuleTargets));
             }
 
             if (routing is not null
                 && routing.FinalOutboundTag.IsNotEmpty()
                 && !Global.OutboundTags.Contains(routing.FinalOutboundTag))
             {
-                routing.FinalOutboundTag = await ResolveRoutingOutboundAsync(routing.FinalOutboundTag, null, true);
+                // PattN: the final outbound is the catch-all rule upstream made it from, and its profile is found, built
+                // and refused as a rule's (E2, D1), where upstream takes the first profile of the name, alone
+                routing.FinalOutboundTag = await ResolveRoutingOutboundAsync(routing.FinalOutboundTag, null,
+                    RefusesFinalTarget(node, rulesCarriedBehind, refuseRuleTargets), true);
             }
         }
 
-        async Task<string> ResolveRoutingOutboundAsync(string? outboundTag, string? remarks, bool isFinal = false)
+        // PattN: refuses, whether a target that names no profile, a name several have, or a profile that cannot be built
+        // refuses the context (E2); the target keeps its name then, as nothing is built from a refused context
+        async Task<string> ResolveRoutingOutboundAsync(string? outboundTag, string? remarks, bool refuses, bool isFinal = false)
         {
             if (outboundTag.IsNullOrEmpty())
             {
                 validatorResult.Warnings.Add(string.Format(ResUI.MsgRoutingRuleEmptyOutboundTag, remarks));
                 return Global.ProxyTag;
             }
-            var ruleOutboundNode = await ConfigDbQuery.GetProfileItemViaRemarks(outboundTag);
+            // PattN: found by its name among the profiles a rule can send to, never the first of several (E2); this
+            // replaces upstream's GetProfileItemViaRemarks lookup, which takes the first profile of the name
+            var ruleTarget = await FindRuleTargetAsync(outboundTag);
+            var ruleOutboundNode = (ruleTarget as ByName<ProfileItem>.One)?.Value;
             if (ruleOutboundNode == null)
             {
+                // PattN: a name no profile has, or several have, refuses the context (E2); where it does not, a name
+                // several have finds none of them, and says so
+                if (refuses)
+                {
+                    RefuseRuleTarget(validatorResult, refusedTargets, RuleTargetNotFound(ruleTarget, outboundTag));
+                    return outboundTag;
+                }
+                if (ruleTarget is ByName<ProfileItem>.Several)
+                {
+                    var several = RuleTargetNotFound(ruleTarget, outboundTag).Message;
+                    validatorResult.Warnings.Add(isFinal
+                        ? string.Format(ResUI.MsgFinalOutboundNodeError, outboundTag, several)
+                        : string.Format(ResUI.MsgRoutingRuleOutboundNodeError, remarks, outboundTag, several));
+                    return Global.ProxyTag;
+                }
                 validatorResult.Warnings.Add(isFinal
                     ? string.Format(ResUI.MsgFinalOutboundNodeNotFound, outboundTag)
                     : string.Format(ResUI.MsgRoutingRuleOutboundNodeNotFound, remarks, outboundTag));
                 return Global.ProxyTag;
             }
 
-            var (actRuleNode, ruleNodeValidatorResult) = await ResolveNodeAsync(context, ruleOutboundNode, false);
+            // PattN: the profile a rule sends to runs inside its subscription's previous/next chain, as the main
+            // profile does (PattNG CoreConfigContextBuilder.kt resolveOutbound), where upstream resolves it alone
+            // (includeSubChain false). A chain whose subscription names a hop no profile has, or several have (N1), or
+            // holding an Aether profile that lacks a hop, is refused for the rule as for the main profile, as any
+            // target that cannot be built: the context is refused for it (E2), or, where rule targets do not refuse
+            // it, the rule goes to the proxy with the error as a warning.
+            // PattN: what resolving it adds to the context is taken back when the rule cannot use it (D1-R4)
+            var stateBeforeRule = RuleTargetState.Of(context);
+            var (actRuleNode, ruleNodeValidatorResult) = await ResolveNodeAsync(context, ruleOutboundNode, true);
+            // PattN: a chain that lost the profile itself, or in front of the core that carries the rule a hop, cannot
+            // carry the rule (D1-R1, D1-R2)
+            if (ruleNodeValidatorResult.Success
+                && await RuleChainShortfallAsync(ruleOutboundNode, actRuleNode, ruleNodeValidatorResult,
+                    rulesCarriedBehind) is { } shortfall)
+            {
+                ruleNodeValidatorResult = shortfall;
+            }
             validatorResult.Warnings.AddRange(ruleNodeValidatorResult.Warnings.Select(w => isFinal
                 ? string.Format(ResUI.MsgFinalOutboundNodeWarning, outboundTag, w)
                 : string.Format(ResUI.MsgRoutingRuleOutboundNodeWarning, remarks, outboundTag, w)));
             if (!ruleNodeValidatorResult.Success)
             {
+                // PattN: a target that cannot be built refuses the context, with why after it (E2); nothing of it stays
+                if (refuses)
+                {
+                    RefuseRuleTarget(validatorResult, refusedTargets,
+                        RuleTargetUnbuilt(outboundTag, ruleNodeValidatorResult.Errors, isFinal));
+                    stateBeforeRule.Restore(context);
+                    return outboundTag;
+                }
                 validatorResult.Warnings.AddRange(ruleNodeValidatorResult.Errors.Select(e => isFinal
                     ? string.Format(ResUI.MsgFinalOutboundNodeError, outboundTag, e)
                     : string.Format(ResUI.MsgRoutingRuleOutboundNodeError, remarks, outboundTag, e)));
+                // PattN: (D1-R4)
+                stateBeforeRule.Restore(context);
                 return Global.ProxyTag;
             }
+            // PattN: a policy group keeps its strategy inside its subscription's chain (D1-R3)
+            KeepRuleGroupStrategy(ruleOutboundNode, actRuleNode);
 
             context.AllProxiesMap[$"remark:{outboundTag}"] = actRuleNode;
             return outboundTag;

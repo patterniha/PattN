@@ -686,6 +686,11 @@ public sealed partial class V2rayRuntime
         {
             return OperationView.Fail("routing_rules_json_invalid", ApiMessageKeys.RoutingRulesInvalid);
         }
+        // PattN: refused before anything is applied, as the desktop's routing settings refuse it (N2)
+        if (await RoutingFinalTargetRefusalAsync(input, parsedRules, routingId) is { } finalRefusal)
+        {
+            return finalRefusal;
+        }
         await using var applyContext = await BeginCoreSettingsApplyAsync();
         if (applyContext.Failure is { } applyFailure)
         {
@@ -908,6 +913,36 @@ public sealed partial class V2rayRuntime
                 new { detail = problem, ruleId = rule.Id });
         }
         return null;
+    }
+
+    /// <summary>
+    /// PattN (N2, PattNG RoutingEditViewModel): why the routing profile <paramref name="input" /> cannot be saved with its
+    /// final outbound, or null: a final outbound the save sets, for a new routing profile or in place of the stored one,
+    /// that names a profile has to find that one profile, as at the start; one that no profile has, or several have, is
+    /// refused with code <c>routing_final_target_invalid</c>, PattNG's words as its detail, as the desktop's routing
+    /// settings refuse it (CoreConfigContextBuilder.FinalTargetProblemAsync). The final outbound is the one the save
+    /// stores, a catch-all rule of <paramref name="rules" /> moved into it (ConfigDbHandler.AddBatchRoutingRules), as the
+    /// desktop's routing settings move it before they look. A final outbound the save keeps as it is stored is left alone,
+    /// as a rule is (<see cref="RoutingRuleTargetRefusalAsync" />), and so is the save of a routing profile that does not
+    /// exist, which is told that.
+    /// </summary>
+    internal static async Task<OperationView?> RoutingFinalTargetRefusalAsync(RoutingItem input, List<RulesItem> rules, string? routingId)
+    {
+        var finalOutboundTag = RoutingRuleUtils.Normalize(rules, input.FinalOutboundTag).FinalOutboundTag.NullIfEmpty()
+                               ?? Global.ProxyTag;
+        if (!string.IsNullOrEmpty(routingId)
+            && (await ConfigDbQuery.GetRoutingItem(routingId) is not { } stored
+                || RoutingRuleUtils.GetFinalOutboundTag(stored) == finalOutboundTag))
+        {
+            return null;
+        }
+        if (await CoreConfigContextBuilder.FinalTargetProblemAsync(finalOutboundTag) is not { } problem)
+        {
+            return null;
+        }
+        Logging.SaveLog($"WebAPI: the routing profile was not saved: its final outbound: {problem}");
+        return OperationView.Fail("routing_final_target_invalid", ApiMessageKeys.RoutingRulesInvalid,
+            new { detail = problem });
     }
 
     internal static async Task<int> SaveRoutingRulesLockedAsync(string routingId, IReadOnlyList<RulesItem> rules)

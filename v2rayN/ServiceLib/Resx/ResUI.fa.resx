@@ -2097,6 +2097,9 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="MsgRoutingRuleTargetUnbuilt" xml:space="preserve">
     <value>پروفایل «{0}» که یک قانون مسیریابی ترافیک را به آن می‌فرستد ساخته نشد؛ آن را درست کنید، یا قانون‌هایی را که از آن استفاده می‌کنند خاموش کنید</value>
   </data>
+  <data name="MsgFinalOutboundTargetUnbuilt" xml:space="preserve">
+    <value>پروفایل «{0}» که خروجی نهایی مسیریابی است ساخته نشد؛ آن را درست کنید، یا خروجی نهایی دیگری انتخاب کنید</value>
+  </data>
   <data name="menuAddAetherServer" xml:space="preserve">
     <value>افزودن دستی کانفیگ Aether</value>
   </data>

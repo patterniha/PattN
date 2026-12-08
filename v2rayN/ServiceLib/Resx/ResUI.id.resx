@@ -1953,6 +1953,9 @@ Tindakan "Ambil sertifikat" mungkin gagal jika sertifikat self-signed digunakan 
   <data name="MsgRoutingRuleTargetUnbuilt" xml:space="preserve">
     <value>The profile "{0}", which a routing rule sends traffic to, could not be built; fix it, or turn off the rules that use it</value>
   </data>
+  <data name="MsgFinalOutboundTargetUnbuilt" xml:space="preserve">
+    <value>The profile "{0}", the routing's final outbound, could not be built; fix it, or choose another final outbound</value>
+  </data>
   <data name="menuAddAetherServer" xml:space="preserve">
     <value>Add Aether config manually</value>
   </data>
