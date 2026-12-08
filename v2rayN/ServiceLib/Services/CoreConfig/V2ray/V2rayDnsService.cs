@@ -126,7 +126,10 @@ public partial class CoreConfigV2rayService
                 });
             }
 
-            var finalRule = BuildFinalRule();
+            // PattN: the DNS module's own queries, the remote servers', go to the proxy whatever the final outbound is, as
+            // they did before it and as sing-box's remote DNS does (its detour): a final outbound of direct would send them
+            // out direct, one of block would drop them
+            var finalRule = BuildFinalRule(false);
             dnsItem.tag = Global.DnsTag;
             dnsRouteRules.Add(new()
             {

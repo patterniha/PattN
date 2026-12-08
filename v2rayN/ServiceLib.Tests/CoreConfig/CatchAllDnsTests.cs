@@ -85,6 +85,34 @@ public class CatchAllDnsTests
         await (await SingboxFinal(routing)).Should().BeEqualTo(Global.SingboxDirectDNSTag);
     }
 
+    // The DNS module's own queries, the remote servers', go to the proxy whatever the final outbound is, as sing-box's
+    // remote DNS does; what no rule takes goes to the final outbound.
+    [Test]
+    [Arguments(Global.DirectTag)]
+    [Arguments(Global.BlockTag)]
+    [Arguments("final-node")]
+    public async Task TheDnsModulesQueriesGoToTheProxyWhateverTheFinalOutbound(string final)
+    {
+        var config = CreateConfig(ECoreType.Xray);
+        var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, "n-main", "main");
+        var finalNode = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, "n-final", "final-node");
+        var routing = Routing();
+        routing.FinalOutboundTag = final;
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.Xray) with { RoutingItem = routing };
+        context.AllProxiesMap[$"remark:{finalNode.Remarks}"] = finalNode;
+
+        var result = new CoreConfigV2rayService(context).GenerateClientConfigContent();
+
+        await result.Success.Should().BeTrue().Because($"ret msg: {result.Msg}");
+        var cfg = JsonUtils.Deserialize<V2rayConfig>(result.Data!.ToString())!;
+        var dnsModule = cfg.routing.rules.Single(rule => rule.inboundTag?.SequenceEqual([Global.DnsTag]) == true);
+        await dnsModule.outboundTag.Should().BeEqualTo(Global.ProxyTag);
+        await dnsModule.balancerTag.Should().BeNull();
+        await cfg.routing.rules.Last().outboundTag.Should().BeEqualTo(final == finalNode.Remarks
+            ? $"{finalNode.IndexId}-{Global.ProxyTag}-{finalNode.Remarks}"
+            : final);
+    }
+
     [Test]
     public async Task ADisabledRuleThatTakesEverythingDecidesNothing()
     {
