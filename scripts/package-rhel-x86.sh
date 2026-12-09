@@ -15,7 +15,7 @@ RPM_TOPDIR="${HOME}/rpmbuild"
 
 NUGET_CACHE_DIR=""
 DOTNET_NUPKG_BASE="${DOTNET_NUPKG_BASE:-https://github.com/autorepobot/dotnet-nupkg-prebuild/releases/download}"
-SKIASHARP_BASE="${SKIASHARP_BASE:-https://github.com/autorepobot/SkiaSharp-ppc64le/releases/download}"
+SKIASHARP_BASE="${SKIASHARP_BASE:-https://github.com/autorepobot/SkiaSharp-Prebuild/releases/download}"
 SkiaSharp_VERSION="${SkiaSharp_VERSION:-3.119.4}"
 HarfBuzzSharp_VERSION="${HarfBuzzSharp_VERSION:-8.3.1.5}"
 
