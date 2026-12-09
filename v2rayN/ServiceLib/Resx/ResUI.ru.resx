@@ -2374,7 +2374,7 @@
     <value>У вас нет нужного ключа WARP; сначала получите его</value>
   </data>
   <data name="MsgAetherInvalidMasqueSni" xml:space="preserve">
-    <value>Имя сервера MASQUE (SNI) должно быть доменным именем, например www.cloudflare.com</value>
+    <value>Имя сервера MASQUE (SNI) должно быть доменным именем, например chatgpt.com</value>
   </data>
   <data name="MsgAetherInvalidEndpoint" xml:space="preserve">
     <value>Укажите IP-адрес и порт или оставьте адрес пустым для сканирования</value>

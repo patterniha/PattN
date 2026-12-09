@@ -2236,7 +2236,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>You don't have the required WARP key; please get it first</value>
   </data>
   <data name="MsgAetherInvalidMasqueSni" xml:space="preserve">
-    <value>The MASQUE SNI must be a domain name, such as www.cloudflare.com</value>
+    <value>The MASQUE SNI must be a domain name, such as chatgpt.com</value>
   </data>
   <data name="MsgAetherInvalidEndpoint" xml:space="preserve">
     <value>Use an IP address and a port, or leave the address empty to scan</value>

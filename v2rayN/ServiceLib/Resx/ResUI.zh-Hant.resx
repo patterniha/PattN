@@ -2372,7 +2372,7 @@
     <value>缺少所需的 WARP 金鑰，請先取得</value>
   </data>
   <data name="MsgAetherInvalidMasqueSni" xml:space="preserve">
-    <value>MASQUE 伺服器名稱 (SNI) 必須是網域名稱，例如 www.cloudflare.com</value>
+    <value>MASQUE 伺服器名稱 (SNI) 必須是網域名稱，例如 chatgpt.com</value>
   </data>
   <data name="MsgAetherInvalidEndpoint" xml:space="preserve">
     <value>請填寫 IP 位址和連接埠，或將位址留空以自動掃描</value>

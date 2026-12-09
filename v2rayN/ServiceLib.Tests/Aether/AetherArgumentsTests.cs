@@ -115,7 +115,7 @@ public class AetherArgumentsTests
         await ShouldBe(Command(Of(new ProtocolExtraItem { AetherProtocol = AetherProtocol.Masque.Type })),
             [
                 "--bind", "127.0.0.1:10819", "--protocol", "masque", "--scan", "balanced", "--ip", "v4",
-                "--masque-sni", "www.cloudflare.com", .. AetherFingerprint.Chrome.Arguments, "--quick-reconnect",
+                "--masque-sni", "chatgpt.com", .. AetherFingerprint.Chrome.Arguments, "--quick-reconnect",
             ]);
         // WARP-in-WARP without hops.
         await ShouldBe(Command(Of(new ProtocolExtraItem { AetherProtocol = AetherProtocol.Gool.Type })),
@@ -816,7 +816,7 @@ public class AetherArgumentsTests
         await ValueAfter(arguments, "--exit-loc").Should().BeNull();
         await ValueAfter(arguments, "--ech-dns").Should().BeEqualTo("udp://1.1.1.1");
         await ValueAfter(arguments, "--ech-domain").Should().BeEqualTo("cloudflare-ech.com");
-        await ValueAfter(arguments, "--masque-sni").Should().BeEqualTo("www.cloudflare.com");
+        await ValueAfter(arguments, "--masque-sni").Should().BeEqualTo("chatgpt.com");
         await ValueAfter(arguments, "--bind").Should().BeEqualTo("127.0.0.1:10819");
         // The core of the session is still told to dial out through Xray.
         var session = AetherCore.Of(crafted, 10819).Through(10822);
@@ -851,9 +851,9 @@ public class AetherArgumentsTests
     public async Task TheServerNameOfTheMasqueHandshakesReachesTheCoreOverMasqueAlone()
     {
         // The default is named as well, so that the command shows what is sent.
-        await ValueAfter(Build(Profile(), 10819), "--masque-sni").Should().BeEqualTo("www.cloudflare.com");
+        await ValueAfter(Build(Profile(), 10819), "--masque-sni").Should().BeEqualTo("chatgpt.com");
         var blank = Profile(copy: it => it with { AetherMasqueSni = " " });
-        await ValueAfter(Build(blank, 10819), "--masque-sni").Should().BeEqualTo("www.cloudflare.com");
+        await ValueAfter(Build(blank, 10819), "--masque-sni").Should().BeEqualTo("chatgpt.com");
 
         // A name of the profile's own, trimmed, on either carrier, on every protocol over MASQUE, and in a scan.
         var named = Profile(copy: it => it with { AetherMasqueSni = " consumer-masque.cloudflareclient.com " });

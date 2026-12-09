@@ -2368,7 +2368,7 @@ Təyin edildikdə sertifikat sabitlənəcək və "Təhlükəsiz olmayan əlaqəy
     <value>Tələb olunan WARP açarınız yoxdur; zəhmət olmasa əvvəlcə onu alın</value>
   </data>
   <data name="MsgAetherInvalidMasqueSni" xml:space="preserve">
-    <value>MASQUE SNI domen adı olmalıdır, məsələn www.cloudflare.com</value>
+    <value>MASQUE SNI domen adı olmalıdır, məsələn chatgpt.com</value>
   </data>
   <data name="MsgAetherInvalidEndpoint" xml:space="preserve">
     <value>IP ünvanı və port istifadə edin və ya skan etmək üçün ünvanı boş buraxın</value>

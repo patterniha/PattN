@@ -678,7 +678,7 @@ public class AetherFmtTests
     [Test]
     public async Task TheDefaultMasqueServerNameIsLeftToTheDefault()
     {
-        foreach (var value in new[] { $" {AetherArguments.DefaultMasqueSni} ", "www.cloudflare.com", " " })
+        foreach (var value in new[] { $" {AetherArguments.DefaultMasqueSni} ", "chatgpt.com", " " })
         {
             var config = Profile(it => it with { AetherMasqueSni = value });
             await Labeled(value, Normalize(config)).Should().BeEqualTo(Labeled(value, null));

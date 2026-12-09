@@ -2404,7 +2404,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>کلید WARP لازم را ندارید؛ لطفاً اول آن را دریافت کنید</value>
   </data>
   <data name="MsgAetherInvalidMasqueSni" xml:space="preserve">
-    <value>نام سرور MASQUE (SNI) باید نام دامنه باشد، مانند www.cloudflare.com</value>
+    <value>نام سرور MASQUE (SNI) باید نام دامنه باشد، مانند chatgpt.com</value>
   </data>
   <data name="MsgAetherInvalidEndpoint" xml:space="preserve">
     <value>یک نشانی IP و پورت وارد کنید، یا نشانی را خالی بگذارید تا اسکن شود</value>

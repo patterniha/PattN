@@ -213,7 +213,7 @@ public class AddServerAetherViewModelTests
         await vm.Address.Should().BeEqualTo(string.Empty);
         await vm.Remarks.Should().BeEqualTo(string.Empty);
         // Shown filled in, so that what the core is told is in sight.
-        await vm.MasqueSni.Should().BeEqualTo("www.cloudflare.com");
+        await vm.MasqueSni.Should().BeEqualTo("chatgpt.com");
         await vm.EchDns.Should().BeEqualTo("udp://1.1.1.1");
         await vm.EchDomain.Should().BeEqualTo("cloudflare-ech.com");
         await vm.Ech.Should().BeFalse();
@@ -727,7 +727,7 @@ public class AddServerAetherViewModelTests
         }
         vm.MasqueSni = " ";
         await vm.ToProfileItem().GetProtocolExtra().AetherMasqueSni.Should().BeNull();
-        await (await Editor(new FakeSource(), vm.ToProfileItem())).MasqueSni.Should().BeEqualTo("www.cloudflare.com");
+        await (await Editor(new FakeSource(), vm.ToProfileItem())).MasqueSni.Should().BeEqualTo("chatgpt.com");
     }
 
     [Test]

@@ -2374,7 +2374,7 @@
     <value>ليس لديك مفتاح WARP المطلوب؛ يرجى الحصول عليه أولًا</value>
   </data>
   <data name="MsgAetherInvalidMasqueSni" xml:space="preserve">
-    <value>يجب أن يكون اسم خادم MASQUE (SNI) اسم نطاق، مثل www.cloudflare.com</value>
+    <value>يجب أن يكون اسم خادم MASQUE (SNI) اسم نطاق، مثل chatgpt.com</value>
   </data>
   <data name="MsgAetherInvalidEndpoint" xml:space="preserve">
     <value>استخدم عنوان IP ومنفذًا، أو اترك العنوان فارغًا للفحص</value>

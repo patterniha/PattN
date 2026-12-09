@@ -57,10 +57,11 @@ public static class AetherArguments
     public const string DefaultLogLevel = "info";
 
     /// <summary>
-    /// The server name the MASQUE handshakes put in their ClientHello unless a profile names another; the core's own
-    /// default as well. The HTTP host of the CONNECT request stays the core's (PattNG AppConfig.AETHER_MASQUE_SNI).
+    /// The server name the MASQUE handshakes put in their ClientHello unless a profile names another. The core is
+    /// always given it over MASQUE, so its own default does not apply. The HTTP host of the CONNECT request stays the
+    /// core's (PattNG AppConfig.AETHER_MASQUE_SNI).
     /// </summary>
-    public const string DefaultMasqueSni = "www.cloudflare.com";
+    public const string DefaultMasqueSni = "chatgpt.com";
 
     /// <summary>Where the core asks for the ECH key unless a profile names another resolver (PattNG AppConfig.AETHER_ECH_DNS).</summary>
     public const string DefaultEchDns = "udp://1.1.1.1";
