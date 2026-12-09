@@ -384,6 +384,11 @@ public partial class CoreConfigV2rayService
             {
                 address = "fakedns",
                 domains = fakeIPMatchDomain.ToList(),
+                // PattN: with Global FakeIP off, FakeIP is for the names that go to the proxy: when the routing's default is
+                // direct, a name no rule lists goes direct, so FakeDNS stays out of the fallback and the direct DNS gives it
+                // its real address, as sing-box does (its fakeip rule for every name is there only when the default is not
+                // direct)
+                skipFallback = plan.UseDirectDns && context.SimpleDnsItem.GlobalFakeIp == false ? true : null,
             });
         }
 
