@@ -12,9 +12,12 @@ public partial class SubEditWindow
         cmbPreResolve.ItemsSource = Global.DomainDNS4PreResolveAddress;
         // PattN: not the Aether core, which takes no configuration file
         cmbCustomCoreType.ItemsSource = Utils.GetEnumNames<ECoreType>().Where(t => t != nameof(ECoreType.v2rayN) && t != nameof(ECoreType.aether)).ToList().AppendEmpty();
+        cmbSubItemType.ItemsSource = Enum.GetValues<ESubItemType>();
 
         this.WhenActivated(disposables =>
         {
+            this.Bind(ViewModel, vm => vm.SubItemType, v => v.cmbSubItemType.SelectedItem).DisposeWith(disposables);
+            this.OneWayBind(ViewModel, vm => vm.IsShowSubscription, v => v.gridSubscription.Visibility, conversionHint: BooleanToVisibilityHints.None, converter: new BooleanToVisibilityTypeConverter()).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.SelectedSource.Remarks, v => v.txtRemarks.Text).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.SelectedSource.Url, v => v.txtUrl.Text).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.SelectedSource.MoreUrl, v => v.txtMoreUrl.Text).DisposeWith(disposables);

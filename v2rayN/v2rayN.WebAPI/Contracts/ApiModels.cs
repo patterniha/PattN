@@ -17,6 +17,7 @@ public sealed record SubscriptionInput(
     int? PreSocksPort = null,
     ECoreType? CustomCoreType = null,
     string? PreResolver = null,
+    ESubItemType? Type = null,
     // PattN: the subscription's override address and port; a request that leaves them out keeps them, an empty
     // address or port 0 clears them
     string? OverrideAddress = null,
@@ -41,6 +42,7 @@ public sealed record SubscriptionView(
     int? PreSocksPort,
     string? CustomCoreType,
     string? PreResolver,
+    ESubItemType Type,
     string? OverrideAddress,
     int? OverridePort);
 

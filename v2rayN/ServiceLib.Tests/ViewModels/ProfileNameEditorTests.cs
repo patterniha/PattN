@@ -60,6 +60,8 @@ public class ProfileNameEditorTests
         SQLiteHelper.Instance.CreateTable<SubItem>();
         var vm = await Task.Run(() => ViewModelConfig.With(CoreConfigTestFactory.CreateConfig(), () =>
             new SubEditViewModel(new SubItem { Remarks = remarks, Url = string.Empty })));
+        // A new entry starts as a subscription, which needs a URL; one without a URL is a group
+        vm.SubItemType = ESubItemType.Group;
         vm.PrevProfile = prev!;
         vm.NextProfile = next!;
         return vm;

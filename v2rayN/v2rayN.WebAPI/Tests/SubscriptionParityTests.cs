@@ -50,6 +50,7 @@ public class SubscriptionParityTests
             loaded.PreSocksPort,
             ECoreType.sing_box,
             loaded.PreResolver,
+            loaded.Type,
             loaded.OverrideAddress,
             loaded.OverridePort);
         var saved = V2rayRuntime.ToSubItem(input, original);
