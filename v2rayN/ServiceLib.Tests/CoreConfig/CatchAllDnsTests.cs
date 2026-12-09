@@ -78,9 +78,9 @@ public class CatchAllDnsTests
 
     /// <summary>
     /// The servers Xray asks for a name no rule lists, as its DNS picks them: every server in order but those that skip
-    /// the fallback, up to the first that ends the query.
+    /// the fallback, up to the first that ends the query. With the FakeIP pools, if any.
     /// </summary>
-    private static async Task<List<string>> XrayFallbackOrder(RoutingItem routing, bool globalFakeIp)
+    private static async Task<(List<string> Order, JsonNode? Pools)> XrayFallbackOrder(RoutingItem routing, bool globalFakeIp)
     {
         var config = CreateConfig(ECoreType.Xray, globalFakeIp);
         var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, "n-main", "main");
@@ -89,8 +89,9 @@ public class CatchAllDnsTests
         var result = new CoreConfigV2rayService(context).GenerateClientConfigContent();
 
         await result.Success.Should().BeTrue().Because($"ret msg: {result.Msg}");
+        var root = JsonNode.Parse(result.Data!.ToString()!)!;
         var order = new List<string>();
-        foreach (var server in JsonNode.Parse(result.Data!.ToString()!)!["dns"]!["servers"]!.AsArray())
+        foreach (var server in root["dns"]!["servers"]!.AsArray())
         {
             if (server is JsonValue value)
             {
@@ -107,7 +108,7 @@ public class CatchAllDnsTests
                 break;
             }
         }
-        return order;
+        return (order, root["fakedns"]);
     }
 
     /// <summary>Whether sing-box gives a name no rule lists a FakeIP: one of its fakeip rules lists no domains.</summary>
@@ -183,31 +184,41 @@ public class CatchAllDnsTests
     }
 
     // With Global FakeIP off, FakeIP is for the names that go to the proxy: a name no rule lists gets one unless the
-    // routing's default is direct. With it on, every name gets one. Xray and sing-box agree.
+    // routing's default is direct. With it on, every name gets one. So it is whether or not a rule lists a domain, and
+    // Xray and sing-box agree.
     [Test]
-    [Arguments(false, Global.DirectTag, false)]
-    [Arguments(false, Global.ProxyTag, true)]
-    [Arguments(true, Global.DirectTag, true)]
-    [Arguments(true, Global.ProxyTag, true)]
-    public async Task ANameNoRuleListsGetsAFakeIpUnlessGlobalFakeIpIsOffAndItGoesDirect(bool globalFakeIp, string final, bool fakeIp)
+    [Arguments(false, Global.DirectTag, true, false)]
+    [Arguments(false, Global.ProxyTag, true, true)]
+    [Arguments(true, Global.DirectTag, true, true)]
+    [Arguments(true, Global.ProxyTag, true, true)]
+    [Arguments(false, Global.DirectTag, false, false)]
+    [Arguments(false, Global.ProxyTag, false, true)]
+    [Arguments(true, Global.DirectTag, false, true)]
+    [Arguments(true, Global.ProxyTag, false, true)]
+    public async Task ANameNoRuleListsGetsAFakeIpUnlessGlobalFakeIpIsOffAndItGoesDirect(bool globalFakeIp, string final, bool listsDomains,
+        bool fakeIp)
     {
+        var rules = listsDomains
+            ? new List<RulesItem>
+            {
+                new() { Enabled = true, OutboundTag = Global.DirectTag, Domain = ["domain:example.ir"] },
+                new() { Enabled = true, OutboundTag = Global.ProxyTag, Domain = ["domain:example.com"] },
+            }
+            : new List<RulesItem> { new() { Enabled = true, OutboundTag = Global.DirectTag, Ip = ["192.168.0.0/16"] } };
         var routing = new RoutingItem
         {
             Id = "r-fake-ip",
             Remarks = "fake-ip",
-            // the proxy rule gives Xray its FakeDNS server with Global FakeIP off too
-            RuleSet = JsonUtils.Serialize(new List<RulesItem>
-            {
-                new() { Enabled = true, OutboundTag = Global.DirectTag, Domain = ["domain:example.ir"] },
-                new() { Enabled = true, OutboundTag = Global.ProxyTag, Domain = ["domain:example.com"] },
-            }),
+            RuleSet = JsonUtils.Serialize(rules),
             FinalOutboundTag = final,
             DomainStrategy = Global.AsIs,
             DomainStrategy4Singbox = string.Empty,
         };
 
-        var xray = await XrayFallbackOrder(routing, globalFakeIp);
+        var (xray, pools) = await XrayFallbackOrder(routing, globalFakeIp);
         await (xray.FirstOrDefault() == "fakedns").Should().BeEqualTo(fakeIp).Because(string.Join(" | ", xray));
+        // FakeDNS hands out the addresses of the pools PattN writes, not those of Xray's default pool
+        await (pools != null).Should().BeEqualTo(fakeIp || listsDomains);
         await (await SingboxFakeIpForEveryName(routing, globalFakeIp)).Should().BeEqualTo(fakeIp);
     }
 }
