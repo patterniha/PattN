@@ -64,6 +64,7 @@ public partial class AddServerAetherViewModel : MyReactiveObject, ICloseable
 
     private readonly SynchronizationContext? _ui = SynchronizationContext.Current;
     private List<string> _regionCodes = [];
+    private List<string> _handshakeRegionCodes = [];
     private List<string> _regions = [];
     private AetherIdentityStatus? _reportedIdentity;
     private CancellationTokenSource? _scanCancellation;
@@ -98,9 +99,12 @@ public partial class AddServerAetherViewModel : MyReactiveObject, ICloseable
         ScanModeIndex = IndexIn(AetherScanMode.All, AetherScanMode.FromString(extra.AetherScanMode));
         ObfuscationIndex = IndexIn(AetherObfuscation.All, AetherObfuscation.FromString(extra.AetherObfuscation));
         FingerprintIndex = IndexIn(AetherFingerprint.All, AetherFingerprint.FromString(extra.AetherFingerprint));
+        OpenerIndex = IndexIn(AetherOpener.All, AetherOpener.FromString(extra.AetherOpener));
+        HandshakeVia = extra.AetherHandshakeVia ?? string.Empty;
         IpVersionIndex = IndexIn(AetherIpVersion.All, AetherIpVersion.FromString(extra.AetherIpVersion));
         WiwOuter = extra.AetherWiwOuter ?? string.Empty;
         WiwInner = extra.AetherWiwInner ?? string.Empty;
+        Nat64 = extra.AetherNat64 ?? string.Empty;
         Fragment = extra.AetherFragment ?? false;
         FragmentSize = extra.AetherFragmentSize ?? string.Empty;
         FragmentDelay = extra.AetherFragmentDelay ?? string.Empty;
@@ -112,6 +116,7 @@ public partial class AddServerAetherViewModel : MyReactiveObject, ICloseable
         TcpUserTimeout = _initial.TcpUserTimeout is > 0 ? _initial.TcpUserTimeout : null;
         PsiphonIndex = IndexIn(AetherPsiphon.All, AetherPsiphon.FromString(extra.AetherPsiphon));
         PsiphonModeIndex = IndexIn(AetherPsiphonMode.All, AetherPsiphonMode.FromString(extra.AetherPsiphonMode));
+        PsiphonTacticsIndex = IndexIn(AetherPsiphonTactics.All, AetherPsiphonTactics.FromString(extra.AetherPsiphonTactics));
         PsiphonCdnIps = extra.AetherPsiphonCdnIps ?? string.Empty;
         PsiphonCdnSni = extra.AetherPsiphonCdnSni ?? string.Empty;
         PsiphonCdnSets = extra.AetherPsiphonCdnSets ?? string.Empty;
@@ -189,6 +194,7 @@ public partial class AddServerAetherViewModel : MyReactiveObject, ICloseable
     [Reactive] public partial int ScanModeIndex { get; set; }
     [Reactive] public partial int ObfuscationIndex { get; set; }
     [Reactive] public partial int FingerprintIndex { get; set; }
+    [Reactive] public partial int OpenerIndex { get; set; }
 
     /// <summary>The exit-node, a name (design 3.2.2 row 15).</summary>
     public ExitNodeFieldViewModel ExitNode { get; }
@@ -200,7 +206,13 @@ public partial class AddServerAetherViewModel : MyReactiveObject, ICloseable
     public PresetFieldViewModel DialMode { get; }
 
     [Reactive] public partial int PsiphonIndex { get; set; }
+
+    /// <summary>The region whose Psiphon makes the HTTP/3 handshake, an ISO code; blank for none, the handshake made on this line.</summary>
+    [Reactive] public partial string HandshakeVia { get; set; }
+
+    [Reactive] public partial IReadOnlyList<string> HandshakeViaLabels { get; set; }
     [Reactive] public partial int PsiphonModeIndex { get; set; }
+    [Reactive] public partial int PsiphonTacticsIndex { get; set; }
     [Reactive] public partial string PsiphonCdnIps { get; set; }
     [Reactive] public partial string PsiphonCdnSni { get; set; }
 
@@ -224,6 +236,10 @@ public partial class AddServerAetherViewModel : MyReactiveObject, ICloseable
     [Reactive] public partial string TorBridgeLines { get; set; }
     [Reactive] public partial string WiwOuter { get; set; }
     [Reactive] public partial string WiwInner { get; set; }
+
+    /// <summary>How WireGuard over MASQUE reaches its WireGuard hop, as typed or picked; blank for the core's automatic choice.</summary>
+    [Reactive] public partial string Nat64 { get; set; }
+
     [Reactive] public partial string Address { get; set; }
 
     /// <summary>The port of the pinned endpoint, as typed; blank for none.</summary>
@@ -255,15 +271,21 @@ public partial class AddServerAetherViewModel : MyReactiveObject, ICloseable
     public IReadOnlyList<string> ScanModeLabels { get; } = AetherLabels.ScanModes;
     public IReadOnlyList<string> ObfuscationLabels { get; } = AetherLabels.Obfuscations;
     public IReadOnlyList<string> FingerprintLabels { get; } = AetherLabels.Fingerprints;
+    public IReadOnlyList<string> OpenerLabels { get; } = AetherLabels.Openers;
     public IReadOnlyList<string> IpVersionLabels { get; } = AetherLabels.IpVersions;
     public IReadOnlyList<string> PsiphonLabels { get; } = AetherLabels.Psiphons;
     public IReadOnlyList<string> PsiphonModeLabels { get; } = AetherLabels.PsiphonModes;
+    public IReadOnlyList<string> PsiphonTacticsLabels { get; } = AetherLabels.PsiphonTactics;
     public IReadOnlyList<string> TorLabels { get; } = AetherLabels.Tors;
     public IReadOnlyList<string> TorBridgesLabels { get; } = AetherLabels.TorBridges;
     public IReadOnlyList<string> TorRelaysLabels { get; } = AetherLabels.TorRelays;
     public IReadOnlyList<string> TargetStrategyLabels { get; } = Global.TargetStrategies;
     public IReadOnlyList<string> EchDnsOptions { get; } = Global.AetherEchDnsOptions;
     public IReadOnlyList<string> EchDomainOptions { get; } = Global.AetherEchDomainOptions;
+
+    /// <summary>What the NAT64 list offers: default first, whose value is blank, then off and the countries.</summary>
+    public IReadOnlyList<ApiNameOption> Nat64Options { get; } =
+        [new(string.Empty, ResUI.TbPresetDefault), .. Global.AetherNat64Options.Select(it => new ApiNameOption(it, it))];
 
     #endregion lists
 
@@ -275,6 +297,19 @@ public partial class AddServerAetherViewModel : MyReactiveObject, ICloseable
     public AetherPsiphonMode PsiphonMode => Pick(AetherPsiphonMode.All, PsiphonModeIndex, AetherPsiphonMode.Auto);
     public AetherTor Tor => Pick(AetherTor.All, TorIndex, AetherTor.Off);
     public AetherTorBridges TorBridges => Pick(AetherTorBridges.All, TorBridgesIndex, AetherTorBridges.Auto);
+    public AetherIpVersion IpVersion => Pick(AetherIpVersion.All, IpVersionIndex, AetherIpVersion.V4);
+
+    /// <summary>
+    /// Whether the core, as the editor sets it up now, takes a region to make its HTTP/3 handshake from (PattNG
+    /// aetherTakesHandshakeVia), see <see cref="AetherArguments.TakesHandshakeVia" />: only then is it shown.
+    /// </summary>
+    public bool TakesHandshakeVia => AetherArguments.TakesHandshakeVia(Protocol, Transport, Tor, Psiphon, IpVersion);
+
+    /// <summary>
+    /// Whether the core, as the editor sets it up now, runs Psiphon (PattNG aetherUsesPsiphon): in the tunnel, around it or
+    /// alone, or to make its HTTP/3 handshake. Only then do the Psiphon settings count, and the editor shows them.
+    /// </summary>
+    public bool UsesPsiphon => Psiphon != AetherPsiphon.Off || (TakesHandshakeVia && AetherArguments.HandshakeRegionOf(HandshakeVia) != null);
 
     /// <summary>The Aether listen port of the settings, which the command is built on and a save checked against.</summary>
     public int ListenPort { get; }
@@ -291,6 +326,9 @@ public partial class AddServerAetherViewModel : MyReactiveObject, ICloseable
     /// <summary>Obfuscation shapes the UDP of WireGuard and HTTP/3 alone; MASQUE over HTTP/2, chosen or forced by a carrier around the tunnel, takes none.</summary>
     [Reactive] public partial bool ShowObfuscation { get; set; }
 
+    /// <summary>The opener goes ahead of every HTTP/3 handshake, which MASQUE over HTTP/2 makes none of.</summary>
+    [Reactive] public partial bool ShowOpener { get; set; }
+
     /// <summary>
     /// The tcpUserTimeout counts only where the core connects out over TCP (AetherCore.ConnectsOverTcp): Tor or Psiphon
     /// alone or around the tunnel, or MASQUE over HTTP/2; not WireGuard, WARP-in-WARP or MASQUE over HTTP/3.
@@ -298,6 +336,13 @@ public partial class AddServerAetherViewModel : MyReactiveObject, ICloseable
     [Reactive] public partial bool ShowTcpUserTimeout { get; set; }
 
     [Reactive] public partial bool PsiphonOn { get; set; }
+
+    /// <summary>See <see cref="TakesHandshakeVia" />.</summary>
+    [Reactive] public partial bool ShowHandshakeVia { get; set; }
+
+    /// <summary>See <see cref="UsesPsiphon" />: the Psiphon settings show, the exit country only while Psiphon is on.</summary>
+    [Reactive] public partial bool ShowPsiphonSettings { get; set; }
+
     [Reactive] public partial bool ShowPsiphonUnavailable { get; set; }
     [Reactive] public partial bool PsiphonCdnShown { get; set; }
     [Reactive] public partial bool PsiphonCdnSniShown { get; set; }
@@ -306,6 +351,10 @@ public partial class AddServerAetherViewModel : MyReactiveObject, ICloseable
     [Reactive] public partial bool TorRelaysShown { get; set; }
     [Reactive] public partial bool TorBridgeLinesShown { get; set; }
     [Reactive] public partial bool ShowHops { get; set; }
+
+    /// <summary>How the WireGuard hop is reached, for WireGuard over MASQUE alone.</summary>
+    [Reactive] public partial bool ShowNat64 { get; set; }
+
     [Reactive] public partial bool ShowEndpoint { get; set; }
 
     /// <summary>No scan looks for the WireGuard endpoint inside the MASQUE tunnel; blank, it is the one WARP assigns.</summary>
@@ -409,6 +458,24 @@ public partial class AddServerAetherViewModel : MyReactiveObject, ICloseable
         }
     }
 
+    /// <summary>The region of the HTTP/3 handshake the list shows: off first, then the countries on offer, as the exit country's.</summary>
+    public int HandshakeViaIndex
+    {
+        get
+        {
+            var current = CurrentHandshakeRegion();
+            return current.Length == 0 ? 0 : _handshakeRegionCodes.IndexOf(current) + 1;
+        }
+        set
+        {
+            if (value < 0 || value > _handshakeRegionCodes.Count || value == HandshakeViaIndex)
+            {
+                return;
+            }
+            HandshakeVia = value == 0 ? string.Empty : _handshakeRegionCodes[value - 1];
+        }
+    }
+
     #endregion derived
 
     /// <summary>The newest lines of what the editor did and the core said, and the key status.</summary>
@@ -441,10 +508,10 @@ public partial class AddServerAetherViewModel : MyReactiveObject, ICloseable
     #region the profile
 
     /// <summary>
-    /// The profile the editor holds, built on the profile it opened (PattNG ServerUiState.toProfileItem). Psiphon's and
-    /// Tor's settings are kept only while they are on, the defaults of the ECH resolver and domain and the MASQUE SNI as
-    /// blanks; a command counts as one of its own only when it says something else than the settings on
-    /// <see cref="ListenPort" />, unless <paramref name="keepCommand" /> keeps it as typed, trimmed; the targetStrategy is
+    /// The profile the editor holds, built on the profile it opened (PattNG ServerUiState.toProfileItem). Psiphon's
+    /// settings are kept only while it runs (<see cref="UsesPsiphon" />), its exit country only while it is on, and Tor's
+    /// only while it is on, the defaults of the ECH resolver and domain and the MASQUE SNI as blanks; a command counts as
+    /// one of its own only when it says something else than the settings on <see cref="ListenPort" />, unless <paramref name="keepCommand" /> keeps it as typed, trimmed; the targetStrategy is
     /// stored only when it is not the profile's default.
     /// </summary>
     public ProfileItem ToProfileItem(bool keepCommand = false)
@@ -453,7 +520,11 @@ public partial class AddServerAetherViewModel : MyReactiveObject, ICloseable
         var psiphon = Psiphon;
         var tor = Tor;
         var psiphonOn = psiphon != AetherPsiphon.Off;
+        // The Psiphon that makes the HTTP/3 handshake takes Psiphon's settings as well, but the exit country.
+        var usesPsiphon = UsesPsiphon;
         var torOn = tor != AetherTor.Off;
+        var opener = Pick(AetherOpener.All, OpenerIndex, AetherOpener.Auto);
+        var tactics = Pick(AetherPsiphonTactics.All, PsiphonTacticsIndex, AetherPsiphonTactics.Auto);
         profile.ConfigType = EConfigType.Aether;
         profile.Remarks = Remarks;
         profile.Address = Address;
@@ -472,9 +543,12 @@ public partial class AddServerAetherViewModel : MyReactiveObject, ICloseable
             AetherScanMode = Pick(AetherScanMode.All, ScanModeIndex, AetherScanMode.Balanced).Type,
             AetherObfuscation = Pick(AetherObfuscation.All, ObfuscationIndex, AetherObfuscation.Auto).Type,
             AetherFingerprint = Pick(AetherFingerprint.All, FingerprintIndex, AetherFingerprint.Chrome).Type,
+            AetherOpener = opener == AetherOpener.Auto ? null : opener.Type,
+            AetherHandshakeVia = KotlinText.NullIfBlank(HandshakeVia),
             AetherIpVersion = Pick(AetherIpVersion.All, IpVersionIndex, AetherIpVersion.V4).Type,
             AetherWiwOuter = KotlinText.NullIfBlank(WiwOuter),
             AetherWiwInner = KotlinText.NullIfBlank(WiwInner),
+            AetherNat64 = KotlinText.NullIfBlank(Nat64),
             AetherFragment = Fragment,
             AetherFragmentSize = KotlinText.NullIfBlank(FragmentSize),
             AetherFragmentDelay = KotlinText.NullIfBlank(FragmentDelay),
@@ -486,12 +560,13 @@ public partial class AddServerAetherViewModel : MyReactiveObject, ICloseable
             AetherExitLoc = KotlinText.NullIfBlank(ExitLoc),
             AetherExitNode = KotlinText.NullIfBlank(ExitNode.Name),
             AetherPsiphon = psiphonOn ? psiphon.Type : null,
-            AetherPsiphonMode = psiphonOn ? PsiphonMode.Type : null,
-            AetherPsiphonCdnIps = psiphonOn ? KotlinText.NullIfBlank(PsiphonCdnIps) : null,
-            AetherPsiphonCdnSni = psiphonOn ? KotlinText.NullIfBlank(PsiphonCdnSni) : null,
-            AetherPsiphonCdnSets = psiphonOn ? KotlinText.NullIfBlank(PsiphonCdnSets) : null,
+            AetherPsiphonMode = usesPsiphon ? PsiphonMode.Type : null,
+            AetherPsiphonTactics = usesPsiphon && tactics != AetherPsiphonTactics.Auto ? tactics.Type : null,
+            AetherPsiphonCdnIps = usesPsiphon ? KotlinText.NullIfBlank(PsiphonCdnIps) : null,
+            AetherPsiphonCdnSni = usesPsiphon ? KotlinText.NullIfBlank(PsiphonCdnSni) : null,
+            AetherPsiphonCdnSets = usesPsiphon ? KotlinText.NullIfBlank(PsiphonCdnSets) : null,
             AetherPsiphonRegion = psiphonOn ? KotlinText.NullIfBlank(PsiphonRegion) : null,
-            AetherPsiphonBundledList = psiphonOn && !PsiphonBundledList ? false : null,
+            AetherPsiphonBundledList = usesPsiphon && !PsiphonBundledList ? false : null,
             AetherTor = torOn ? tor.Type : null,
             AetherTorBridges = torOn ? TorBridges.Type : null,
             AetherTorBridgeLines = torOn ? KotlinText.NullIfBlank(TorBridgeLines) : null,
@@ -651,6 +726,7 @@ public partial class AddServerAetherViewModel : MyReactiveObject, ICloseable
             AetherProblem.InvalidFragment => ResUI.MsgAetherInvalidFragment,
             AetherProblem.InvalidDns => ResUI.MsgAetherInvalidDns,
             AetherProblem.InvalidExitLoc => ResUI.MsgAetherInvalidExitLoc,
+            AetherProblem.InvalidNat64 => ResUI.MsgAetherInvalidNat64,
             AetherProblem.InvalidEchDns => ResUI.MsgAetherInvalidEchDns,
             AetherProblem.InvalidEchDomain => ResUI.MsgAetherInvalidEchDomain,
             AetherProblem.ListenPortTaken =>
@@ -932,6 +1008,11 @@ public partial class AddServerAetherViewModel : MyReactiveObject, ICloseable
             Address = result.Endpoint.Host;
             Port = result.Endpoint.Port.ToString(CultureInfo.InvariantCulture);
         }
+        // The server name the scan moved to goes first: a session on the gateway it found sends the first of the list.
+        if (result.MasqueSni is { } name)
+        {
+            MasqueSni = AetherFmt.WithMasqueSniFirst(MasqueSni, name);
+        }
     }
 
     private async Task<List<string>> MissingKeysAsync(IReadOnlyList<string> needed)
@@ -1002,7 +1083,7 @@ public partial class AddServerAetherViewModel : MyReactiveObject, ICloseable
         {
             _ = ShowIdentityAsync(Protocol);
         }
-        if (name == nameof(PsiphonRegion))
+        if (name is nameof(PsiphonRegion) or nameof(HandshakeVia))
         {
             RebuildRegions();
         }
@@ -1024,10 +1105,11 @@ public partial class AddServerAetherViewModel : MyReactiveObject, ICloseable
         return name is nameof(Remarks) or nameof(ProtocolIndex) or nameof(TransportIndex) or nameof(MasqueSni)
             or nameof(Fragment) or nameof(FragmentSize) or nameof(FragmentDelay) or nameof(Ech) or nameof(EchDns)
             or nameof(EchDomain) or nameof(ScanModeIndex) or nameof(ObfuscationIndex) or nameof(FingerprintIndex)
-            or nameof(PsiphonIndex) or nameof(PsiphonModeIndex) or nameof(PsiphonCdnIps)
+            or nameof(OpenerIndex) or nameof(PsiphonIndex) or nameof(HandshakeVia) or nameof(PsiphonModeIndex)
+            or nameof(PsiphonTacticsIndex) or nameof(PsiphonCdnIps)
             or nameof(PsiphonCdnSni) or nameof(PsiphonCdnSets) or nameof(PsiphonRegion) or nameof(PsiphonBundledList)
             or nameof(TorIndex) or nameof(TorBridgesIndex) or nameof(TorRelaysIndex) or nameof(TorBridgeLines)
-            or nameof(WiwOuter) or nameof(WiwInner) or nameof(Address) or nameof(Port) or nameof(IpVersionIndex)
+            or nameof(WiwOuter) or nameof(WiwInner) or nameof(Nat64) or nameof(Address) or nameof(Port) or nameof(IpVersionIndex)
             or nameof(Dns) or nameof(ExitLoc) or nameof(TcpUserTimeout) or nameof(TargetStrategy) or nameof(Command);
     }
 
@@ -1055,11 +1137,16 @@ public partial class AddServerAetherViewModel : MyReactiveObject, ICloseable
             ShowEch = WarpUsed && overMasque;
             ShowEchFields = ShowEch && Ech;
             ShowObfuscation = WarpUsed && !AetherArguments.MasqueOverHttp2(protocol, Transport, tor, psiphon);
+            ShowOpener = WarpUsed && overMasque && !AetherArguments.MasqueOverHttp2(protocol, Transport, tor, psiphon);
             PsiphonOn = psiphon != AetherPsiphon.Off;
-            ShowPsiphonUnavailable = PsiphonOn && !PsiphonAvailable;
+            // The HTTP/3 handshake made through Psiphon in a region abroad, then handed over to this line; the Psiphon
+            // settings are that Psiphon's as well, but the exit country.
+            ShowHandshakeVia = TakesHandshakeVia;
+            ShowPsiphonSettings = UsesPsiphon;
+            ShowPsiphonUnavailable = ShowPsiphonSettings && !PsiphonAvailable;
             // The CDN lists feed the fronted transports alone, which the direct shape never uses; the server names count
             // only beside an IP list of one's own, since the built-in list comes whole.
-            PsiphonCdnShown = PsiphonOn && PsiphonMode != AetherPsiphonMode.Direct;
+            PsiphonCdnShown = ShowPsiphonSettings && PsiphonMode != AetherPsiphonMode.Direct;
             PsiphonCdnSniShown = PsiphonCdnShown && !KotlinText.IsBlank(PsiphonCdnIps);
             TorOn = tor != AetherTor.Off;
             // Inside the tunnel Tor is never blocked and asks for no bridges unless told to; around it or alone it has to
@@ -1069,6 +1156,7 @@ public partial class AddServerAetherViewModel : MyReactiveObject, ICloseable
             TorRelaysShown = TorOn && (bridges == AetherTorBridges.Auto || bridges == AetherTorBridges.First);
             TorBridgeLinesShown = TorOn && bridges == AetherTorBridges.Own;
             ShowHops = WarpUsed && protocol.TwoHops;
+            ShowNat64 = ShowHops && protocol == AetherProtocol.WgOverMasque;
             ShowEndpoint = WarpUsed && !protocol.TwoHops;
             InnerHopHint = protocol == AetherProtocol.WgOverMasque ? ResUI.TbAetherGoolPeerHint : ResUI.TbAetherEndpointHint;
             NotScanning = !IsScanning;
@@ -1096,6 +1184,7 @@ public partial class AddServerAetherViewModel : MyReactiveObject, ICloseable
         this.RaisePropertyChanged(nameof(CommandText));
         this.RaisePropertyChanged(nameof(TargetStrategyIndex));
         this.RaisePropertyChanged(nameof(PsiphonRegionIndex));
+        this.RaisePropertyChanged(nameof(HandshakeViaIndex));
     }
 
     /// <summary>
@@ -1142,27 +1231,46 @@ public partial class AddServerAetherViewModel : MyReactiveObject, ICloseable
 
     /// <summary>
     /// The exit countries on offer: those read, and the one the profile holds, which stays on offer so that a shared
-    /// profile keeps its choice; sorted by their names in the language of the app.
+    /// profile keeps its choice; sorted by their names in the language of the app. The regions the HTTP/3 handshake can
+    /// be made from are the same, with the one the profile holds for it.
     /// </summary>
     private void RebuildRegions()
     {
-        var current = CurrentRegion();
-        var codes = _regions.Concat(current.Length > 0 ? [current] : []).Distinct(StringComparer.Ordinal).ToList();
-        var comparer = StringComparer.Create(CultureInfo.CurrentUICulture, ignoreCase: true);
-        codes = codes.OrderBy(RegionName, comparer).ToList();
-        var labels = new List<string> { ResUI.TbAetherPsiphonRegionAny };
-        labels.AddRange(codes.Select(code => $"{RegionName(code)} ({code})"));
+        var (codes, labels) = RegionsWith(CurrentRegion(), ResUI.TbAetherPsiphonRegionAny);
         if (!codes.SequenceEqual(_regionCodes) || PsiphonRegionLabels == null || !labels.SequenceEqual(PsiphonRegionLabels))
         {
             _regionCodes = codes;
             PsiphonRegionLabels = labels;
         }
+        var (handshakeCodes, handshakeLabels) = RegionsWith(CurrentHandshakeRegion(), ResUI.TbAetherHandshakeViaOff);
+        if (!handshakeCodes.SequenceEqual(_handshakeRegionCodes) || HandshakeViaLabels == null || !handshakeLabels.SequenceEqual(HandshakeViaLabels))
+        {
+            _handshakeRegionCodes = handshakeCodes;
+            HandshakeViaLabels = handshakeLabels;
+        }
         this.RaisePropertyChanged(nameof(PsiphonRegionIndex));
+        this.RaisePropertyChanged(nameof(HandshakeViaIndex));
+    }
+
+    /// <summary>The countries on offer beside <paramref name="current" />, and their labels after <paramref name="none" />, the blank choice.</summary>
+    private (List<string> Codes, List<string> Labels) RegionsWith(string current, string none)
+    {
+        var codes = _regions.Concat(current.Length > 0 ? [current] : []).Distinct(StringComparer.Ordinal).ToList();
+        var comparer = StringComparer.Create(CultureInfo.CurrentUICulture, ignoreCase: true);
+        codes = codes.OrderBy(RegionName, comparer).ToList();
+        var labels = new List<string> { none };
+        labels.AddRange(codes.Select(code => $"{RegionName(code)} ({code})"));
+        return (codes, labels);
     }
 
     private string CurrentRegion()
     {
         return KotlinText.Uppercase(KotlinText.Trim(PsiphonRegion ?? string.Empty));
+    }
+
+    private string CurrentHandshakeRegion()
+    {
+        return KotlinText.Uppercase(KotlinText.Trim(HandshakeVia ?? string.Empty));
     }
 
     /// <summary>

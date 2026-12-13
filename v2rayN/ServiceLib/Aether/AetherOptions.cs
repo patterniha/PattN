@@ -83,6 +83,38 @@ public sealed record AetherTransport
     }
 }
 
+/// <summary>
+/// What the core sends ahead of every HTTP/3 handshake, its --opener: some networks cut a UDP flow they do not recognise
+/// after a dozen packets and let one through that starts like a call. <see cref="Auto" />, the core's own, sends a STUN
+/// request and a QUIC v2 packet first, and has a scan try some gateways without the STUN request as well.
+/// </summary>
+public sealed record AetherOpener
+{
+    public static readonly AetherOpener Auto = new("auto");
+    public static readonly AetherOpener Stun = new("stun");
+    public static readonly AetherOpener QuicV2 = new("quic-v2");
+    public static readonly AetherOpener Off = new("off");
+
+    public static IReadOnlyList<AetherOpener> All { get; } = [Auto, Stun, QuicV2, Off];
+
+    private AetherOpener(string type)
+    {
+        Type = type;
+    }
+
+    public string Type { get; }
+
+    public static AetherOpener FromString(string? type)
+    {
+        return All.FirstOrDefault(it => it.Type == type) ?? Auto;
+    }
+
+    public override string ToString()
+    {
+        return Type;
+    }
+}
+
 public sealed record AetherScanMode
 {
     public static readonly AetherScanMode Turbo = new("turbo");
@@ -286,6 +318,38 @@ public sealed record AetherPsiphonMode
     public string Type { get; }
 
     public static AetherPsiphonMode FromString(string? type)
+    {
+        return All.FirstOrDefault(it => it.Type == type) ?? Auto;
+    }
+
+    public override string ToString()
+    {
+        return Type;
+    }
+}
+
+/// <summary>
+/// Whether Psiphon fetches its tactics, the core's --psiphon-tactics (patterniha/Aether), which takes <see cref="Core" />
+/// for it. <see cref="Auto" /> leaves them to the core, which turns them off behind a proxy, as the app always runs Psiphon.
+/// </summary>
+public sealed record AetherPsiphonTactics
+{
+    public static readonly AetherPsiphonTactics Auto = new("auto", null);
+    public static readonly AetherPsiphonTactics Off = new("off", "0");
+    public static readonly AetherPsiphonTactics On = new("on", "1");
+
+    public static IReadOnlyList<AetherPsiphonTactics> All { get; } = [Auto, Off, On];
+
+    private AetherPsiphonTactics(string type, string? core)
+    {
+        Type = type;
+        Core = core;
+    }
+
+    public string Type { get; }
+    public string? Core { get; }
+
+    public static AetherPsiphonTactics FromString(string? type)
     {
         return All.FirstOrDefault(it => it.Type == type) ?? Auto;
     }

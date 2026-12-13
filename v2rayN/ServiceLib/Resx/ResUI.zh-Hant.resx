@@ -2083,6 +2083,9 @@
   <data name="TbAetherMasqueSni" xml:space="preserve">
     <value>MASQUE 伺服器名稱 (SNI)</value>
   </data>
+  <data name="TbAetherMasqueSniHint" xml:space="preserve">
+    <value>一個名稱、以逗號分隔的清單，或 auto（使用 Cloudflare 自己的名稱）；掃描會把有回應的名稱放到最前</value>
+  </data>
   <data name="TbAetherFragment" xml:space="preserve">
     <value>分片 ClientHello</value>
   </data>
@@ -2149,6 +2152,18 @@
   <data name="TbAetherFingerprint" xml:space="preserve">
     <value>Fingerprint</value>
   </data>
+  <data name="TbAetherOpener" xml:space="preserve">
+    <value>開場封包</value>
+  </data>
+  <data name="TbAetherOpenerAuto" xml:space="preserve">
+    <value>自動</value>
+  </data>
+  <data name="TbAetherOpenerOff" xml:space="preserve">
+    <value>關閉</value>
+  </data>
+  <data name="TbAetherOpenerHint" xml:space="preserve">
+    <value>在每次 HTTP/3 交握之前傳送，讓會切斷陌生 UDP 流量的網路把它當作通話放行</value>
+  </data>
   <data name="TbAetherIpVersion" xml:space="preserve">
     <value>IP 版本</value>
   </data>
@@ -2188,6 +2203,15 @@
   <data name="TbAetherPsiphonOnly" xml:space="preserve">
     <value>僅 Psiphon</value>
   </data>
+  <data name="TbAetherHandshakeVia" xml:space="preserve">
+    <value>經 Psiphon 交握</value>
+  </data>
+  <data name="TbAetherHandshakeViaOff" xml:space="preserve">
+    <value>關閉</value>
+  </data>
+  <data name="TbAetherHandshakeViaHint" xml:space="preserve">
+    <value>由該國家的 Psiphon 完成 HTTP/3 交握，隨後連線以全速轉到你的線路，WARP 出口仍在該國家。那裡的 Psiphon 必須能抵達你的線路所抵達的同一 Cloudflare 節點（從伊朗出發，DE 可以）。連線耗時較長</value>
+  </data>
   <data name="TbAetherTor" xml:space="preserve">
     <value>Tor</value>
   </data>
@@ -2214,6 +2238,21 @@
   </data>
   <data name="TbAetherPsiphonModeDirect" xml:space="preserve">
     <value>僅直連</value>
+  </data>
+  <data name="TbAetherPsiphonTactics" xml:space="preserve">
+    <value>Psiphon 策略</value>
+  </data>
+  <data name="TbAetherPsiphonTacticsAuto" xml:space="preserve">
+    <value>自動</value>
+  </data>
+  <data name="TbAetherPsiphonTacticsOff" xml:space="preserve">
+    <value>關閉</value>
+  </data>
+  <data name="TbAetherPsiphonTacticsOn" xml:space="preserve">
+    <value>開啟</value>
+  </data>
+  <data name="TbAetherPsiphonTacticsHint" xml:space="preserve">
+    <value>Psiphon 在連線前為你的網路取得的設定。自動模式下保持關閉，因為這裡的 Psiphon 總在代理之後執行</value>
   </data>
   <data name="TbAetherPsiphonCdnIps" xml:space="preserve">
     <value>CDN 前置 IP</value>
@@ -2323,6 +2362,12 @@
   <data name="TbAetherGoolPeerHint" xml:space="preserve">
     <value>留空則使用 WARP 指派的端點</value>
   </data>
+  <data name="TbAetherNat64" xml:space="preserve">
+    <value>NAT64</value>
+  </data>
+  <data name="TbAetherNat64Hint" xml:space="preserve">
+    <value>WireGuard 如何抵達其端點。預設：經由出口地區允許的 NL、GB、FI 或 US 的公共 NAT64，其所在國家即為出口。off 表示直連；也可填寫國家（NL,GB）或 IPv6 /96 前綴</value>
+  </data>
   <data name="TbAetherOtherSettings" xml:space="preserve">
     <value>其他設定</value>
   </data>
@@ -2372,7 +2417,7 @@
     <value>缺少所需的 WARP 金鑰，請先取得</value>
   </data>
   <data name="MsgAetherInvalidMasqueSni" xml:space="preserve">
-    <value>MASQUE 伺服器名稱 (SNI) 必須是網域名稱，例如 chatgpt.com</value>
+    <value>MASQUE 伺服器名稱 (SNI) 必須是網域名稱（例如 chatgpt.com）、以逗號分隔的網域名稱清單，或 auto</value>
   </data>
   <data name="MsgAetherInvalidEndpoint" xml:space="preserve">
     <value>請填寫 IP 位址和連接埠，或將位址留空以自動掃描</value>
@@ -2391,6 +2436,9 @@
   </data>
   <data name="MsgAetherInvalidExitLoc" xml:space="preserve">
     <value>請填寫以逗號分隔的兩位國家代碼，前加 ! 表示拒絕</value>
+  </data>
+  <data name="MsgAetherInvalidNat64" xml:space="preserve">
+    <value>NAT64 只接受 off、國家 NL、GB、FI 和 US，或以逗號分隔的 IPv6 /96 前綴</value>
   </data>
   <data name="MsgAetherInvalidEchDns" xml:space="preserve">
     <value>ECH DNS 必須是 udp://IP、tcp://IP 或 DNS-over-HTTPS 伺服器的 https:// 位址</value>

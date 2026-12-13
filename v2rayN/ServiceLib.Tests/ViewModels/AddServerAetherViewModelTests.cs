@@ -858,6 +858,13 @@ public class AddServerAetherViewModelTests
         await vm.ObfuscationLabels.Count.Should().BeEqualTo(AetherObfuscation.All.Count);
         await vm.PsiphonLabels.Count.Should().BeEqualTo(AetherPsiphon.All.Count);
         await vm.PsiphonModeLabels.Count.Should().BeEqualTo(AetherPsiphonMode.All.Count);
+        await AetherOpener.All.Select(it => it.Type).ToList().Should().BeEquivalentTo(["auto", "stun", "quic-v2", "off"], CollectionOrdering.Matching);
+        await vm.OpenerLabels.Should().BeEquivalentTo([ResUI.TbAetherOpenerAuto, "STUN", "QUIC v2", ResUI.TbAetherOpenerOff], CollectionOrdering.Matching);
+        await AetherPsiphonTactics.All.Select(it => it.Type).ToList().Should().BeEquivalentTo(["auto", "off", "on"], CollectionOrdering.Matching);
+        await vm.PsiphonTacticsLabels.Should()
+            .BeEquivalentTo([ResUI.TbAetherPsiphonTacticsAuto, ResUI.TbAetherPsiphonTacticsOff, ResUI.TbAetherPsiphonTacticsOn], CollectionOrdering.Matching);
+        // Default first, whose value is blank, then off and the countries the core knows public NAT64s in.
+        await vm.Nat64Options.Select(it => it.Value).ToList().Should().BeEquivalentTo(["", "off", "NL", "GB", "FI", "US"], CollectionOrdering.Matching);
         await vm.TorLabels.Count.Should().BeEqualTo(AetherTor.All.Count);
         await vm.TorBridgesLabels.Count.Should().BeEqualTo(AetherTorBridges.All.Count);
         await vm.TorRelaysLabels.Count.Should().BeEqualTo(AetherTorRelays.All.Count);
@@ -870,6 +877,101 @@ public class AddServerAetherViewModelTests
         await AetherCore.Of(tor, 10819).PathLabel(AetherLabels.ProtocolLabel).Should().BeEqualTo("TOR → MASQUE");
         var gool = With(new ProtocolExtraItem { AetherProtocol = "wg-over-masque", AetherPsiphon = "chain" });
         await AetherCore.Of(gool, 10819).PathLabel(AetherLabels.ProtocolLabel).Should().BeEqualTo("WireGuard over MASQUE → PSIPHON");
+    }
+
+    [Test]
+    public async Task TheOpenerTheTacticsAndNat64AreStoredOnlyWhenSet()
+    {
+        var vm = await Editor(new FakeSource(), new ProfileItem { ConfigType = EConfigType.Aether, IsSub = false });
+        await vm.OpenerLabels[vm.OpenerIndex].Should().BeEqualTo(ResUI.TbAetherOpenerAuto);
+        await vm.PsiphonTacticsLabels[vm.PsiphonTacticsIndex].Should().BeEqualTo(ResUI.TbAetherPsiphonTacticsAuto);
+        await vm.Nat64.Should().BeEqualTo(string.Empty);
+        await vm.ToProfileItem().GetProtocolExtra().AetherOpener.Should().BeNull();
+        await vm.ToProfileItem().GetProtocolExtra().AetherNat64.Should().BeNull();
+
+        vm.OpenerIndex = AetherOpener.All.ToList().IndexOf(AetherOpener.QuicV2);
+        vm.ProtocolIndex = AetherProtocol.All.ToList().IndexOf(AetherProtocol.WgOverMasque);
+        vm.Nat64 = "NL";
+        vm.PsiphonIndex = AetherPsiphon.All.ToList().IndexOf(AetherPsiphon.Chain);
+        vm.PsiphonTacticsIndex = AetherPsiphonTactics.All.ToList().IndexOf(AetherPsiphonTactics.Off);
+        var stored = vm.ToProfileItem();
+        await stored.GetProtocolExtra().AetherOpener.Should().BeEqualTo("quic-v2");
+        await stored.GetProtocolExtra().AetherNat64.Should().BeEqualTo("NL");
+        await stored.GetProtocolExtra().AetherPsiphonTactics.Should().BeEqualTo("off");
+        var reopened = await Editor(new FakeSource(), stored);
+        await reopened.OpenerLabels[reopened.OpenerIndex].Should().BeEqualTo("QUIC v2");
+        await reopened.Nat64.Should().BeEqualTo("NL");
+        await reopened.PsiphonTacticsLabels[reopened.PsiphonTacticsIndex].Should().BeEqualTo(ResUI.TbAetherPsiphonTacticsOff);
+        // Automatic is stored as nothing.
+        reopened.OpenerIndex = AetherOpener.All.ToList().IndexOf(AetherOpener.Auto);
+        reopened.PsiphonTacticsIndex = AetherPsiphonTactics.All.ToList().IndexOf(AetherPsiphonTactics.Auto);
+        await reopened.ToProfileItem().GetProtocolExtra().AetherOpener.Should().BeNull();
+        await reopened.ToProfileItem().GetProtocolExtra().AetherPsiphonTactics.Should().BeNull();
+    }
+
+    [Test]
+    public async Task TheHandshakeRegionShowsWhereTheCoreTakesItAndKeepsPsiphonsSettingsButTheExitCountry()
+    {
+        var profile = With(new ProtocolExtraItem { AetherProtocol = AetherProtocol.Masque.Type });
+        var vm = await Editor(new FakeSource { Regions = ["DE", "NL"] }, profile);
+        await vm.HandshakeVia.Should().BeEqualTo(string.Empty);
+        await vm.TakesHandshakeVia.Should().BeTrue();
+        await vm.ShowHandshakeVia.Should().BeTrue();
+        await vm.UsesPsiphon.Should().BeFalse();
+        await vm.ShowPsiphonSettings.Should().BeFalse();
+        // Off first, then the countries on offer, as for the exit country.
+        await vm.HandshakeViaLabels.Count.Should().BeEqualTo(3);
+        await vm.HandshakeViaLabels[0].Should().BeEqualTo(ResUI.TbAetherHandshakeViaOff);
+        await vm.HandshakeViaIndex.Should().BeEqualTo(0);
+
+        vm.HandshakeViaIndex = vm.HandshakeViaLabels.ToList().FindIndex(label => label.EndsWith("(DE)"));
+        await vm.HandshakeVia.Should().BeEqualTo("DE");
+        vm.PsiphonModeIndex = AetherPsiphonMode.All.ToList().IndexOf(AetherPsiphonMode.Cdn);
+        vm.PsiphonTacticsIndex = AetherPsiphonTactics.All.ToList().IndexOf(AetherPsiphonTactics.On);
+        vm.PsiphonRegion = "NL";
+        await vm.UsesPsiphon.Should().BeTrue();
+        await vm.ShowPsiphonSettings.Should().BeTrue();
+        // The exit country is Psiphon's own alone.
+        await vm.PsiphonOn.Should().BeFalse();
+        var stored = vm.ToProfileItem();
+        var extra = stored.GetProtocolExtra();
+        await extra.AetherHandshakeVia.Should().BeEqualTo("DE");
+        await extra.AetherPsiphon.Should().BeNull();
+        await extra.AetherPsiphonMode.Should().BeEqualTo("cdn");
+        await extra.AetherPsiphonTactics.Should().BeEqualTo("on");
+        await extra.AetherPsiphonRegion.Should().BeNull();
+        var reopened = await Editor(new FakeSource(), stored);
+        await reopened.HandshakeVia.Should().BeEqualTo("DE");
+        // A region the list lacks stays on offer.
+        await reopened.HandshakeViaLabels[reopened.HandshakeViaIndex].Should().EndWith("(DE)");
+
+        // Over HTTP/2, over IPv6 alone, with WireGuard, or with Tor or Psiphon alone or around the tunnel, the core takes none.
+        var shapes = new (string Name, Action<AddServerAetherViewModel> Shape)[]
+        {
+            ("h2", it => it.TransportIndex = AetherTransport.All.ToList().IndexOf(AetherTransport.Http2)),
+            ("v6", it => it.IpVersionIndex = AetherIpVersion.All.ToList().IndexOf(AetherIpVersion.V6)),
+            ("wg", it => it.ProtocolIndex = AetherProtocol.All.ToList().IndexOf(AetherProtocol.WireGuard)),
+            ("tor only", it => it.TorIndex = AetherTor.All.ToList().IndexOf(AetherTor.Only)),
+            ("psiphon reverse", it => it.PsiphonIndex = AetherPsiphon.All.ToList().IndexOf(AetherPsiphon.Reverse)),
+        };
+        foreach (var (name, shape) in shapes)
+        {
+            var other = await Editor(new FakeSource(), stored);
+            shape(other);
+            await other.TakesHandshakeVia.Should().BeFalse().Because(name);
+            await other.ShowHandshakeVia.Should().BeFalse().Because(name);
+        }
+        // Without Psiphon of its own or a handshake made through it, Psiphon's settings are not kept.
+        var idle = await Editor(new FakeSource(), stored);
+        idle.TransportIndex = AetherTransport.All.ToList().IndexOf(AetherTransport.Http2);
+        await idle.UsesPsiphon.Should().BeFalse();
+        await idle.ShowPsiphonSettings.Should().BeFalse();
+        await idle.ToProfileItem().GetProtocolExtra().AetherPsiphonMode.Should().BeNull();
+        await idle.ToProfileItem().GetProtocolExtra().AetherPsiphonTactics.Should().BeNull();
+        // A region that is no region brings no Psiphon either.
+        var blank = await Editor(new FakeSource(), profile);
+        blank.HandshakeVia = " ";
+        await blank.UsesPsiphon.Should().BeFalse();
     }
 
     #endregion what the editor shows (ServerUiStateTest)
@@ -1017,6 +1119,32 @@ public class AddServerAetherViewModelTests
         await vm.ScanAsync();
         await vm.WiwOuter.Should().BeEqualTo("162.159.192.1:2408");
         await vm.WiwInner.Should().BeEqualTo("188.114.96.1:894");
+    }
+
+    [Test]
+    public async Task TheServerNameAScanMovedToGoesFirst()
+    {
+        var moved = Found with { MasqueSni = "imagedelivery.net" };
+        var vm = await Editor(new FakeSource
+        {
+            Scanner = (_, _, _) => Task.FromResult(new AetherRunResult<AetherScanResult>(AetherRunOutcome.Done, moved)),
+        });
+        vm.MasqueSni = "chatgpt.com, imagedelivery.net.";
+        await vm.ScanAsync();
+        await vm.Address.Should().BeEqualTo("162.159.197.3");
+        await vm.MasqueSni.Should().BeEqualTo("imagedelivery.net,chatgpt.com");
+        // Auto's first name is another: the name the gateways answered to stands alone.
+        vm.MasqueSni = "auto";
+        await vm.ScanAsync();
+        await vm.MasqueSni.Should().BeEqualTo("imagedelivery.net");
+        // A scan that kept the first name leaves the list as it is.
+        var kept = await Editor(new FakeSource
+        {
+            Scanner = (_, _, _) => Task.FromResult(new AetherRunResult<AetherScanResult>(AetherRunOutcome.Done, Found)),
+        });
+        kept.MasqueSni = "chatgpt.com,imagedelivery.net";
+        await kept.ScanAsync();
+        await kept.MasqueSni.Should().BeEqualTo("chatgpt.com,imagedelivery.net");
     }
 
     [Test]
@@ -1671,6 +1799,11 @@ public class AddServerAetherViewModelTests
             (vm => { vm.Ech = true; vm.EchDns = "ftp://x"; }, ResUI.MsgAetherInvalidEchDns),
             (vm => vm.Dns = "not a resolver", ResUI.MsgAetherInvalidDns),
             (vm => vm.ExitLoc = "Germany", ResUI.MsgAetherInvalidExitLoc),
+            (vm =>
+            {
+                vm.ProtocolIndex = AetherProtocol.All.ToList().IndexOf(AetherProtocol.WgOverMasque);
+                vm.Nat64 = "DE";
+            }, ResUI.MsgAetherInvalidNat64),
             (vm =>
             {
                 vm.TorIndex = AetherTor.All.ToList().IndexOf(AetherTor.Chain);

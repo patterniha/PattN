@@ -1947,6 +1947,9 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="TbAetherMasqueSni" xml:space="preserve">
     <value>MASQUE SNI</value>
   </data>
+  <data name="TbAetherMasqueSniHint" xml:space="preserve">
+    <value>One name, a comma-separated list, or auto for Cloudflare's own names; a scan puts the name that answered first</value>
+  </data>
   <data name="TbAetherFragment" xml:space="preserve">
     <value>Fragment ClientHello</value>
   </data>
@@ -2013,6 +2016,18 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="TbAetherFingerprint" xml:space="preserve">
     <value>Fingerprint</value>
   </data>
+  <data name="TbAetherOpener" xml:space="preserve">
+    <value>Opener</value>
+  </data>
+  <data name="TbAetherOpenerAuto" xml:space="preserve">
+    <value>Automatic</value>
+  </data>
+  <data name="TbAetherOpenerOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="TbAetherOpenerHint" xml:space="preserve">
+    <value>Sent ahead of every HTTP/3 handshake, so that a network that cuts unknown UDP flows lets it through like a call</value>
+  </data>
   <data name="TbAetherIpVersion" xml:space="preserve">
     <value>IP version</value>
   </data>
@@ -2052,6 +2067,15 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="TbAetherPsiphonOnly" xml:space="preserve">
     <value>Psiphon only</value>
   </data>
+  <data name="TbAetherHandshakeVia" xml:space="preserve">
+    <value>Handshake through Psiphon</value>
+  </data>
+  <data name="TbAetherHandshakeViaOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="TbAetherHandshakeViaHint" xml:space="preserve">
+    <value>Psiphon in this country makes the HTTP/3 handshake; the connection then moves to your line at full speed, and WARP's exit stays in that country. Psiphon there has to reach the Cloudflare node your line reaches (from Iran, DE does). Connecting takes longer</value>
+  </data>
   <data name="TbAetherTor" xml:space="preserve">
     <value>Tor</value>
   </data>
@@ -2078,6 +2102,21 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="TbAetherPsiphonModeDirect" xml:space="preserve">
     <value>Direct only</value>
+  </data>
+  <data name="TbAetherPsiphonTactics" xml:space="preserve">
+    <value>Psiphon tactics</value>
+  </data>
+  <data name="TbAetherPsiphonTacticsAuto" xml:space="preserve">
+    <value>Automatic</value>
+  </data>
+  <data name="TbAetherPsiphonTacticsOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="TbAetherPsiphonTacticsOn" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="TbAetherPsiphonTacticsHint" xml:space="preserve">
+    <value>Settings Psiphon fetches for your network before it connects. Automatic leaves them off, as Psiphon always runs behind a proxy here</value>
   </data>
   <data name="TbAetherPsiphonCdnIps" xml:space="preserve">
     <value>CDN fronting IPs</value>
@@ -2187,6 +2226,12 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="TbAetherGoolPeerHint" xml:space="preserve">
     <value>Leave blank for the endpoint WARP assigns</value>
   </data>
+  <data name="TbAetherNat64" xml:space="preserve">
+    <value>NAT64</value>
+  </data>
+  <data name="TbAetherNat64Hint" xml:space="preserve">
+    <value>How WireGuard reaches its endpoint. Default: through a public NAT64 in NL, GB, FI or US that the exit location allows, whose country becomes the exit. off dials it directly; or name countries (NL,GB) or IPv6 /96 prefixes</value>
+  </data>
   <data name="TbAetherOtherSettings" xml:space="preserve">
     <value>Other settings</value>
   </data>
@@ -2236,7 +2281,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>You don't have the required WARP key; please get it first</value>
   </data>
   <data name="MsgAetherInvalidMasqueSni" xml:space="preserve">
-    <value>The MASQUE SNI must be a domain name, such as chatgpt.com</value>
+    <value>The MASQUE SNI must be a domain name such as chatgpt.com, a comma-separated list of them, or auto</value>
   </data>
   <data name="MsgAetherInvalidEndpoint" xml:space="preserve">
     <value>Use an IP address and a port, or leave the address empty to scan</value>
@@ -2255,6 +2300,9 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="MsgAetherInvalidExitLoc" xml:space="preserve">
     <value>Write two-letter country codes separated by commas, with a leading ! to refuse them</value>
+  </data>
+  <data name="MsgAetherInvalidNat64" xml:space="preserve">
+    <value>NAT64 takes off, the countries NL, GB, FI and US, or IPv6 /96 prefixes, separated by commas</value>
   </data>
   <data name="MsgAetherInvalidEchDns" xml:space="preserve">
     <value>The ECH DNS must be udp://IP, tcp://IP or the https:// address of a DNS-over-HTTPS server</value>

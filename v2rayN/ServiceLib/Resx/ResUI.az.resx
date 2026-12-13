@@ -2079,6 +2079,9 @@ Təyin edildikdə sertifikat sabitlənəcək və "Təhlükəsiz olmayan əlaqəy
   <data name="TbAetherMasqueSni" xml:space="preserve">
     <value>MASQUE SNI</value>
   </data>
+  <data name="TbAetherMasqueSniHint" xml:space="preserve">
+    <value>Bir ad, vergüllə ayrılmış siyahı və ya Cloudflare-in öz adları üçün auto; skan cavab verən adı birinci qoyur</value>
+  </data>
   <data name="TbAetherFragment" xml:space="preserve">
     <value>ClientHello-nu hissələrə böl</value>
   </data>
@@ -2145,6 +2148,18 @@ Təyin edildikdə sertifikat sabitlənəcək və "Təhlükəsiz olmayan əlaqəy
   <data name="TbAetherFingerprint" xml:space="preserve">
     <value>Barmaq izi</value>
   </data>
+  <data name="TbAetherOpener" xml:space="preserve">
+    <value>Açıcı</value>
+  </data>
+  <data name="TbAetherOpenerAuto" xml:space="preserve">
+    <value>Avtomatik</value>
+  </data>
+  <data name="TbAetherOpenerOff" xml:space="preserve">
+    <value>Söndürülüb</value>
+  </data>
+  <data name="TbAetherOpenerHint" xml:space="preserve">
+    <value>Hər HTTP/3 əl sıxışmasından əvvəl göndərilir ki, tanımadığı UDP axınlarını kəsən şəbəkə onu zəng kimi buraxsın</value>
+  </data>
   <data name="TbAetherIpVersion" xml:space="preserve">
     <value>IP versiyası</value>
   </data>
@@ -2184,6 +2199,15 @@ Təyin edildikdə sertifikat sabitlənəcək və "Təhlükəsiz olmayan əlaqəy
   <data name="TbAetherPsiphonOnly" xml:space="preserve">
     <value>Yalnız Psiphon</value>
   </data>
+  <data name="TbAetherHandshakeVia" xml:space="preserve">
+    <value>Psiphon vasitəsilə əl sıxışması</value>
+  </data>
+  <data name="TbAetherHandshakeViaOff" xml:space="preserve">
+    <value>Söndürülüb</value>
+  </data>
+  <data name="TbAetherHandshakeViaHint" xml:space="preserve">
+    <value>Bu ölkədəki Psiphon HTTP/3 əl sıxışmasını edir; sonra bağlantı tam sürətlə sizin xəttinizə keçir və WARP çıxışı o ölkədə qalır. Oradakı Psiphon xəttinizin çatdığı eyni Cloudflare qovşağına çatmalıdır (İrandan DE çatır). Qoşulma daha uzun çəkir</value>
+  </data>
   <data name="TbAetherTor" xml:space="preserve">
     <value>Tor</value>
   </data>
@@ -2210,6 +2234,21 @@ Təyin edildikdə sertifikat sabitlənəcək və "Təhlükəsiz olmayan əlaqəy
   </data>
   <data name="TbAetherPsiphonModeDirect" xml:space="preserve">
     <value>Yalnız birbaşa</value>
+  </data>
+  <data name="TbAetherPsiphonTactics" xml:space="preserve">
+    <value>Psiphon taktikaları</value>
+  </data>
+  <data name="TbAetherPsiphonTacticsAuto" xml:space="preserve">
+    <value>Avtomatik</value>
+  </data>
+  <data name="TbAetherPsiphonTacticsOff" xml:space="preserve">
+    <value>Söndürülüb</value>
+  </data>
+  <data name="TbAetherPsiphonTacticsOn" xml:space="preserve">
+    <value>Aktiv</value>
+  </data>
+  <data name="TbAetherPsiphonTacticsHint" xml:space="preserve">
+    <value>Psiphon-un qoşulmazdan əvvəl şəbəkəniz üçün aldığı ayarlar. Avtomatik rejim onları söndürür, çünki burada Psiphon həmişə proksi arxasında işləyir</value>
   </data>
   <data name="TbAetherPsiphonCdnIps" xml:space="preserve">
     <value>CDN fronting IP-ləri</value>
@@ -2319,6 +2358,12 @@ Təyin edildikdə sertifikat sabitlənəcək və "Təhlükəsiz olmayan əlaqəy
   <data name="TbAetherGoolPeerHint" xml:space="preserve">
     <value>WARP-ın təyin etdiyi son nöqtə üçün boş buraxın</value>
   </data>
+  <data name="TbAetherNat64" xml:space="preserve">
+    <value>NAT64</value>
+  </data>
+  <data name="TbAetherNat64Hint" xml:space="preserve">
+    <value>WireGuard-ın son nöqtəsinə necə çatdığı. Defolt: çıxış yerinin icazə verdiyi NL, GB, FI və ya US-dəki ictimai NAT64 vasitəsilə; onun ölkəsi çıxış olur. off birbaşa qoşulur; ya da ölkələri (NL,GB) və ya IPv6 /96 prefikslərini yazın</value>
+  </data>
   <data name="TbAetherOtherSettings" xml:space="preserve">
     <value>Digər tənzimləmələr</value>
   </data>
@@ -2368,7 +2413,7 @@ Təyin edildikdə sertifikat sabitlənəcək və "Təhlükəsiz olmayan əlaqəy
     <value>Tələb olunan WARP açarınız yoxdur; zəhmət olmasa əvvəlcə onu alın</value>
   </data>
   <data name="MsgAetherInvalidMasqueSni" xml:space="preserve">
-    <value>MASQUE SNI domen adı olmalıdır, məsələn chatgpt.com</value>
+    <value>MASQUE SNI domen adı olmalıdır, məsələn chatgpt.com, ya onların vergüllə ayrılmış siyahısı, ya da auto</value>
   </data>
   <data name="MsgAetherInvalidEndpoint" xml:space="preserve">
     <value>IP ünvanı və port istifadə edin və ya skan etmək üçün ünvanı boş buraxın</value>
@@ -2387,6 +2432,9 @@ Təyin edildikdə sertifikat sabitlənəcək və "Təhlükəsiz olmayan əlaqəy
   </data>
   <data name="MsgAetherInvalidExitLoc" xml:space="preserve">
     <value>Vergüllə ayrılmış iki hərfli ölkə kodları yazın; rədd etmək üçün əvvəlinə ! qoyun</value>
+  </data>
+  <data name="MsgAetherInvalidNat64" xml:space="preserve">
+    <value>NAT64 off, NL, GB, FI və US ölkələrini və ya vergüllə ayrılmış IPv6 /96 prefikslərini qəbul edir</value>
   </data>
   <data name="MsgAetherInvalidEchDns" xml:space="preserve">
     <value>ECH DNS udp://IP, tcp://IP və ya DNS-over-HTTPS serverinin https:// ünvanı olmalıdır</value>

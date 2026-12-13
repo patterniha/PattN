@@ -2085,6 +2085,9 @@
   <data name="TbAetherMasqueSni" xml:space="preserve">
     <value>اسم خادم MASQUE (SNI)</value>
   </data>
+  <data name="TbAetherMasqueSniHint" xml:space="preserve">
+    <value>اسم واحد، أو قائمة مفصولة بفواصل، أو auto لأسماء Cloudflare الخاصة؛ يضع الفحص الاسم الذي استجاب أولًا</value>
+  </data>
   <data name="TbAetherFragment" xml:space="preserve">
     <value>تجزئة ClientHello</value>
   </data>
@@ -2151,6 +2154,18 @@
   <data name="TbAetherFingerprint" xml:space="preserve">
     <value>بصمة</value>
   </data>
+  <data name="TbAetherOpener" xml:space="preserve">
+    <value>مُمهِّد الاتصال</value>
+  </data>
+  <data name="TbAetherOpenerAuto" xml:space="preserve">
+    <value>تلقائي</value>
+  </data>
+  <data name="TbAetherOpenerOff" xml:space="preserve">
+    <value>إيقاف</value>
+  </data>
+  <data name="TbAetherOpenerHint" xml:space="preserve">
+    <value>يُرسَل قبل كل مصافحة HTTP/3، كي تمرّره الشبكة التي تقطع تدفقات UDP غير المعروفة كأنه مكالمة</value>
+  </data>
   <data name="TbAetherIpVersion" xml:space="preserve">
     <value>إصدار IP</value>
   </data>
@@ -2190,6 +2205,15 @@
   <data name="TbAetherPsiphonOnly" xml:space="preserve">
     <value>سايفون فقط</value>
   </data>
+  <data name="TbAetherHandshakeVia" xml:space="preserve">
+    <value>المصافحة عبر سايفون</value>
+  </data>
+  <data name="TbAetherHandshakeViaOff" xml:space="preserve">
+    <value>إيقاف</value>
+  </data>
+  <data name="TbAetherHandshakeViaHint" xml:space="preserve">
+    <value>يُجري Psiphon في هذا البلد مصافحة HTTP/3، ثم ينتقل الاتصال إلى خطك بسرعته الكاملة ويبقى مخرج WARP في ذلك البلد. يجب أن يصل Psiphon هناك إلى عقدة Cloudflare نفسها التي يصل إليها خطك (من إيران يصل DE). يستغرق الاتصال وقتًا أطول</value>
+  </data>
   <data name="TbAetherTor" xml:space="preserve">
     <value>تور (Tor)</value>
   </data>
@@ -2216,6 +2240,21 @@
   </data>
   <data name="TbAetherPsiphonModeDirect" xml:space="preserve">
     <value>مباشر فقط</value>
+  </data>
+  <data name="TbAetherPsiphonTactics" xml:space="preserve">
+    <value>تكتيكات سايفون</value>
+  </data>
+  <data name="TbAetherPsiphonTacticsAuto" xml:space="preserve">
+    <value>تلقائي</value>
+  </data>
+  <data name="TbAetherPsiphonTacticsOff" xml:space="preserve">
+    <value>إيقاف</value>
+  </data>
+  <data name="TbAetherPsiphonTacticsOn" xml:space="preserve">
+    <value>تشغيل</value>
+  </data>
+  <data name="TbAetherPsiphonTacticsHint" xml:space="preserve">
+    <value>إعدادات يجلبها Psiphon لشبكتك قبل الاتصال. الوضع التلقائي يُبقيها متوقفة، لأن Psiphon يعمل هنا دائمًا خلف وكيل</value>
   </data>
   <data name="TbAetherPsiphonCdnIps" xml:space="preserve">
     <value>عناوين IP لـ CDN</value>
@@ -2325,6 +2364,12 @@
   <data name="TbAetherGoolPeerHint" xml:space="preserve">
     <value>اتركه فارغًا لاستخدام نقطة النهاية التي يعيّنها WARP</value>
   </data>
+  <data name="TbAetherNat64" xml:space="preserve">
+    <value>NAT64</value>
+  </data>
+  <data name="TbAetherNat64Hint" xml:space="preserve">
+    <value>كيف يصل WireGuard إلى نقطة نهايته. الافتراضي: عبر NAT64 عام في NL أو GB أو FI أو US يسمح به موقع الخروج، ويصبح بلده بلد الخروج. off يتصل مباشرة؛ أو اكتب دولًا (NL,GB) أو بادئات IPv6 /96</value>
+  </data>
   <data name="TbAetherOtherSettings" xml:space="preserve">
     <value>إعدادات أخرى</value>
   </data>
@@ -2374,7 +2419,7 @@
     <value>ليس لديك مفتاح WARP المطلوب؛ يرجى الحصول عليه أولًا</value>
   </data>
   <data name="MsgAetherInvalidMasqueSni" xml:space="preserve">
-    <value>يجب أن يكون اسم خادم MASQUE (SNI) اسم نطاق، مثل chatgpt.com</value>
+    <value>يجب أن يكون اسم خادم MASQUE (SNI) اسم نطاق، مثل chatgpt.com، أو قائمة منها مفصولة بفواصل، أو auto</value>
   </data>
   <data name="MsgAetherInvalidEndpoint" xml:space="preserve">
     <value>استخدم عنوان IP ومنفذًا، أو اترك العنوان فارغًا للفحص</value>
@@ -2393,6 +2438,9 @@
   </data>
   <data name="MsgAetherInvalidExitLoc" xml:space="preserve">
     <value>اكتب رموز البلدان المكوّنة من حرفين مفصولة بفواصل، مع ! في البداية لرفضها</value>
+  </data>
+  <data name="MsgAetherInvalidNat64" xml:space="preserve">
+    <value>يقبل NAT64 القيمة off، أو الدول NL وGB وFI وUS، أو بادئات IPv6 /96، مفصولة بفواصل</value>
   </data>
   <data name="MsgAetherInvalidEchDns" xml:space="preserve">
     <value>يجب أن يكون DNS لـ ECH بالصيغة udp://IP أو tcp://IP أو عنوان https:// لخادم DNS-over-HTTPS</value>

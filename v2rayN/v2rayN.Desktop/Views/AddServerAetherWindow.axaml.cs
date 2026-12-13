@@ -1,3 +1,5 @@
+using Avalonia.Controls.Primitives;
+using Avalonia.Data;
 using v2rayN.Desktop.Base;
 using v2rayN.Desktop.Common;
 
@@ -13,6 +15,7 @@ public partial class AddServerAetherWindow : WindowBase<AddServerAetherViewModel
     {
         InitializeComponent();
         DropDownFit.Attach(cmbPsiphonRegion);
+        DropDownFit.Attach(cmbHandshakeVia);
 
         Loaded += Window_Loaded;
         Closed += (_, _) => ViewModel?.OnClosed();
@@ -40,19 +43,28 @@ public partial class AddServerAetherWindow : WindowBase<AddServerAetherViewModel
                     cmbScanMode.ItemsSource = vm.ScanModeLabels;
                     cmbObfuscation.ItemsSource = vm.ObfuscationLabels;
                     cmbFingerprint.ItemsSource = vm.FingerprintLabels;
+                    cmbOpener.ItemsSource = vm.OpenerLabels;
                     cmbPsiphon.ItemsSource = vm.PsiphonLabels;
                     cmbPsiphonMode.ItemsSource = vm.PsiphonModeLabels;
+                    cmbPsiphonTactics.ItemsSource = vm.PsiphonTacticsLabels;
                     cmbTor.ItemsSource = vm.TorLabels;
                     cmbTorBridges.ItemsSource = vm.TorBridgesLabels;
                     cmbTorRelays.ItemsSource = vm.TorRelaysLabels;
+                    // Each NAT64 entry shows by its name and a pick puts its value in the field: default's is blank.
+                    cmbNat64.DisplayMemberBinding = new Binding(nameof(ApiNameOption.Display));
+                    TextSearch.SetTextBinding(cmbNat64, new Binding(nameof(ApiNameOption.Value)));
+                    cmbNat64.ItemsSource = vm.Nat64Options;
                     cmbIpVersion.ItemsSource = vm.IpVersionLabels;
                     cmbTargetStrategy.ItemsSource = vm.TargetStrategyLabels;
                 })
                 .DisposeWith(disposables);
             this.OneWayBind(ViewModel, vm => vm.PsiphonCdnSetOptions, v => v.lstPsiphonCdnSets.ItemsSource).DisposeWith(disposables);
-            // The exit countries change as the editor reads them.
+            // The exit countries change as the editor reads them, and the regions of the handshake with them.
             this.WhenAnyValue(v => v.ViewModel!.PsiphonRegionLabels)
                 .Subscribe(labels => cmbPsiphonRegion.ItemsSource = labels)
+                .DisposeWith(disposables);
+            this.WhenAnyValue(v => v.ViewModel!.HandshakeViaLabels)
+                .Subscribe(labels => cmbHandshakeVia.ItemsSource = labels)
                 .DisposeWith(disposables);
 
             // The fields, in PattNG's order.
@@ -69,9 +81,12 @@ public partial class AddServerAetherWindow : WindowBase<AddServerAetherViewModel
             this.Bind(ViewModel, vm => vm.ScanModeIndex, v => v.cmbScanMode.SelectedIndex).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.ObfuscationIndex, v => v.cmbObfuscation.SelectedIndex).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.FingerprintIndex, v => v.cmbFingerprint.SelectedIndex).DisposeWith(disposables);
+            this.Bind(ViewModel, vm => vm.OpenerIndex, v => v.cmbOpener.SelectedIndex).DisposeWith(disposables);
             this.OneWayBind(ViewModel, vm => vm.DialMode, v => v.presetDialMode.ViewModel).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.PsiphonIndex, v => v.cmbPsiphon.SelectedIndex).DisposeWith(disposables);
+            this.Bind(ViewModel, vm => vm.HandshakeViaIndex, v => v.cmbHandshakeVia.SelectedIndex).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.PsiphonModeIndex, v => v.cmbPsiphonMode.SelectedIndex).DisposeWith(disposables);
+            this.Bind(ViewModel, vm => vm.PsiphonTacticsIndex, v => v.cmbPsiphonTactics.SelectedIndex).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.PsiphonCdnIps, v => v.txtPsiphonCdnIps.Text).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.PsiphonCdnSni, v => v.txtPsiphonCdnSni.Text).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.PsiphonCdnSetsExpanded, v => v.expPsiphonCdnSets.IsExpanded).DisposeWith(disposables);
@@ -84,6 +99,7 @@ public partial class AddServerAetherWindow : WindowBase<AddServerAetherViewModel
             this.Bind(ViewModel, vm => vm.TorBridgeLines, v => v.txtTorBridgeLines.Text).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.WiwOuter, v => v.txtWiwOuter.Text).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.WiwInner, v => v.txtWiwInner.Text).DisposeWith(disposables);
+            this.Bind(ViewModel, vm => vm.Nat64, v => v.cmbNat64.Text).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.Address, v => v.txtAddress.Text).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.Port, v => v.txtPort.Text).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.IpVersionIndex, v => v.cmbIpVersion.SelectedIndex).DisposeWith(disposables);
@@ -107,22 +123,26 @@ public partial class AddServerAetherWindow : WindowBase<AddServerAetherViewModel
             this.OneWayBind(ViewModel, vm => vm.WarpUsed, v => v.rowScanMode.IsVisible).DisposeWith(disposables);
             this.OneWayBind(ViewModel, vm => vm.ShowObfuscation, v => v.rowObfuscation.IsVisible).DisposeWith(disposables);
             this.OneWayBind(ViewModel, vm => vm.ShowTransport, v => v.rowFingerprint.IsVisible).DisposeWith(disposables);
+            this.OneWayBind(ViewModel, vm => vm.ShowOpener, v => v.rowOpener.IsVisible).DisposeWith(disposables);
             this.OneWayBind(ViewModel, vm => vm.ExitNode.IsFreedom, v => v.presetFinalMask.IsEnabled).DisposeWith(disposables);
             this.OneWayBind(ViewModel, vm => vm.ExitNode.IsFreedom, v => v.presetDialMode.IsEnabled).DisposeWith(disposables);
+            this.OneWayBind(ViewModel, vm => vm.ShowHandshakeVia, v => v.rowHandshakeVia.IsVisible).DisposeWith(disposables);
             this.OneWayBind(ViewModel, vm => vm.ShowPsiphonUnavailable, v => v.rowPsiphonUnavailable.IsVisible).DisposeWith(disposables);
-            this.OneWayBind(ViewModel, vm => vm.PsiphonOn, v => v.rowPsiphonMode.IsVisible).DisposeWith(disposables);
+            this.OneWayBind(ViewModel, vm => vm.ShowPsiphonSettings, v => v.rowPsiphonMode.IsVisible).DisposeWith(disposables);
+            this.OneWayBind(ViewModel, vm => vm.ShowPsiphonSettings, v => v.rowPsiphonTactics.IsVisible).DisposeWith(disposables);
             this.OneWayBind(ViewModel, vm => vm.PsiphonCdnShown, v => v.rowPsiphonCdnIps.IsVisible).DisposeWith(disposables);
             this.OneWayBind(ViewModel, vm => vm.PsiphonCdnSniShown, v => v.rowPsiphonCdnSni.IsVisible).DisposeWith(disposables);
             this.OneWayBind(ViewModel, vm => vm.PsiphonCdnShown, v => v.rowPsiphonCdnSets.IsVisible).DisposeWith(disposables);
             this.OneWayBind(ViewModel, vm => vm.PsiphonOn, v => v.rowPsiphonRegion.IsVisible).DisposeWith(disposables);
-            this.OneWayBind(ViewModel, vm => vm.PsiphonOn, v => v.rowPsiphonBundledList.IsVisible).DisposeWith(disposables);
-            this.OneWayBind(ViewModel, vm => vm.PsiphonOn, v => v.rowClearPsiphon.IsVisible).DisposeWith(disposables);
+            this.OneWayBind(ViewModel, vm => vm.ShowPsiphonSettings, v => v.rowPsiphonBundledList.IsVisible).DisposeWith(disposables);
+            this.OneWayBind(ViewModel, vm => vm.ShowPsiphonSettings, v => v.rowClearPsiphon.IsVisible).DisposeWith(disposables);
             this.OneWayBind(ViewModel, vm => vm.ShowTorTransportsUnavailable, v => v.rowTorTransportsUnavailable.IsVisible).DisposeWith(disposables);
             this.OneWayBind(ViewModel, vm => vm.TorOn, v => v.rowTorBridges.IsVisible).DisposeWith(disposables);
             this.OneWayBind(ViewModel, vm => vm.TorRelaysShown, v => v.rowTorRelays.IsVisible).DisposeWith(disposables);
             this.OneWayBind(ViewModel, vm => vm.TorBridgeLinesShown, v => v.rowTorBridgeLines.IsVisible).DisposeWith(disposables);
             this.OneWayBind(ViewModel, vm => vm.ShowHops, v => v.rowOuterHop.IsVisible).DisposeWith(disposables);
             this.OneWayBind(ViewModel, vm => vm.ShowHops, v => v.rowInnerHop.IsVisible).DisposeWith(disposables);
+            this.OneWayBind(ViewModel, vm => vm.ShowNat64, v => v.rowNat64.IsVisible).DisposeWith(disposables);
             this.OneWayBind(ViewModel, vm => vm.InnerHopHint, v => v.txtWiwInner.PlaceholderText).DisposeWith(disposables);
             this.OneWayBind(ViewModel, vm => vm.ShowEndpoint, v => v.rowAddress.IsVisible).DisposeWith(disposables);
             this.OneWayBind(ViewModel, vm => vm.ShowEndpoint, v => v.rowPort.IsVisible).DisposeWith(disposables);

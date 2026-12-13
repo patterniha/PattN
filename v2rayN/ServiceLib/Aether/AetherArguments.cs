@@ -104,6 +104,48 @@ public static class AetherArguments
     }
 
     /// <summary>
+    /// Whether the core takes a region to make the HTTP/3 handshake of the tunnel from, its --handshake-via (aether
+    /// handoff.rs): a WARP tunnel over MASQUE on HTTP/3, so none <see cref="MasqueOverHttp2" /> puts on HTTP/2, and over
+    /// IPv4, the only gateways it hands a connection over on.
+    /// </summary>
+    public static bool TakesHandshakeVia(AetherProtocol protocol, AetherTransport transport, AetherTor tor, AetherPsiphon psiphon, AetherIpVersion ip)
+    {
+        return protocol.OverMasque && tor != AetherTor.Only && psiphon != AetherPsiphon.Only
+               && !MasqueOverHttp2(protocol, transport, tor, psiphon) && ip != AetherIpVersion.V6;
+    }
+
+    /// <summary>
+    /// <paramref name="value" /> as the region --handshake-via takes, two letters in capitals; null for anything else, a
+    /// proxy's URL included, which the core refuses beside the upstream the app always gives it. Trimmed and capitalized
+    /// as PattNG reads it (see <see cref="KotlinText" />).
+    /// </summary>
+    public static string? HandshakeRegionOf(string? value)
+    {
+        var region = value == null ? null : KotlinText.Uppercase(KotlinText.Trim(value));
+        return region is { Length: 2 } && region.All(it => it is >= 'A' and <= 'Z') ? region : null;
+    }
+
+    /// <summary>
+    /// The region whose Psiphon makes the HTTP/3 handshake of the tunnel of <paramref name="profile" />, run with
+    /// <paramref name="tor" /> and <paramref name="psiphon" />, the profile's own where null, where the core takes one,
+    /// see <see cref="TakesHandshakeVia" />; null where it does not, or the profile names none.
+    /// </summary>
+    public static string? HandshakeViaOf(ProfileItem profile, AetherTor? tor = null, AetherPsiphon? psiphon = null)
+    {
+        var extra = profile.GetProtocolExtra();
+        var region = HandshakeRegionOf(extra.AetherHandshakeVia);
+        return region != null
+               && TakesHandshakeVia(
+                   AetherProtocol.FromString(extra.AetherProtocol),
+                   AetherTransport.FromString(extra.AetherTransport),
+                   tor ?? AetherTor.FromString(extra.AetherTor),
+                   psiphon ?? AetherPsiphon.FromString(extra.AetherPsiphon),
+                   AetherIpVersion.FromString(extra.AetherIpVersion))
+            ? region
+            : null;
+    }
+
+    /// <summary>
     /// Whether the core connects out over TCP, which is what it dials through the exit-node (PattNG
     /// AetherCore.connectsOverTcp): Tor or Psiphon alone or around the tunnel, which carry TCP alone, or a tunnel over
     /// MASQUE that runs over HTTP/2 (<see cref="MasqueOverHttp2" />); not WireGuard, WARP-in-WARP or MASQUE over HTTP/3,
@@ -205,6 +247,9 @@ public static class AetherArguments
         {
             psiphonBind = 0;
         }
+        // The Psiphon that makes the HTTP/3 handshake, which a scan starts as well: it looks for gateways from where the
+        // session will, and the exit rule the region sets holds there only through it.
+        var handshakeVia = HandshakeViaOf(profile, tor, psiphon);
 
         var arguments = new List<string> { "--bind", LoopbackAddress(own) };
         if (psiphon != AetherPsiphon.Only && tor != AetherTor.Only)
@@ -263,6 +308,16 @@ public static class AetherArguments
             {
                 arguments.AddRange(AetherFingerprint.FromString(extra.AetherFingerprint).Arguments);
             }
+            // What goes ahead of every HTTP/3 handshake, which MASQUE over HTTP/2 makes none of; auto is the core's own
+            // choice and needs no word.
+            var opener = AetherOpener.FromString(extra.AetherOpener);
+            if (protocol.OverMasque && !MasqueOverHttp2(protocol, transport, tor, psiphon) && opener != AetherOpener.Auto)
+            {
+                arguments.AddRange(["--opener", opener.Type]);
+            }
+            // The HTTP/3 handshake made through Psiphon in a region abroad, the connection then handed over to this line:
+            // the tunnel leaves WARP there.
+            AddOption(arguments, "--handshake-via", handshakeVia);
 
             if (protocol == AetherProtocol.WgOverMasque)
             {
@@ -271,6 +326,8 @@ public static class AetherArguments
                 // for it, so a scan keeps the profile's own and finds a gateway that works with it.
                 AddOption(arguments, "--peer", scan ? null : AetherEndpoint.Parse(extra.AetherWiwOuter)?.ToString());
                 AddOption(arguments, "--gool-peer", AetherEndpoint.Parse(extra.AetherWiwInner)?.ToString());
+                // How the WireGuard hop is reached inside the tunnel; auto, through a public NAT64, needs no word.
+                AddOption(arguments, "--nat64", SettingValue(extra.AetherNat64));
             }
             else if (protocol.TwoHops)
             {
@@ -356,7 +413,9 @@ public static class AetherArguments
         {
             arguments.AddRange([PsiphonBind, LoopbackAddress(psiphonBind.Value)]);
         }
-        if (psiphon != AetherPsiphon.Off)
+        // The Psiphon that makes the HTTP/3 handshake takes these settings as well, but the exit country: it leaves from
+        // its region.
+        if (psiphon != AetherPsiphon.Off || handshakeVia != null)
         {
             var shape = AetherPsiphonMode.FromString(extra.AetherPsiphonMode);
             arguments.AddRange(["--psiphon-mode", shape.Type]);
@@ -373,7 +432,12 @@ public static class AetherArguments
             {
                 AddOption(arguments, "--psiphon-cdn-sets", AetherPsiphonCdnSet.Join(AetherPsiphonCdnSet.Parse(extra.AetherPsiphonCdnSets)));
             }
-            AddOption(arguments, "--psiphon-region", SettingValue(extra.AetherPsiphonRegion));
+            if (psiphon != AetherPsiphon.Off)
+            {
+                AddOption(arguments, "--psiphon-region", SettingValue(extra.AetherPsiphonRegion));
+            }
+            // Whether Psiphon fetches its tactics; automatic is the core's own choice and needs no word.
+            AddOption(arguments, "--psiphon-tactics", AetherPsiphonTactics.FromString(extra.AetherPsiphonTactics).Core);
             // The bundled list, unless the profile wants Psiphon to fetch a fresh one before it dials anything.
             if (extra.AetherPsiphonBundledList != false)
             {
@@ -849,14 +913,16 @@ public static class AetherArguments
     /// <summary>
     /// The protocol <paramref name="argv" /> selects, read the way the core reads it: the last of --protocol and the
     /// protocol flags wins, a hop named without any of them selects the two-hop protocol it belongs to, warp-in-warp
-    /// before masque-in-masque, and nothing at all is masque. Gool is WireGuard over MASQUE unless --gool-classic or a
-    /// warp-in-warp hop setting, a scan of the hops included, makes it WARP-in-WARP, the classic gool, wherever they
-    /// stand.
+    /// before masque-in-masque, then --wg-peer selects WireGuard, and nothing at all is masque (aether prompt.rs). Gool
+    /// is WireGuard over MASQUE unless --gool-classic or a warp-in-warp hop setting, a scan of the hops included, makes it
+    /// WARP-in-WARP, the classic gool, wherever they stand.
     /// </summary>
     public static AetherProtocol ProtocolOf(IReadOnlyList<string> argv)
     {
         AetherProtocol? chosen = null;
         var classicMode = false;
+        // Any value, a blank one included, sets the core's variable, which then selects WireGuard.
+        var wireguardPeer = false;
         // Each hop setting is a variable of the core's environment, so the last value given counts, a blank one included.
         var hops = new Dictionary<HopSetting, string>();
         for (var index = 0; index < argv.Count; index++)
@@ -934,6 +1000,13 @@ public static class AetherArguments
                 case "--mim-scan":
                     hops[HopSetting.MimPeers] = "auto";
                     break;
+
+                case "--wg-peer":
+                    if (value != null)
+                    {
+                        wireguardPeer = true;
+                    }
+                    break;
             }
         }
         // A blank value sets nothing for the core; a list of peers names hops unless it asks for a scan. Trimmed as the
@@ -967,6 +1040,10 @@ public static class AetherArguments
         if (Pinned(HopSetting.MimOuter, HopSetting.MimInner, HopSetting.MimPeers))
         {
             return AetherProtocol.Mim;
+        }
+        if (wireguardPeer)
+        {
+            return AetherProtocol.WireGuard;
         }
         return AetherProtocol.Masque;
     }
@@ -1014,6 +1091,7 @@ public static class AetherArguments
         {
             case "wg":
             case "wireguard":
+            case "warp":
                 return AetherProtocol.WireGuard;
 
             case "gool":

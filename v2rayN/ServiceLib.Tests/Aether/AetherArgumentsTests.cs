@@ -419,6 +419,7 @@ public class AetherArgumentsTests
         // The app's own word for it is no word of the core's, which runs MASQUE on it.
         await AetherArguments.ProtocolOf([bin, "--protocol", "wg-over-masque"]).Should().BeEqualTo(AetherProtocol.Masque);
         await AetherArguments.ProtocolOf([bin, "--protocol", "WireGuard"]).Should().BeEqualTo(AetherProtocol.WireGuard);
+        await AetherArguments.ProtocolOf([bin, "--protocol", "warp"]).Should().BeEqualTo(AetherProtocol.WireGuard);
         await AetherArguments.ProtocolOf([bin, "--wg", "--protocol", "something-else"]).Should().BeEqualTo(AetherProtocol.Masque);
         // The last word wins, as it does for the core.
         await AetherArguments.ProtocolOf([bin, "--wg", "--protocol", "gool"]).Should().BeEqualTo(AetherProtocol.WgOverMasque);
@@ -1244,5 +1245,124 @@ public class AetherArgumentsTests
         await AetherArguments.DefaultListenerPorts[AetherArguments.PsiphonBind].Should().BeEqualTo(1821);
         // An HTTP proxy left out is off.
         await AetherArguments.DefaultListenerPorts.ContainsKey(AetherArguments.HttpProxy).Should().BeFalse();
+    }
+
+    [Test]
+    public async Task AWireGuardPeerNamedWithoutAProtocolSelectsWireGuardAfterTheHopsOfTheTwoHopProtocols()
+    {
+        const string bin = "/data/app/lib/libaether.so";
+        await AetherArguments.ProtocolOf([bin, "--wg-peer", "162.159.192.1:2408"]).Should().BeEqualTo(AetherProtocol.WireGuard);
+        // Any value sets the core's variable, a blank one included.
+        await AetherArguments.ProtocolOf([bin, "--wg-peer", ""]).Should().BeEqualTo(AetherProtocol.WireGuard);
+        await AetherArguments.ProtocolOf([bin, "--wg-peer", "162.159.192.1:2408", "--wiw-outer", "162.159.192.1:2408"])
+            .Should().BeEqualTo(AetherProtocol.Gool);
+        await AetherArguments.ProtocolOf([bin, "--mim-outer", "162.159.192.1:443", "--wg-peer", "162.159.192.1:2408"])
+            .Should().BeEqualTo(AetherProtocol.Mim);
+        await AetherArguments.ProtocolOf([bin, "--masque", "--wg-peer", "162.159.192.1:2408"]).Should().BeEqualTo(AetherProtocol.Masque);
+    }
+
+    [Test]
+    public async Task TheOpenerIsNamedOnlyWhereAnHttp3HandshakeTakesItAndItIsNotAutomatic()
+    {
+        await ValueAfter(Build(Profile(), 10819), "--opener").Should().BeNull();
+        await ValueAfter(Build(Profile(copy: it => it with { AetherOpener = "auto" }), 10819), "--opener").Should().BeNull();
+        foreach (var protocol in new[] { AetherProtocol.Masque, AetherProtocol.Mim, AetherProtocol.WgOverMasque })
+        {
+            foreach (var opener in new[] { "stun", "quic-v2", "off" })
+            {
+                var arguments = Build(Profile(protocol, copy: it => it with { AetherOpener = opener }), 10819);
+                await ValueAfter(arguments, "--opener").Should().BeEqualTo(opener).Because($"{protocol.Type} {opener}");
+            }
+        }
+        // MASQUE over HTTP/2, which Tor or Psiphon around the tunnel make it, takes none, and WireGuard none at all.
+        var none = new[]
+        {
+            Profile(transport: AetherTransport.Http2),
+            Profile(copy: it => it with { AetherTor = "reverse" }),
+            Profile(copy: it => it with { AetherPsiphon = "reverse" }),
+            Profile(AetherProtocol.WireGuard),
+            Profile(AetherProtocol.Gool),
+        };
+        foreach (var config in none)
+        {
+            var arguments = Build(Copy(config, it => it with { AetherOpener = "stun" }), 10819);
+            await arguments.Contains("--opener").Should().BeFalse().Because(string.Join(" ", arguments));
+        }
+    }
+
+    [Test]
+    public async Task Nat64ReachesTheCoreForWireGuardOverMasqueAlone()
+    {
+        var gool = Profile(AetherProtocol.WgOverMasque, inner: "162.159.192.1:2408");
+        await ValueAfter(Build(gool, 10819), "--nat64").Should().BeNull();
+        await ValueAfter(Build(Copy(gool, it => it with { AetherNat64 = "NL,GB" }), 10819), "--nat64").Should().BeEqualTo("NL,GB");
+        await ValueAfter(Build(Copy(gool, it => it with { AetherNat64 = "off" }), 10819), "--nat64").Should().BeEqualTo("off");
+        // A scan finds a gateway that reaches the WireGuard endpoint the same way.
+        await ValueAfter(Build(Copy(gool, it => it with { AetherNat64 = "off" }), 0, scan: true), "--nat64").Should().BeEqualTo("off");
+        await ValueAfter(Build(Profile(copy: it => it with { AetherNat64 = "NL" }), 10819), "--nat64").Should().BeNull();
+        await ValueAfter(Build(Profile(AetherProtocol.Gool, copy: it => it with { AetherNat64 = "NL" }), 10819), "--nat64").Should().BeNull();
+    }
+
+    [Test]
+    public async Task TheHandshakeIsMadeThroughPsiphonInARegionWithPsiphonsSettingsButItsExitCountry()
+    {
+        var via = Profile(copy: it => it with
+        {
+            AetherHandshakeVia = "DE",
+            AetherPsiphonMode = "cdn",
+            AetherPsiphonCdnIps = "1.1.1.1",
+            AetherPsiphonRegion = "NL",
+            AetherPsiphonTactics = "on",
+        });
+        var arguments = Build(via, 10819);
+        await ValueAfter(arguments, "--handshake-via").Should().BeEqualTo("DE");
+        // Psiphon itself stays off: the tunnel keeps the listen port, and no Psiphon listener is bound.
+        await ValueAfter(arguments, "--bind").Should().BeEqualTo("127.0.0.1:10819");
+        await arguments.Contains("--psiphon").Should().BeFalse();
+        await ValueAfter(arguments, "--psiphon-bind").Should().BeNull();
+        await ValueAfter(arguments, "--psiphon-mode").Should().BeEqualTo("cdn");
+        await ValueAfter(arguments, "--psiphon-cdn-ips").Should().BeEqualTo("1.1.1.1");
+        await ValueAfter(arguments, "--psiphon-tactics").Should().BeEqualTo("1");
+        await ValueAfter(arguments, AetherArguments.PsiphonServerEntries).Should().BeEqualTo(AetherArguments.ShippedList);
+        await ValueAfter(arguments, "--psiphon-region").Should().BeNull();
+        // A scan starts it as well.
+        await ValueAfter(Build(via, 0, scan: true), "--handshake-via").Should().BeEqualTo("DE");
+        // Beside Psiphon of its own, Psiphon's exit country stays.
+        var both = Build(Copy(via, it => it with { AetherPsiphon = "chain" }), 10819);
+        await ValueAfter(both, "--handshake-via").Should().BeEqualTo("DE");
+        await ValueAfter(both, "--psiphon-region").Should().BeEqualTo("NL");
+
+        // Where the core takes none, neither the region nor, without Psiphon, Psiphon's settings reach it.
+        var none = new[]
+        {
+            Copy(via, it => it with { AetherTransport = AetherTransport.Http2.Type }),
+            Copy(via, it => it with { AetherProtocol = AetherProtocol.WireGuard.Type }),
+            Copy(via, it => it with { AetherProtocol = AetherProtocol.Gool.Type }),
+            Copy(via, it => it with { AetherIpVersion = AetherIpVersion.V6.Type }),
+            Copy(via, it => it with { AetherPsiphon = "reverse" }),
+            Copy(via, it => it with { AetherTor = "only" }),
+        };
+        foreach (var config in none)
+        {
+            var idle = Build(config, 10819);
+            await idle.Contains("--handshake-via").Should().BeFalse().Because(string.Join(" ", idle));
+        }
+        await Build(Copy(via, it => it with { AetherTransport = AetherTransport.Http2.Type }), 10819).Contains("--psiphon-mode")
+            .Should().BeFalse();
+        // Two letters alone: no proxy, which the core refuses beside the upstream the app gives it.
+        await Build(Copy(via, it => it with { AetherHandshakeVia = "socks5://127.0.0.1:1080" }), 10819).Contains("--handshake-via")
+            .Should().BeFalse();
+    }
+
+    [Test]
+    public async Task PsiphonTacticsAreForcedOnlyWhenTheProfileSaysSo()
+    {
+        await ValueAfter(Build(Profile(copy: it => it with { AetherPsiphon = "chain" }), 10819), "--psiphon-tactics").Should().BeNull();
+        await ValueAfter(Build(Profile(copy: it => it with { AetherPsiphon = "chain", AetherPsiphonTactics = "off" }), 10819), "--psiphon-tactics")
+            .Should().BeEqualTo("0");
+        await ValueAfter(Build(Profile(copy: it => it with { AetherPsiphon = "only", AetherPsiphonTactics = "on" }), 10819), "--psiphon-tactics")
+            .Should().BeEqualTo("1");
+        // Without Psiphon there is nothing to tell.
+        await Build(Profile(copy: it => it with { AetherPsiphonTactics = "on" }), 10819).Contains("--psiphon-tactics").Should().BeFalse();
     }
 }

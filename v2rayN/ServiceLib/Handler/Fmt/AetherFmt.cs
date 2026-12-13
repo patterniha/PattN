@@ -79,8 +79,8 @@ public partial class AetherFmt : BaseFmt
         {
             AetherProtocol = protocol.Type,
             AetherTransport = AetherTransport.FromString(query["transport"]).Type,
-            // A name the core would not take is left out; the profile then follows the default.
-            AetherMasqueSni = KotlinText.TrimOrNull(query["sni"]) is { } sni && protocol.OverMasque && IsMasqueSni(sni) ? sni : null,
+            // Names the core would not take are left out; the profile then follows the default.
+            AetherMasqueSni = query["sni"] is { } sni && protocol.OverMasque ? MasqueSniOf(sni) : null,
             AetherScanMode = AetherScanMode.FromString(query["scan"]).Type,
             AetherObfuscation = AetherObfuscation.FromString(query["noize"]).Type,
             AetherIpVersion = AetherIpVersion.FromString(query["ip"]).Type,
@@ -92,12 +92,18 @@ public partial class AetherFmt : BaseFmt
             AetherEchDns = KotlinText.TrimOrNull(query["ech_dns"]) is { } echDns && ech && IsEchDns(echDns) ? echDns : null,
             AetherEchDomain = KotlinText.TrimOrNull(query["ech_domain"]) is { } echDomain && ech && IsEchDomain(echDomain) ? echDomain : null,
             AetherFingerprint = query["fingerprint"] is { } fingerprint ? AetherFingerprint.FromString(fingerprint).Type : null,
+            AetherOpener = OffAsNull(AetherOpener.FromString(query["opener"]).Type, AetherOpener.Auto.Type),
+            // A region alone: a proxy's URL could not go with the upstream the app always gives the core.
+            AetherHandshakeVia = AetherArguments.HandshakeRegionOf(query["handshake_via"]),
             AetherDns = query["dns"],
             AetherExitLoc = query["exit_loc"],
+            // A setting the core would not take is left out; the profile then reaches its WireGuard hop the default way.
+            AetherNat64 = query["nat64"] is { } nat64 && protocol == AetherProtocol.WgOverMasque ? EmptyAsNull(Nat64Of(nat64)) : null,
             // A link from before the Aether listen port was one setting for every profile may name a port of its own
             // (listen), which counts no more.
             AetherPsiphon = OffAsNull(AetherPsiphon.FromString(query["psiphon"]).Type, AetherPsiphon.Off.Type),
             AetherPsiphonMode = query["psiphon_mode"] is { } psiphonMode ? AetherPsiphonMode.FromString(psiphonMode).Type : null,
+            AetherPsiphonTactics = OffAsNull(AetherPsiphonTactics.FromString(query["psiphon_tactics"]).Type, AetherPsiphonTactics.Auto.Type),
             AetherPsiphonCdnIps = query["cdn_ips"],
             AetherPsiphonCdnSni = query["cdn_sni"],
             AetherPsiphonCdnSets = query["cdn_sets"],
@@ -228,8 +234,8 @@ public partial class AetherFmt : BaseFmt
         if (protocol.OverMasque)
         {
             query.Add(("transport", transport.Type));
-            // The default needs no word, and a name the core would not take goes nowhere.
-            if (KotlinText.TrimOrNull(extra.AetherMasqueSni) is { } sni && sni != AetherArguments.DefaultMasqueSni && IsMasqueSni(sni))
+            // The default needs no word, and names the core would not take go nowhere.
+            if (extra.AetherMasqueSni is { } names && MasqueSniOf(names) is { } sni && sni != AetherArguments.DefaultMasqueSni)
             {
                 query.Add(("sni", sni));
             }
@@ -266,6 +272,18 @@ public partial class AetherFmt : BaseFmt
             {
                 query.Add(("fingerprint", fingerprint.Type));
             }
+            // Auto is the core's own and needs no word, and MASQUE over HTTP/2 makes no HTTP/3 handshake to send it ahead of.
+            var opener = AetherOpener.FromString(extra.AetherOpener);
+            if (opener != AetherOpener.Auto && !AetherArguments.MasqueOverHttp2(protocol, transport, tor, psiphon))
+            {
+                query.Add(("opener", opener.Type));
+            }
+        }
+        // Only where the core takes it, as the core is given it.
+        var handshakeVia = AetherArguments.HandshakeViaOf(item);
+        if (handshakeVia != null)
+        {
+            query.Add(("handshake_via", handshakeVia));
         }
         if (protocol.TwoHops)
         {
@@ -278,14 +296,31 @@ public partial class AetherFmt : BaseFmt
                 query.Add(("inner", inner.ToString()));
             }
         }
-        if (psiphon != AetherPsiphon.Off)
+        // Auto is the default and needs no word, and a setting the core would not take goes nowhere.
+        if (protocol == AetherProtocol.WgOverMasque && extra.AetherNat64 is { } nat64Text && Nat64Of(nat64Text) is { Length: > 0 } nat64)
         {
-            query.Add(("psiphon", psiphon.Type));
+            query.Add(("nat64", nat64));
+        }
+        // The Psiphon that makes the HTTP/3 handshake takes the settings of the tunnel's own, but the exit country.
+        if (psiphon != AetherPsiphon.Off || handshakeVia != null)
+        {
+            if (psiphon != AetherPsiphon.Off)
+            {
+                query.Add(("psiphon", psiphon.Type));
+            }
             query.Add(("psiphon_mode", AetherPsiphonMode.FromString(extra.AetherPsiphonMode).Type));
+            var tactics = AetherPsiphonTactics.FromString(extra.AetherPsiphonTactics);
+            if (tactics != AetherPsiphonTactics.Auto)
+            {
+                query.Add(("psiphon_tactics", tactics.Type));
+            }
             AddUnlessBlank(query, "cdn_ips", extra.AetherPsiphonCdnIps);
             AddUnlessBlank(query, "cdn_sni", extra.AetherPsiphonCdnSni);
             AddUnlessBlank(query, "cdn_sets", extra.AetherPsiphonCdnSets);
-            AddUnlessBlank(query, "region", extra.AetherPsiphonRegion);
+            if (psiphon != AetherPsiphon.Off)
+            {
+                AddUnlessBlank(query, "region", extra.AetherPsiphonRegion);
+            }
             if (extra.AetherPsiphonBundledList == false)
             {
                 query.Add(("psiphon_bundled", "0"));
@@ -336,6 +371,7 @@ public partial class AetherFmt : BaseFmt
                ?? NormalizeEndpoints(config)
                ?? NormalizeDns(config)
                ?? NormalizeExitLoc(config)
+               ?? NormalizeNat64(config)
                ?? NormalizeEch(config)
                ?? NormalizePsiphon(config)
                ?? NormalizeTor(config)
@@ -409,6 +445,83 @@ public partial class AetherFmt : BaseFmt
         }
         config.SetProtocolExtra(extra with { AetherExitLoc = rule });
         return null;
+    }
+
+    /// <summary>
+    /// How WireGuard over MASQUE reaches its WireGuard hop, as the core reads it, see <see cref="Nat64Of" />: refused only
+    /// while such a tunnel takes it, and otherwise kept as written, as the MASQUE SNI is; auto, the default, is stored as
+    /// none.
+    /// </summary>
+    private static AetherProblem? NormalizeNat64(ProfileItem config)
+    {
+        var extra = config.GetProtocolExtra();
+        var text = KotlinText.TrimOrNull(extra.AetherNat64) ?? string.Empty;
+        var setting = Nat64Of(text);
+        var inUse = AetherProtocol.FromString(extra.AetherProtocol) == AetherProtocol.WgOverMasque
+                    && AetherPsiphon.FromString(extra.AetherPsiphon) != AetherPsiphon.Only
+                    && AetherTor.FromString(extra.AetherTor) != AetherTor.Only;
+        if (inUse && setting == null)
+        {
+            return AetherProblem.InvalidNat64;
+        }
+        config.SetProtocolExtra(extra with { AetherNat64 = EmptyAsNull(setting ?? text) });
+        return null;
+    }
+
+    /// <summary>
+    /// <paramref name="value" /> as the core's --nat64 takes it (aether nat64.rs), written back the way it reads it: blank
+    /// for auto, the default, off, or a comma list of the countries it knows public NAT64s in and IPv6 /96 prefixes, the
+    /// countries in capitals, nothing twice; null when the core would refuse it.
+    /// </summary>
+    public static string? Nat64Of(string value)
+    {
+        var spec = KotlinText.Trim(value);
+        if (spec.Length == 0 || spec.Equals("auto", StringComparison.OrdinalIgnoreCase))
+        {
+            return string.Empty;
+        }
+        if (spec.Equals("off", StringComparison.OrdinalIgnoreCase))
+        {
+            return "off";
+        }
+        var items = new List<string>();
+        foreach (var item in spec.Split(','))
+        {
+            var text = KotlinText.Trim(item);
+            if (text.Length == 2 && text.All(char.IsAsciiLetter))
+            {
+                var country = text.ToUpperInvariant();
+                if (!Nat64Countries.Contains(country))
+                {
+                    return null;
+                }
+                items.Add(country);
+            }
+            else if (IsNat64Prefix(text))
+            {
+                items.Add(text);
+            }
+            else
+            {
+                return null;
+            }
+        }
+        return string.Join(",", items.Distinct());
+    }
+
+    /// <summary>The countries the core knows public NAT64s in (aether nat64.rs, PUBLIC).</summary>
+    private static readonly HashSet<string> Nat64Countries = ["NL", "GB", "FI", "US"];
+
+    /// <summary>An IPv6 address, in brackets or not, with /96 after it or nothing, as the core reads a NAT64 prefix; no scope.</summary>
+    private static bool IsNat64Prefix(string text)
+    {
+        var slash = text.IndexOf('/');
+        if (slash >= 0 && KotlinText.Trim(text[(slash + 1)..]) != "96")
+        {
+            return false;
+        }
+        var address = KotlinText.Trim(slash < 0 ? text : text[..slash]).TrimStart('[').TrimEnd(']');
+        return !address.Contains('%') && AetherArguments.IsIpv6Literal(address);
     }
 
     /// <summary>
@@ -529,27 +642,66 @@ public partial class AetherFmt : BaseFmt
     }
 
     /// <summary>
-    /// The server name the MASQUE handshakes put in their ClientHello, as the core reads it: left out when it is the
-    /// default, so that a profile follows the default, and otherwise kept as written whatever the protocol, as the ECH
-    /// settings are. It is refused only while a MASQUE tunnel takes it, over MASQUE with a WARP tunnel; one the core
-    /// would not take waits there, out of use, as one of the ECH settings does.
+    /// The server names the MASQUE handshakes put in their ClientHello, as the core reads them, see
+    /// <see cref="MasqueSniOf" />: left out when they are the default, so that a profile follows the default, and
+    /// otherwise kept whatever the protocol, as the ECH settings are. They are refused only while a MASQUE tunnel takes
+    /// them, over MASQUE with a WARP tunnel; names the core would not take wait there, out of use, as one of the ECH
+    /// settings does.
     /// </summary>
     private static AetherProblem? NormalizeMasqueSni(ProfileItem config)
     {
         var extra = config.GetProtocolExtra();
-        var name = KotlinText.TrimOrNull(extra.AetherMasqueSni) ?? string.Empty;
+        var names = KotlinText.TrimOrNull(extra.AetherMasqueSni) ?? string.Empty;
+        var setting = MasqueSniOf(names);
         var inUse = AetherProtocol.FromString(extra.AetherProtocol).OverMasque
                     && AetherPsiphon.FromString(extra.AetherPsiphon) != AetherPsiphon.Only
                     && AetherTor.FromString(extra.AetherTor) != AetherTor.Only;
-        if (inUse && name.Length > 0 && !IsMasqueSni(name))
+        if (inUse && names.Length > 0 && setting == null)
         {
             return AetherProblem.InvalidMasqueSni;
         }
+        var kept = setting ?? names;
         config.SetProtocolExtra(extra with
         {
-            AetherMasqueSni = name.Length == 0 || name == AetherArguments.DefaultMasqueSni ? null : name,
+            AetherMasqueSni = kept.Length == 0 || kept == AetherArguments.DefaultMasqueSni ? null : kept,
         });
         return null;
+    }
+
+    /// <summary>
+    /// <paramref name="value" /> as the core's --masque-sni takes it (aether sni.rs), written back the way it reads it:
+    /// auto alone, or one server name or a comma list of them, each one <see cref="IsMasqueSni" /> takes, with no name
+    /// twice; null when the core would refuse it, and for a blank value, which leaves the profile to the app's default
+    /// where the core would take auto.
+    /// </summary>
+    public static string? MasqueSniOf(string value)
+    {
+        var text = KotlinText.Trim(value);
+        if (text.Equals(MasqueSniAuto, StringComparison.OrdinalIgnoreCase))
+        {
+            return MasqueSniAuto;
+        }
+        var names = text.Split(',').Select(KotlinText.Trim).ToList();
+        if (names.Any(it => it.Length == 0 || it.Equals(MasqueSniAuto, StringComparison.OrdinalIgnoreCase) || !IsMasqueSni(it)))
+        {
+            return null;
+        }
+        return string.Join(",", names.DistinctBy(it => RemoveSuffix(it, ".")));
+    }
+
+    /// <summary>What --masque-sni takes for the core's own list of Cloudflare's names.</summary>
+    private const string MasqueSniAuto = "auto";
+
+    /// <summary>
+    /// The MASQUE SNI <paramref name="current" /> with <paramref name="name" /> first: the name a scan moved to when only
+    /// gateways reached with it answered. A session on the gateway the scan found sends the first name of the list, so
+    /// auto, whose first name is another, becomes that name alone (aether sni.rs and modes/masque.rs).
+    /// </summary>
+    public static string WithMasqueSniFirst(string current, string name)
+    {
+        var names = current.Split(',').Select(KotlinText.Trim)
+            .Where(it => it.Length > 0 && !it.Equals(MasqueSniAuto, StringComparison.OrdinalIgnoreCase));
+        return string.Join(",", new[] { name }.Concat(names.Where(it => RemoveSuffix(it, ".") != RemoveSuffix(name, "."))));
     }
 
     /// <summary>
@@ -568,13 +720,19 @@ public partial class AetherFmt : BaseFmt
     private static AetherProblem? NormalizePsiphon(ProfileItem config)
     {
         var extra = config.GetProtocolExtra();
+        // The Psiphon that makes the HTTP/3 handshake takes the settings below as well, but the exit country: it leaves
+        // from its region, which is all it is told; anything else of the setting is left out.
+        extra = extra with { AetherHandshakeVia = AetherArguments.HandshakeRegionOf(extra.AetherHandshakeVia) };
+        config.SetProtocolExtra(extra);
+        var handshakeVia = AetherArguments.HandshakeViaOf(config) != null;
         var psiphon = AetherPsiphon.FromString(extra.AetherPsiphon);
-        if (psiphon == AetherPsiphon.Off)
+        if (psiphon == AetherPsiphon.Off && !handshakeVia)
         {
             config.SetProtocolExtra(extra with
             {
                 AetherPsiphon = null,
                 AetherPsiphonMode = null,
+                AetherPsiphonTactics = null,
                 AetherPsiphonCdnIps = null,
                 AetherPsiphonCdnSni = null,
                 AetherPsiphonCdnSets = null,
@@ -591,12 +749,16 @@ public partial class AetherFmt : BaseFmt
         }
         config.SetProtocolExtra(extra with
         {
-            AetherPsiphon = psiphon.Type,
+            AetherPsiphon = OffAsNull(psiphon.Type, AetherPsiphon.Off.Type),
             AetherPsiphonMode = AetherPsiphonMode.FromString(extra.AetherPsiphonMode).Type,
+            // Automatic is the core's own choice and needs no word.
+            AetherPsiphonTactics = OffAsNull(AetherPsiphonTactics.FromString(extra.AetherPsiphonTactics).Type, AetherPsiphonTactics.Auto.Type),
             AetherPsiphonCdnIps = CommaList(extra.AetherPsiphonCdnIps),
             AetherPsiphonCdnSni = CommaList(extra.AetherPsiphonCdnSni),
             AetherPsiphonCdnSets = AetherPsiphonCdnSet.Join(AetherPsiphonCdnSet.Parse(extra.AetherPsiphonCdnSets)),
-            AetherPsiphonRegion = EmptyAsNull(KotlinText.TrimOrNull(extra.AetherPsiphonRegion) is { } region ? KotlinText.Uppercase(region) : null),
+            AetherPsiphonRegion = psiphon == AetherPsiphon.Off
+                ? null
+                : EmptyAsNull(KotlinText.TrimOrNull(extra.AetherPsiphonRegion) is { } region ? KotlinText.Uppercase(region) : null),
             // Stored only when it says no; yes is the default and needs no word.
             AetherPsiphonBundledList = extra.AetherPsiphonBundledList == false ? false : null,
         });
@@ -1018,6 +1180,7 @@ public enum AetherProblem
     InvalidFragment,
     InvalidDns,
     InvalidExitLoc,
+    InvalidNat64,
     InvalidEchDns,
     InvalidEchDomain,
     ListenPortTaken,

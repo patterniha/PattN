@@ -2115,6 +2115,9 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="TbAetherMasqueSni" xml:space="preserve">
     <value>نام سرور MASQUE (SNI)</value>
   </data>
+  <data name="TbAetherMasqueSniHint" xml:space="preserve">
+    <value>یک نام، فهرستی جداشده با کاما، یا auto برای نام‌های خود Cloudflare؛ اسکن نامی را که پاسخ داد اول می‌گذارد</value>
+  </data>
   <data name="TbAetherFragment" xml:space="preserve">
     <value>تکه‌تکه کردن ClientHello</value>
   </data>
@@ -2181,6 +2184,18 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="TbAetherFingerprint" xml:space="preserve">
     <value>اثرانگشت</value>
   </data>
+  <data name="TbAetherOpener" xml:space="preserve">
+    <value>بازکنندهٔ اتصال</value>
+  </data>
+  <data name="TbAetherOpenerAuto" xml:space="preserve">
+    <value>خودکار</value>
+  </data>
+  <data name="TbAetherOpenerOff" xml:space="preserve">
+    <value>خاموش</value>
+  </data>
+  <data name="TbAetherOpenerHint" xml:space="preserve">
+    <value>پیش از هر دست‌دهی HTTP/3 فرستاده می‌شود تا شبکه‌ای که جریان‌های UDP ناشناخته را قطع می‌کند، آن را مانند یک تماس عبور دهد</value>
+  </data>
   <data name="TbAetherIpVersion" xml:space="preserve">
     <value>نسخه IP</value>
   </data>
@@ -2220,6 +2235,15 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="TbAetherPsiphonOnly" xml:space="preserve">
     <value>فقط سایفون</value>
   </data>
+  <data name="TbAetherHandshakeVia" xml:space="preserve">
+    <value>دست‌دهی از طریق سایفون</value>
+  </data>
+  <data name="TbAetherHandshakeViaOff" xml:space="preserve">
+    <value>خاموش</value>
+  </data>
+  <data name="TbAetherHandshakeViaHint" xml:space="preserve">
+    <value>سایفون در این کشور دست‌دهی HTTP/3 را انجام می‌دهد؛ سپس اتصال با سرعت کامل به خط شما منتقل می‌شود و خروجی WARP در همان کشور می‌ماند. سایفون آنجا باید به همان گره Cloudflare برسد که خط شما می‌رسد (از ایران، DE می‌رسد). اتصال بیشتر طول می‌کشد</value>
+  </data>
   <data name="TbAetherTor" xml:space="preserve">
     <value>تور (Tor)</value>
   </data>
@@ -2246,6 +2270,21 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="TbAetherPsiphonModeDirect" xml:space="preserve">
     <value>فقط مستقیم</value>
+  </data>
+  <data name="TbAetherPsiphonTactics" xml:space="preserve">
+    <value>تاکتیک‌های سایفون</value>
+  </data>
+  <data name="TbAetherPsiphonTacticsAuto" xml:space="preserve">
+    <value>خودکار</value>
+  </data>
+  <data name="TbAetherPsiphonTacticsOff" xml:space="preserve">
+    <value>خاموش</value>
+  </data>
+  <data name="TbAetherPsiphonTacticsOn" xml:space="preserve">
+    <value>روشن</value>
+  </data>
+  <data name="TbAetherPsiphonTacticsHint" xml:space="preserve">
+    <value>تنظیماتی که سایفون پیش از اتصال برای شبکه شما می‌گیرد. حالت خودکار آن‌ها را خاموش می‌گذارد، چون سایفون اینجا همیشه پشت پروکسی اجرا می‌شود</value>
   </data>
   <data name="TbAetherPsiphonCdnIps" xml:space="preserve">
     <value>آی‌پی‌های CDN</value>
@@ -2355,6 +2394,12 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="TbAetherGoolPeerHint" xml:space="preserve">
     <value>خالی بگذارید تا نشانی‌ای که WARP می‌دهد استفاده شود</value>
   </data>
+  <data name="TbAetherNat64" xml:space="preserve">
+    <value>NAT64</value>
+  </data>
+  <data name="TbAetherNat64Hint" xml:space="preserve">
+    <value>نحوه رسیدن WireGuard به نشانی‌اش. پیش‌فرض: از طریق یک NAT64 عمومی در NL، GB، FI یا US که کشور خروجی تونل اجازه دهد، و کشور آن کشور خروجی می‌شود. off مستقیم وصل می‌شود؛ یا کشورها (NL,GB) یا پیشوندهای IPv6 /96 را بنویسید</value>
+  </data>
   <data name="TbAetherOtherSettings" xml:space="preserve">
     <value>تنظیمات دیگر</value>
   </data>
@@ -2404,7 +2449,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>کلید WARP لازم را ندارید؛ لطفاً اول آن را دریافت کنید</value>
   </data>
   <data name="MsgAetherInvalidMasqueSni" xml:space="preserve">
-    <value>نام سرور MASQUE (SNI) باید نام دامنه باشد، مانند chatgpt.com</value>
+    <value>نام سرور MASQUE (SNI) باید نام دامنه باشد، مانند chatgpt.com، یا فهرستی از آن‌ها جداشده با کاما، یا auto</value>
   </data>
   <data name="MsgAetherInvalidEndpoint" xml:space="preserve">
     <value>یک نشانی IP و پورت وارد کنید، یا نشانی را خالی بگذارید تا اسکن شود</value>
@@ -2423,6 +2468,9 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="MsgAetherInvalidExitLoc" xml:space="preserve">
     <value>کدهای دوحرفی کشور را با کاما جدا بنویسید، با ! در ابتدا برای رد کردن</value>
+  </data>
+  <data name="MsgAetherInvalidNat64" xml:space="preserve">
+    <value>NAT64 فقط off، کشورهای NL، GB، FI و US، یا پیشوندهای IPv6 /96 جداشده با کاما را می‌پذیرد</value>
   </data>
   <data name="MsgAetherInvalidEchDns" xml:space="preserve">
     <value>DNS برای ECH باید udp://IP، tcp://IP یا نشانی https:// یک سرور DNS-over-HTTPS باشد</value>

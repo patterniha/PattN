@@ -22,6 +22,15 @@
     <!--  PattN: fork-only window, the Aether editor (design 3.2): one row per setting, in PattNG's order, each shown as its settings call for  -->
     <!--  The label beside the CDN edge lists sits 16 px down, level with the expander's header; a hint beside a switch keeps 4 px  -->
     <!--  above and below, apart from the hint of the next row  -->
+    <Window.Resources>
+        <!--  The entries of the NAT64 field go by the name the list shows, which is what a screen reader says: default's value is blank  -->
+        <Style
+            x:Key="Nat64Item"
+            BasedOn="{StaticResource MaterialDesignComboBoxItemStyle}"
+            TargetType="{x:Type ComboBoxItem}">
+            <Setter Property="AutomationProperties.Name" Value="{Binding Display}" />
+        </Style>
+    </Window.Resources>
     <DockPanel Margin="{StaticResource Margin8}">
         <StackPanel
             Margin="{StaticResource Margin4}"
@@ -132,12 +141,16 @@
                         Style="{StaticResource DefComboBox}" />
                 </Grid>
 
-                <!--  5. MASQUE SNI  -->
+                <!--  5. MASQUE SNI: a name, a list a scan picks from, or auto  -->
                 <Grid x:Name="rowMasqueSni">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="300" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
                     <TextBlock
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
@@ -151,6 +164,16 @@
                         Width="400"
                         Margin="{StaticResource Margin4}"
                         Style="{StaticResource DefTextBox}" />
+                    <TextBlock
+                        Grid.Row="1"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource MarginLeftRight8}"
+                        HorizontalAlignment="Left"
+                        Opacity="0.7"
+                        Style="{StaticResource ToolbarTextBlock}"
+                        Text="{x:Static resx:ResUI.TbAetherMasqueSniHint}"
+                        TextWrapping="Wrap" />
                 </Grid>
 
                 <!--  6. Fragment ClientHello, over HTTP/2 chosen  -->
@@ -356,6 +379,41 @@
                         Style="{StaticResource DefComboBox}" />
                 </Grid>
 
+                <!--  14a. Opener, ahead of every HTTP/3 handshake, which MASQUE over HTTP/2 makes none of  -->
+                <Grid x:Name="rowOpener">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="300" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource ToolbarTextBlock}"
+                        Text="{x:Static resx:ResUI.TbAetherOpener}"
+                        TextWrapping="Wrap" />
+                    <ComboBox
+                        x:Name="cmbOpener"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource Margin4}"
+                        Style="{StaticResource DefComboBox}" />
+                    <TextBlock
+                        Grid.Row="1"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource MarginLeftRight8}"
+                        HorizontalAlignment="Left"
+                        Opacity="0.7"
+                        Style="{StaticResource ToolbarTextBlock}"
+                        Text="{x:Static resx:ResUI.TbAetherOpenerHint}"
+                        TextWrapping="Wrap" />
+                </Grid>
+
                 <!--  15. exit-node  -->
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -428,6 +486,43 @@
                         Style="{StaticResource DefComboBox}" />
                 </Grid>
 
+                <!--  18a. The HTTP/3 handshake made through Psiphon in a region abroad, then handed over to this line; the Psiphon  -->
+                <!--  settings below are that Psiphon's as well, but the exit country  -->
+                <Grid x:Name="rowHandshakeVia">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="300" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource ToolbarTextBlock}"
+                        Text="{x:Static resx:ResUI.TbAetherHandshakeVia}"
+                        TextWrapping="Wrap" />
+                    <ComboBox
+                        x:Name="cmbHandshakeVia"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource Margin4}"
+                        MaxDropDownHeight="1000"
+                        Style="{StaticResource DefComboBox}" />
+                    <TextBlock
+                        Grid.Row="1"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource MarginLeftRight8}"
+                        HorizontalAlignment="Left"
+                        Opacity="0.7"
+                        Style="{StaticResource ToolbarTextBlock}"
+                        Text="{x:Static resx:ResUI.TbAetherHandshakeViaHint}"
+                        TextWrapping="Wrap" />
+                </Grid>
+
                 <!--  19. No Psiphon client in the core folder  -->
                 <Grid x:Name="rowPsiphonUnavailable">
                     <Grid.ColumnDefinitions>
@@ -463,6 +558,41 @@
                         Width="400"
                         Margin="{StaticResource Margin4}"
                         Style="{StaticResource DefComboBox}" />
+                </Grid>
+
+                <!--  20a. Psiphon tactics  -->
+                <Grid x:Name="rowPsiphonTactics">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="300" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource ToolbarTextBlock}"
+                        Text="{x:Static resx:ResUI.TbAetherPsiphonTactics}"
+                        TextWrapping="Wrap" />
+                    <ComboBox
+                        x:Name="cmbPsiphonTactics"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource Margin4}"
+                        Style="{StaticResource DefComboBox}" />
+                    <TextBlock
+                        Grid.Row="1"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource MarginLeftRight8}"
+                        HorizontalAlignment="Left"
+                        Opacity="0.7"
+                        Style="{StaticResource ToolbarTextBlock}"
+                        Text="{x:Static resx:ResUI.TbAetherPsiphonTacticsHint}"
+                        TextWrapping="Wrap" />
                 </Grid>
 
                 <!--  21. CDN fronting IPs  -->
@@ -555,7 +685,7 @@
                     </Expander>
                 </Grid>
 
-                <!--  24. Exit country  -->
+                <!--  24. Exit country, while Psiphon is on: the Psiphon of the handshake leaves from its own region  -->
                 <Grid x:Name="rowPsiphonRegion">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="300" />
@@ -775,6 +905,47 @@
                         Width="400"
                         Margin="{StaticResource Margin4}"
                         Style="{StaticResource DefTextBox}" />
+                </Grid>
+
+                <!--  33a. How WireGuard over MASQUE reaches that endpoint: blank, through a public NAT64, whose country the tunnel  -->
+                <!--  then leaves from; typed, or picked: default, which blanks it, off, or a country  -->
+                <Grid x:Name="rowNat64">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="300" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource ToolbarTextBlock}"
+                        Text="{x:Static resx:ResUI.TbAetherNat64}"
+                        TextWrapping="Wrap" />
+                    <ComboBox
+                        x:Name="cmbNat64"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource Margin4}"
+                        DisplayMemberPath="Display"
+                        IsEditable="True"
+                        IsTextSearchEnabled="False"
+                        ItemContainerStyle="{StaticResource Nat64Item}"
+                        Style="{StaticResource DefComboBox}"
+                        TextSearch.TextPath="Value" />
+                    <TextBlock
+                        Grid.Row="1"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource MarginLeftRight8}"
+                        HorizontalAlignment="Left"
+                        Opacity="0.7"
+                        Style="{StaticResource ToolbarTextBlock}"
+                        Text="{x:Static resx:ResUI.TbAetherNat64Hint}"
+                        TextWrapping="Wrap" />
                 </Grid>
 
                 <!--  32'/33'. Address and port of a one-hop protocol: blank to scan  -->

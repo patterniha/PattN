@@ -1708,4 +1708,189 @@ public class AetherFmtTests
         await AetherArguments.ValueAfter(AetherArguments.Build(dns, 10819), "--dns").Should().BeEqualTo("1.1.1.1");
         await Normalize(Profile(it => it with { AetherDns = "1.1.1.1\u0085" })).Should().BeEqualTo(AetherProblem.InvalidDns);
     }
+
+    [Test]
+    public async Task AListOfMasqueServerNamesOrAutoIsTakenTheWayTheCoreTakesIt()
+    {
+        // A comma list, trimmed, each name once and the first as written; auto alone, in any case.
+        await AetherFmt.MasqueSniOf(" a.example , b.example ").Should().BeEqualTo("a.example,b.example");
+        await AetherFmt.MasqueSniOf("a.example.,b.example,a.example").Should().BeEqualTo("a.example.,b.example");
+        await AetherFmt.MasqueSniOf(" AUTO ").Should().BeEqualTo("auto");
+        // The core refuses an empty name, auto among names, and any name it would refuse alone.
+        foreach (var refused in new[] { "", " ", "a.example,", ",a.example", "a.example,,b.example", "auto,a.example", "a.example,1.1.1.1" })
+        {
+            await Labeled(refused, AetherFmt.MasqueSniOf(refused)).Should().BeEqualTo(Labeled(refused, null));
+        }
+
+        var listed = Profile(it => it with { AetherMasqueSni = " www.cloudflare.com , chatgpt.com " });
+        await Normalize(listed).Should().BeNull();
+        await listed.GetProtocolExtra().AetherMasqueSni.Should().BeEqualTo("www.cloudflare.com,chatgpt.com");
+        var auto = Profile(it => it with { AetherMasqueSni = "Auto" });
+        await Normalize(auto).Should().BeNull();
+        await auto.GetProtocolExtra().AetherMasqueSni.Should().BeEqualTo("auto");
+        foreach (var refused in new[] { "auto,chatgpt.com", "chatgpt.com,,www.cloudflare.com", "chatgpt.com,1.1.1.1" })
+        {
+            await Labeled(refused, Normalize(Profile(it => it with { AetherMasqueSni = refused })))
+                .Should().BeEqualTo(Labeled(refused, AetherProblem.InvalidMasqueSni));
+        }
+
+        // The core is given the list as it stands, and a link carries it.
+        await AetherArguments.ValueAfter(AetherArguments.Build(listed, 10819), "--masque-sni").Should().BeEqualTo("www.cloudflare.com,chatgpt.com");
+        await (Extra(Parse(Link(listed)))?.AetherMasqueSni).Should().BeEqualTo("www.cloudflare.com,chatgpt.com");
+        await (Extra(Parse(Link(auto)))?.AetherMasqueSni).Should().BeEqualTo("auto");
+        // A list the core would refuse is taken from no link.
+        var plain = Link(Profile());
+        var stray = Before(plain, '#') + "&sni=auto%2Cchatgpt.com#" + After(plain, '#');
+        await Labeled(stray, Extra(Parse(stray))?.AetherMasqueSni).Should().BeEqualTo(Labeled(stray, null));
+    }
+
+    [Test]
+    public async Task TheServerNameAScanMovedToGoesFirst()
+    {
+        await AetherFmt.WithMasqueSniFirst("a.example,b.example,c.example", "b.example").Should().BeEqualTo("b.example,a.example,c.example");
+        // The core leaves out a trailing dot, so the name it reports stands for the one written with it.
+        await AetherFmt.WithMasqueSniFirst("a.example, b.example.", "b.example").Should().BeEqualTo("b.example,a.example");
+        // Auto's first name is another, so the name the scan reached gateways with stands alone.
+        await AetherFmt.WithMasqueSniFirst("auto", "imagedelivery.net").Should().BeEqualTo("imagedelivery.net");
+    }
+
+    [Test]
+    public async Task TheOpenerSurvivesTheRoundTripWhereAnHttp3HandshakeTakesIt()
+    {
+        foreach (var opener in new[] { "stun", "quic-v2", "off" })
+        {
+            await Labeled(opener, Extra(Parse(Link(Profile(it => it with { AetherOpener = opener }))))?.AetherOpener)
+                .Should().BeEqualTo(Labeled(opener, opener));
+        }
+        // Automatic is the core's own choice and needs no word; one the app does not know reads as automatic.
+        await Link(Profile(it => it with { AetherOpener = "auto" })).Contains("opener=").Should().BeFalse();
+        var plain = Link(Profile());
+        await (Extra(Parse(Before(plain, '#') + "&opener=made-up#" + After(plain, '#')))?.AetherOpener).Should().BeNull();
+        // MASQUE over HTTP/2 makes no HTTP/3 handshake, and WireGuard none at all.
+        await Link(Profile(it => it with { AetherTransport = AetherTransport.Http2.Type, AetherOpener = "stun" })).Contains("opener=").Should().BeFalse();
+        await Link(Profile(it => it with { AetherProtocol = AetherProtocol.WireGuard.Type, AetherOpener = "stun" })).Contains("opener=").Should().BeFalse();
+    }
+
+    [Test]
+    public async Task Nat64IsCheckedAndWrittenBackTheWayTheCoreReadsIt()
+    {
+        await AetherFmt.Nat64Of(" ").Should().BeEqualTo(string.Empty);
+        await AetherFmt.Nat64Of("Auto").Should().BeEqualTo(string.Empty);
+        await AetherFmt.Nat64Of(" OFF ").Should().BeEqualTo("off");
+        await AetherFmt.Nat64Of(" nl , GB ,NL").Should().BeEqualTo("NL,GB");
+        await AetherFmt.Nat64Of("fi, 2a00:1098:2b::/96 ,[2a01:4f9:c010:3f02::]").Should().BeEqualTo("FI,2a00:1098:2b::/96,[2a01:4f9:c010:3f02::]");
+        // A country the core knows no public NAT64 in, a prefix of another length or with a scope, an empty item, or anything else.
+        foreach (var refused in new[] { "DE", "NL,,GB", "NL,", "64:ff9b::/64", "64:ff9b::%1", "1.1.1.1", "off,NL", "auto,NL", "Netherlands" })
+        {
+            await Labeled(refused, AetherFmt.Nat64Of(refused)).Should().BeEqualTo(Labeled(refused, null));
+        }
+
+        var gool = Profile(it => it with { AetherProtocol = AetherProtocol.WgOverMasque.Type, AetherNat64 = " nl, us " });
+        await Normalize(gool).Should().BeNull();
+        await gool.GetProtocolExtra().AetherNat64.Should().BeEqualTo("NL,US");
+        var auto = Profile(it => it with { AetherProtocol = AetherProtocol.WgOverMasque.Type, AetherNat64 = "auto" });
+        await Normalize(auto).Should().BeNull();
+        await auto.GetProtocolExtra().AetherNat64.Should().BeNull();
+        await Normalize(Profile(it => it with { AetherProtocol = AetherProtocol.WgOverMasque.Type, AetherNat64 = "DE" }))
+            .Should().BeEqualTo(AetherProblem.InvalidNat64);
+        // Out of use it waits as written, trimmed, as the MASQUE server name does.
+        var waiting = Profile(it => it with { AetherNat64 = " DE " });
+        await Normalize(waiting).Should().BeNull();
+        await waiting.GetProtocolExtra().AetherNat64.Should().BeEqualTo("DE");
+
+        // A link carries it for WireGuard over MASQUE alone, and takes from none what the core would refuse.
+        await (Extra(Parse(Link(gool)))?.AetherNat64).Should().BeEqualTo("NL,US");
+        await (Extra(Parse(Link(auto)))?.AetherNat64).Should().BeNull();
+        await Link(waiting).Contains("nat64=").Should().BeFalse();
+        var plain = Link(Profile(it => it with { AetherProtocol = AetherProtocol.WgOverMasque.Type }));
+        await (Extra(Parse(Before(plain, '#') + "&nat64=DE#" + After(plain, '#')))?.AetherNat64).Should().BeNull();
+    }
+
+    [Test]
+    public async Task TheHandshakeRegionRidesAlongWhereTheCoreTakesItWithPsiphonsSettingsButTheExitCountry()
+    {
+        var via = Profile(it => it with
+        {
+            AetherHandshakeVia = " de ",
+            AetherPsiphonMode = "cdn",
+            AetherPsiphonTactics = "on",
+            AetherPsiphonCdnIps = "1.1.1.1",
+            AetherPsiphonRegion = "NL",
+            AetherPsiphonBundledList = false,
+        });
+        await Normalize(via).Should().BeNull();
+        var extra = via.GetProtocolExtra();
+        await extra.AetherHandshakeVia.Should().BeEqualTo("DE");
+        // Psiphon itself stays off; its settings are those of the Psiphon that makes the handshake, but the exit country.
+        await extra.AetherPsiphon.Should().BeNull();
+        await extra.AetherPsiphonMode.Should().BeEqualTo("cdn");
+        await extra.AetherPsiphonTactics.Should().BeEqualTo("on");
+        await extra.AetherPsiphonCdnIps.Should().BeEqualTo("1.1.1.1");
+        await extra.AetherPsiphonRegion.Should().BeNull();
+        await extra.AetherPsiphonBundledList.Should().BeEqualTo(false);
+
+        var text = Link(via);
+        await Labeled(text, Query(text).GetValueOrDefault("handshake_via")).Should().BeEqualTo(Labeled(text, "DE"));
+        await Labeled(text, Query(text).GetValueOrDefault("psiphon")).Should().BeEqualTo(Labeled(text, null));
+        await Labeled(text, Query(text).GetValueOrDefault("region")).Should().BeEqualTo(Labeled(text, null));
+        var parsed = Parse(text);
+        await (Extra(parsed)?.AetherHandshakeVia).Should().BeEqualTo("DE");
+        await (Extra(parsed)?.AetherPsiphonMode).Should().BeEqualTo("cdn");
+        await (Extra(parsed)?.AetherPsiphonTactics).Should().BeEqualTo("on");
+        await (Extra(parsed)?.AetherPsiphonBundledList).Should().BeEqualTo(false);
+        await Link(parsed!).Should().BeEqualTo(text);
+
+        // Beside Psiphon of its own, Psiphon's exit country stays.
+        var both = Profile(it => it with { AetherHandshakeVia = "DE", AetherPsiphon = "chain", AetherPsiphonRegion = "nl" });
+        await Normalize(both).Should().BeNull();
+        await both.GetProtocolExtra().AetherPsiphonRegion.Should().BeEqualTo("NL");
+        await Query(Link(both)).GetValueOrDefault("handshake_via").Should().BeEqualTo("DE");
+        await Query(Link(both)).GetValueOrDefault("region").Should().BeEqualTo("NL");
+
+        // Where the core takes none, the region waits, out of use, and Psiphon's settings go with Psiphon.
+        var shapes = new (string Name, Func<ProtocolExtraItem, ProtocolExtraItem> Shape)[]
+        {
+            ("wg", it => it with { AetherProtocol = AetherProtocol.WireGuard.Type }),
+            ("gool", it => it with { AetherProtocol = AetherProtocol.Gool.Type }),
+            ("h2", it => it with { AetherTransport = AetherTransport.Http2.Type }),
+            ("v6", it => it with { AetherIpVersion = AetherIpVersion.V6.Type }),
+        };
+        foreach (var (name, shape) in shapes)
+        {
+            var idle = Profile(it => shape(it with { AetherHandshakeVia = "DE", AetherPsiphonMode = "cdn" }));
+            await Labeled(name, Normalize(idle)).Should().BeEqualTo(Labeled(name, null));
+            await Labeled(name, idle.GetProtocolExtra().AetherHandshakeVia).Should().BeEqualTo(Labeled(name, "DE"));
+            await Labeled(name, idle.GetProtocolExtra().AetherPsiphonMode).Should().BeEqualTo(Labeled(name, null));
+            var idleText = Link(idle);
+            await idleText.Contains("handshake_via=").Should().BeFalse().Because(idleText);
+            await idleText.Contains("psiphon").Should().BeFalse().Because(idleText);
+            await AetherArguments.Build(idle, 10819).Contains("--handshake-via").Should().BeFalse().Because(name);
+        }
+
+        // A proxy's URL could not go beside the upstream the app gives the core; a link gives none.
+        var plain = Link(Profile());
+        var stray = Before(plain, '#') + "&handshake_via=socks5%3A%2F%2F127.0.0.1%3A1080#" + After(plain, '#');
+        await Labeled(stray, Extra(Parse(stray))?.AetherHandshakeVia).Should().BeEqualTo(Labeled(stray, null));
+    }
+
+    [Test]
+    public async Task PsiphonTacticsRideWithPsiphonAndAutomaticNeedsNoWord()
+    {
+        foreach (var tactics in new[] { "off", "on" })
+        {
+            var config = Profile(it => it with { AetherPsiphon = "chain", AetherPsiphonTactics = tactics });
+            await Normalize(config).Should().BeNull();
+            await config.GetProtocolExtra().AetherPsiphonTactics.Should().BeEqualTo(tactics);
+            await (Extra(Parse(Link(config)))?.AetherPsiphonTactics).Should().BeEqualTo(tactics);
+        }
+        var auto = Profile(it => it with { AetherPsiphon = "chain", AetherPsiphonTactics = "auto" });
+        await Normalize(auto).Should().BeNull();
+        await auto.GetProtocolExtra().AetherPsiphonTactics.Should().BeNull();
+        await Link(auto).Contains("psiphon_tactics=").Should().BeFalse();
+        // Without Psiphon they go with its other settings.
+        var off = Profile(it => it with { AetherPsiphonTactics = "on" });
+        await Link(off).Contains("psiphon_tactics=").Should().BeFalse();
+        await Normalize(off).Should().BeNull();
+        await off.GetProtocolExtra().AetherPsiphonTactics.Should().BeNull();
+    }
 }

@@ -162,4 +162,37 @@ public class AetherScannerTests
                 LogLine("[+] using cloudflare edge 162.159.192.1:2408 (outer) and 188.114.96.1 (inner)"))
             .Should().BeNull();
     }
+
+    [Test]
+    public async Task TheServerNameTheScanMovedToRidesWithTheEndpoint()
+    {
+        var change = LogLine("[-] the scan reached gateways only with the server name imagedelivery.net; switching to it");
+        var masque = AetherScanner.Matcher(AetherProtocol.Masque, exitRuled: false);
+        await masque(change).Should().BeNull();
+        var found = masque(LogLine("[+] selected MASQUE gateway 162.159.197.3:443 (rtt 84ms)"));
+        await (found?.Endpoint).Should().BeEqualTo(new AetherEndpoint("162.159.197.3", 443));
+        await (found?.MasqueSni).Should().BeEqualTo("imagedelivery.net");
+
+        // Without a switch the scan kept the first name; a switch of the opener alone moves to no other name.
+        var kept = AetherScanner.Matcher(AetherProtocol.Masque, exitRuled: false);
+        await kept(LogLine("[-] the scan reached gateways only with the quic-v2 opener; switching to it")).Should().BeNull();
+        await (kept(LogLine("[+] selected MASQUE gateway 162.159.197.3:443 (rtt 84ms)"))?.MasqueSni).Should().BeNull();
+
+        // With an exit rule the core may scan again and switch again; the last switch counts.
+        var ruled = AetherScanner.Matcher(AetherProtocol.Masque, exitRuled: true);
+        await ruled(change).Should().BeNull();
+        await ruled(LogLine("[+] selected MASQUE gateway 162.159.197.3:443 (rtt 84ms)")).Should().BeNull();
+        await ruled(LogLine("[-] exit location IR rejected (not IR)")).Should().BeNull();
+        await ruled(LogLine("[-] the scan reached gateways only with the server name www.cloudflare.com; switching to it")).Should().BeNull();
+        await ruled(LogLine("[+] selected MASQUE gateway 188.114.96.1:443 (rtt 90ms)")).Should().BeNull();
+        var accepted = ruled(LogLine("[+] exit location DE accepted (not IR)"));
+        await (accepted?.Endpoint).Should().BeEqualTo(new AetherEndpoint("188.114.96.1", 443));
+        await (accepted?.MasqueSni).Should().BeEqualTo("www.cloudflare.com");
+
+        // WireGuard over MASQUE carries it as well.
+        var gool = AetherScanner.Matcher(AetherProtocol.WgOverMasque, exitRuled: false);
+        await gool(change).Should().BeNull();
+        await (gool(LogLine("[+] gool ready: masque 162.159.197.3:443 carries wireguard 162.159.192.1:2408"))?.MasqueSni)
+            .Should().BeEqualTo("imagedelivery.net");
+    }
 }

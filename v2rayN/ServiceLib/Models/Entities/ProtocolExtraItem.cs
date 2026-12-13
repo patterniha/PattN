@@ -71,9 +71,12 @@ public record ProtocolExtraItem
     public string? AetherScanMode { get; init; }
     public string? AetherObfuscation { get; init; }
     public string? AetherFingerprint { get; init; }
+    public string? AetherOpener { get; init; }
+    public string? AetherHandshakeVia { get; init; }
     public string? AetherIpVersion { get; init; }
     public string? AetherWiwOuter { get; init; }
     public string? AetherWiwInner { get; init; }
+    public string? AetherNat64 { get; init; }
     public bool? AetherFragment { get; init; }
     public string? AetherFragmentSize { get; init; }
     public string? AetherFragmentDelay { get; init; }
@@ -85,6 +88,7 @@ public record ProtocolExtraItem
     public string? AetherExitNode { get; init; }
     public string? AetherPsiphon { get; init; }
     public string? AetherPsiphonMode { get; init; }
+    public string? AetherPsiphonTactics { get; init; }
     public string? AetherPsiphonCdnIps { get; init; }
     public string? AetherPsiphonCdnSni { get; init; }
     public string? AetherPsiphonCdnSets { get; init; }

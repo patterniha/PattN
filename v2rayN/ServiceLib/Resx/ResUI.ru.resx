@@ -2085,6 +2085,9 @@
   <data name="TbAetherMasqueSni" xml:space="preserve">
     <value>Имя сервера MASQUE (SNI)</value>
   </data>
+  <data name="TbAetherMasqueSniHint" xml:space="preserve">
+    <value>Одно имя, список через запятую или auto для собственных имён Cloudflare; сканирование ставит первым ответившее имя</value>
+  </data>
   <data name="TbAetherFragment" xml:space="preserve">
     <value>Фрагментировать ClientHello</value>
   </data>
@@ -2151,6 +2154,18 @@
   <data name="TbAetherFingerprint" xml:space="preserve">
     <value>Отпечаток</value>
   </data>
+  <data name="TbAetherOpener" xml:space="preserve">
+    <value>Открывающий пакет</value>
+  </data>
+  <data name="TbAetherOpenerAuto" xml:space="preserve">
+    <value>Автоматически</value>
+  </data>
+  <data name="TbAetherOpenerOff" xml:space="preserve">
+    <value>Выключено</value>
+  </data>
+  <data name="TbAetherOpenerHint" xml:space="preserve">
+    <value>Отправляется перед каждым рукопожатием HTTP/3, чтобы сеть, обрывающая незнакомые потоки UDP, пропускала его как звонок</value>
+  </data>
   <data name="TbAetherIpVersion" xml:space="preserve">
     <value>Версия IP</value>
   </data>
@@ -2190,6 +2205,15 @@
   <data name="TbAetherPsiphonOnly" xml:space="preserve">
     <value>Только Psiphon</value>
   </data>
+  <data name="TbAetherHandshakeVia" xml:space="preserve">
+    <value>Рукопожатие через Psiphon</value>
+  </data>
+  <data name="TbAetherHandshakeViaOff" xml:space="preserve">
+    <value>Выключено</value>
+  </data>
+  <data name="TbAetherHandshakeViaHint" xml:space="preserve">
+    <value>Psiphon в этой стране выполняет рукопожатие HTTP/3; затем соединение переходит на вашу линию на полной скорости, а выход WARP остаётся в этой стране. Psiphon там должен достигать того же узла Cloudflare, что и ваша линия (из Ирана DE достигает). Подключение занимает больше времени</value>
+  </data>
   <data name="TbAetherTor" xml:space="preserve">
     <value>Tor</value>
   </data>
@@ -2216,6 +2240,21 @@
   </data>
   <data name="TbAetherPsiphonModeDirect" xml:space="preserve">
     <value>Только напрямую</value>
+  </data>
+  <data name="TbAetherPsiphonTactics" xml:space="preserve">
+    <value>Тактики Psiphon</value>
+  </data>
+  <data name="TbAetherPsiphonTacticsAuto" xml:space="preserve">
+    <value>Автоматически</value>
+  </data>
+  <data name="TbAetherPsiphonTacticsOff" xml:space="preserve">
+    <value>Выключено</value>
+  </data>
+  <data name="TbAetherPsiphonTacticsOn" xml:space="preserve">
+    <value>Включено</value>
+  </data>
+  <data name="TbAetherPsiphonTacticsHint" xml:space="preserve">
+    <value>Настройки, которые Psiphon получает для вашей сети перед подключением. В автоматическом режиме они выключены, так как здесь Psiphon всегда работает за прокси</value>
   </data>
   <data name="TbAetherPsiphonCdnIps" xml:space="preserve">
     <value>IP-адреса CDN</value>
@@ -2325,6 +2364,12 @@
   <data name="TbAetherGoolPeerHint" xml:space="preserve">
     <value>Оставьте пустым, чтобы использовать узел, назначенный WARP</value>
   </data>
+  <data name="TbAetherNat64" xml:space="preserve">
+    <value>NAT64</value>
+  </data>
+  <data name="TbAetherNat64Hint" xml:space="preserve">
+    <value>Как WireGuard достигает своего узла. По умолчанию — через публичный NAT64 в NL, GB, FI или US, разрешённый страной выхода; его страна становится выходом. off — напрямую; или укажите страны (NL,GB) или префиксы IPv6 /96</value>
+  </data>
   <data name="TbAetherOtherSettings" xml:space="preserve">
     <value>Прочие настройки</value>
   </data>
@@ -2374,7 +2419,7 @@
     <value>У вас нет нужного ключа WARP; сначала получите его</value>
   </data>
   <data name="MsgAetherInvalidMasqueSni" xml:space="preserve">
-    <value>Имя сервера MASQUE (SNI) должно быть доменным именем, например chatgpt.com</value>
+    <value>Имя сервера MASQUE (SNI) должно быть доменным именем, например chatgpt.com, списком таких имён через запятую или auto</value>
   </data>
   <data name="MsgAetherInvalidEndpoint" xml:space="preserve">
     <value>Укажите IP-адрес и порт или оставьте адрес пустым для сканирования</value>
@@ -2393,6 +2438,9 @@
   </data>
   <data name="MsgAetherInvalidExitLoc" xml:space="preserve">
     <value>Укажите двухбуквенные коды стран через запятую, с ! в начале для запрета</value>
+  </data>
+  <data name="MsgAetherInvalidNat64" xml:space="preserve">
+    <value>NAT64 принимает off, страны NL, GB, FI и US или префиксы IPv6 /96 через запятую</value>
   </data>
   <data name="MsgAetherInvalidEchDns" xml:space="preserve">
     <value>DNS для ECH должен быть udp://IP, tcp://IP или адресом https:// сервера DNS-over-HTTPS</value>

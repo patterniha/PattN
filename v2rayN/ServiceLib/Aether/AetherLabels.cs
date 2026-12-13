@@ -38,6 +38,9 @@ public static class AetherLabels
 
     public static IReadOnlyList<string> IpVersions => ["IPv4", "IPv6", "IPv4 + IPv6"];
 
+    /// <summary>The openers (PattNG aether_opener_entries), whose STUN and QUIC v2 are not translated there either.</summary>
+    public static IReadOnlyList<string> Openers => [ResUI.TbAetherOpenerAuto, "STUN", "QUIC v2", ResUI.TbAetherOpenerOff];
+
     public static IReadOnlyList<string> ScanModes =>
     [
         ResUI.TbAetherScanTurbo, ResUI.TbAetherScanBalanced, ResUI.TbAetherScanThorough, ResUI.TbAetherScanVerified,
@@ -55,6 +58,9 @@ public static class AetherLabels
 
     public static IReadOnlyList<string> PsiphonModes =>
         [ResUI.TbAetherPsiphonModeAuto, ResUI.TbAetherPsiphonModeCdn, ResUI.TbAetherPsiphonModeDirect];
+
+    public static IReadOnlyList<string> PsiphonTactics =>
+        [ResUI.TbAetherPsiphonTacticsAuto, ResUI.TbAetherPsiphonTacticsOff, ResUI.TbAetherPsiphonTacticsOn];
 
     public static IReadOnlyList<string> PsiphonCdnSets =>
     [

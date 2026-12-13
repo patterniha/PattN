@@ -562,6 +562,17 @@ public class Global
         "consumer-masque-proxy.cloudflareclient.com",
     ];
 
+    // PattN: what the NAT64 field of the Aether editor offers after default (PattNG arrays.xml aether_nat64_options):
+    // off, and the countries the core knows public NAT64s in.
+    public static readonly List<string> AetherNat64Options =
+    [
+        "off",
+        "NL",
+        "GB",
+        "FI",
+        "US",
+    ];
+
     public static readonly List<string> FragmentPacketsOptions =
     [
         "tlshello",
