@@ -1,4 +1,6 @@
 using System.Collections.Specialized;
+using System.Windows.Controls;
+using System.Windows.Media;
 
 namespace v2rayN.Views;
 
@@ -55,7 +57,29 @@ public partial class AetherLogPanel
         btnCopy.IsEnabled = any;
         if (any)
         {
-            lstLog.ScrollIntoView(entries![^1]);
+            // The log's own scroll area alone, as PattNG's scrollToItem: ScrollIntoView passes the line on to the form
+            // around the panel, which then scrolls down to the log on every line.
+            LogScroll()?.ScrollToBottom();
+        }
+    }
+
+    /// <summary>The scroll area of the log list itself, from its template.</summary>
+    private ScrollViewer? LogScroll()
+    {
+        lstLog.ApplyTemplate();
+        return FirstScroll(lstLog);
+
+        static ScrollViewer? FirstScroll(DependencyObject parent)
+        {
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+            {
+                var child = VisualTreeHelper.GetChild(parent, i);
+                if ((child as ScrollViewer ?? FirstScroll(child)) is { } scroll)
+                {
+                    return scroll;
+                }
+            }
+            return null;
         }
     }
 }

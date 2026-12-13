@@ -16,6 +16,17 @@ public partial class AetherLogPanel : ReactiveUserControl<AetherLogViewModel>
     {
         InitializeComponent();
 
+        // A line is brought into view in the log alone, as PattNG's scrollToItem: past the list, its request reaches the
+        // form around the panel, which then scrolls down to the log on every line. ScrollIntoView may finish in a later
+        // layout pass, so every request of a line stops here; one for the list as a whole goes on.
+        lstLog.AddHandler(RequestBringIntoViewEvent, (_, e) =>
+        {
+            if (e.TargetObject != lstLog)
+            {
+                e.Handled = true;
+            }
+        });
+
         btnCopy.Click += async (_, _) =>
         {
             if (ViewModel is { } log && log.Entries.Count > 0)
