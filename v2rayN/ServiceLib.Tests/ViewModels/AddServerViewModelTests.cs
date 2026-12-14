@@ -100,6 +100,8 @@ public class AddServerViewModelTests
     public async Task AddServerViewModel_SaveServerAsync_ShouldPersistXdriveFields()
     {
         CoreConfigTestFactory.BindAppManagerConfig(CoreConfigTestFactory.CreateConfig());
+        // PattN: the save reads and writes the ProfileItem table, which no other test may have made yet
+        SQLiteHelper.Instance.CreateTable<ProfileItem>();
 
         var profile = new ProfileItem
         {
