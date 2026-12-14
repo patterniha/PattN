@@ -20,7 +20,7 @@ DOTNET_NUPKG_BASE="${DOTNET_NUPKG_BASE:-https://github.com/autorepobot/dotnet-nu
 DOTNET_SDK_VERSION="${DOTNET_SDK_VERSION:-10.0.115}"
 
 DOTNET_RISCV_VERSION="${DOTNET_RISCV_VERSION:-10.0.115}"
-DOTNET_RISCV_BASE="${DOTNET_RISCV_BASE:-https://github.com/autorepobot/dotnet-riscv/releases/download}"
+DOTNET_RISCV_BASE="${DOTNET_RISCV_BASE:-https://github.com/autorepobot/dotnet-sdk-prebuild/releases/download}"
 DOTNET_RISCV_FILE="dotnet-sdk-${DOTNET_RISCV_VERSION}-linux-riscv64.tar.gz"
 DOTNET_RISCV_SDK_URL="${DOTNET_RISCV_SDK_URL:-${DOTNET_RISCV_BASE}/${DOTNET_RISCV_VERSION}/${DOTNET_RISCV_FILE}}"
 
@@ -323,6 +323,8 @@ resolve_version() {
   fi
 
   VERSION="${VERSION#v}"
+  # PattN tags look like 7.24.8-P1; RPM versions cannot contain '-'
+  VERSION="${VERSION//-/.}"
   echo "[*] GUI version resolved as: ${VERSION}"
 }
 
@@ -430,8 +432,8 @@ xray_url_for_rid() {
   local ver="$2"
 
   case "$rid" in
-    linux-riscv64)     echo "https://github.com/XTLS/Xray-core/releases/download/v${ver}/Xray-linux-riscv64.zip" ;;
-    linux-loongarch64) echo "https://github.com/XTLS/Xray-core/releases/download/v${ver}/Xray-linux-loong64.zip" ;;
+    linux-riscv64)     echo "https://github.com/patterniha/Xray-core/releases/download/v${ver}/Xray-linux-riscv64.zip" ;;
+    linux-loongarch64) echo "https://github.com/patterniha/Xray-core/releases/download/v${ver}/Xray-linux-loong64.zip" ;;
     *)                 return 1 ;;
   esac
 }
@@ -467,10 +469,9 @@ download_xray() {
   mkdir -p "$outdir"
 
   if [[ -z "$ver" ]]; then
-    ver="$(curl -fsSL https://api.github.com/repos/XTLS/Xray-core/releases/latest \
-      | grep -Eo '"tag_name":\s*"v[^"]+"' \
-      | sed -E 's/.*"v([^"]+)".*/\1/' \
-      | head -n1)" || true
+    # PattN: resolve the latest tag from the release redirect (the anonymous GitHub API is rate-limited on CI runners)
+    ver="$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/patterniha/Xray-core/releases/latest | sed -E 's#.*/releases/tag/v##')" || true
+    [[ "$ver" =~ ^[0-9] ]] || ver=""
   fi
 
   [[ -n "$ver" ]] || { echo "[xray] Failed to get version"; return 1; }
@@ -552,8 +553,8 @@ download_geo_assets() {
   mkdir -p "$bin_dir" "$srss_dir"
 
   echo "[+] Download Xray Geo to ${bin_dir}"
-  curl -fsSL -o "$bin_dir/geosite.dat" "https://github.com/Loyalsoldier/V2ray-rules-dat/releases/latest/download/geosite.dat"
-  curl -fsSL -o "$bin_dir/geoip.dat" "https://github.com/Loyalsoldier/V2ray-rules-dat/releases/latest/download/geoip.dat"
+  curl -fsSL -o "$bin_dir/geosite.dat" "https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/geosite.dat"
+  curl -fsSL -o "$bin_dir/geoip.dat" "https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/geoip.dat"
   curl -fsSL -o "$bin_dir/geoip-only-cn-private.dat" "https://raw.githubusercontent.com/Loyalsoldier/geoip/release/geoip-only-cn-private.dat"
   curl -fsSL -o "$bin_dir/Country.mmdb" "https://raw.githubusercontent.com/Loyalsoldier/geoip/release/Country.mmdb"
 
@@ -566,6 +567,10 @@ download_geo_assets() {
 
   for f in geosite-cn.srs geosite-gfw.srs geosite-google.srs geosite-greatfire.srs geosite-geolocation-cn.srs geosite-category-ads-all.srs geosite-private.srs; do
     curl -fsSL -o "$srss_dir/$f" "https://raw.githubusercontent.com/2dust/sing-box-rules/refs/heads/rule-set-geosite/$f"
+  done
+
+  for f in geosite-category-ir.srs geoip-ir.srs; do
+    curl -fsSL -o "$srss_dir/$f" "https://raw.githubusercontent.com/chocolate4u/Iran-sing-box-rules/rule-set/$f"
   done
 
   unify_geo_layout "$outroot"
@@ -634,6 +639,10 @@ stage_runtime_assets() {
 
   if [[ "$FORCE_NETCORE" -eq 0 ]]; then
     if populate_assets_zip_mode "$outroot" "$rid"; then
+      # PattN: the core-bin bundle ships upstream Xray; replace it with patterniha/Xray-core
+      download_xray "$outroot/bin/xray" "$rid" || { echo "[!] PattN: failed to fetch patterniha/Xray-core, aborting"; return 1; }
+      # PattN: replace bundled geo files with FDeghy's + Iran rule-sets
+      download_geo_assets "$outroot" || echo "[!] Geo rules download failed (kept bundle defaults)"
       echo "[*] Using v2rayN bundle archive."
     else
       echo "[*] Bundle failed, fallback to separate core + rules."
@@ -643,6 +652,9 @@ stage_runtime_assets() {
     echo "[*] --netcore specified: use separate core + rules."
     populate_assets_netcore_mode "$outroot" "$rid"
   fi
+
+  # PattN: no Aether core and no Psiphon server list here: patterniha/Aether publishes no riscv64 or loong64 archive
+  # (package-aether.sh), and PattN offers no Aether core on this system
 }
 
 describe_target() {
@@ -681,6 +693,7 @@ publish_binary() {
     --source "https://api.nuget.org/v3/index.json" \
     -p:PublishSingleFile=false \
     -p:SelfContained=true \
+    ${VERSION_ARG:+-p:Version=${VERSION_ARG#v}} \
     --no-restore
 }
 
@@ -696,10 +709,10 @@ write_spec_file() {
 Name:           v2rayN
 Version:        __VERSION__
 Release:        1%{?dist}
-Summary:        v2rayN (Avalonia) GUI client for Linux
+Summary:        PattN (Avalonia) GUI client for Linux
 License:        GPL-3.0-only
-URL:            https://github.com/2dust/v2rayN
-BugURL:         https://github.com/2dust/v2rayN/issues
+URL:            https://github.com/patterniha/PattN
+BugURL:         https://github.com/patterniha/PattN/issues
 ExclusiveArch:  riscv64 loongarch64
 Source0:        __PKGROOT__.tar.gz
 
@@ -718,11 +731,11 @@ Requires:       bash >= 5.2.21
 Requires:       freetype >= 2.13
 
 %description
-v2rayN Linux for Red Hat Enterprise Linux
+PattN Linux for Red Hat Enterprise Linux
 Support vless / vmess / Trojan / http / socks / Anytls / Hysteria2 / Shadowsocks / tuic / WireGuard
 Support Red Hat Enterprise Linux / Fedora Linux / Rocky Linux / AlmaLinux / CentOS
 For more information, Please visit our website
-https://github.com/2dust/v2rayN
+https://github.com/patterniha/PattN
 
 %prep
 %setup -q -n __PKGROOT__
@@ -735,7 +748,7 @@ cp -a * %{buildroot}/opt/v2rayN/
 
 find %{buildroot}/opt/v2rayN -type d -exec chmod 0755 {} +
 find %{buildroot}/opt/v2rayN -type f -exec chmod 0644 {} +
-[ -f %{buildroot}/opt/v2rayN/v2rayN ] && chmod 0755 %{buildroot}/opt/v2rayN/v2rayN || :
+[ -f %{buildroot}/opt/v2rayN/PattN ] && chmod 0755 %{buildroot}/opt/v2rayN/PattN || :
 
 install -dm0755 %{buildroot}%{_bindir}
 install -m0755 /dev/stdin %{buildroot}%{_bindir}/v2rayn << 'EOF'
@@ -743,13 +756,13 @@ install -m0755 /dev/stdin %{buildroot}%{_bindir}/v2rayn << 'EOF'
 set -euo pipefail
 DIR="/opt/v2rayN"
 
-if [[ -x "$DIR/v2rayN" ]]; then exec "$DIR/v2rayN" "$@"; fi
+if [[ -x "$DIR/PattN" ]]; then exec "$DIR/PattN" "$@"; fi
 
-for dll in v2rayN.Desktop.dll v2rayN.dll; do
+for dll in PattN.dll; do
   if [[ -f "$DIR/$dll" ]]; then exec /usr/bin/dotnet "$DIR/$dll" "$@"; fi
 done
 
-echo "v2rayN launcher: no executable found in $DIR" >&2
+echo "PattN launcher: no executable found in $DIR" >&2
 ls -l "$DIR" >&2 || true
 exit 1
 EOF
@@ -758,10 +771,11 @@ install -dm0755 %{buildroot}%{_datadir}/applications
 install -m0644 /dev/stdin %{buildroot}%{_datadir}/applications/v2rayn.desktop << 'EOF'
 [Desktop Entry]
 Type=Application
-Name=v2rayN
-Comment=v2rayN for Red Hat Enterprise Linux
+Name=PattN
+Comment=PattN for Red Hat Enterprise Linux
 Exec=v2rayn
 Icon=v2rayn
+StartupWMClass=PattN
 Terminal=false
 Categories=Network;
 EOF

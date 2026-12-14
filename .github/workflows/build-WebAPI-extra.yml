@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release tag (for example 7.x.y).'
+        description: 'Release tag (for example 7.x.y-P<n>).'
         required: true
         type: string
       arch:
@@ -31,6 +31,9 @@ jobs:
       release: ${{ steps.resolve.outputs.release }}
       build_date: ${{ steps.resolve.outputs.build_date }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Resolve release identity
         id: resolve
         shell: bash
@@ -47,8 +50,14 @@ jobs:
               echo "build_date=$build_date"
             } >> "$GITHUB_OUTPUT"
           else
-            [[ "$RELEASE_TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+            # PattN: release tags are x.y.z-P<n> on top of the upstream version in Directory.Build.props, as in build.yml
+            [[ "$RELEASE_TAG" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-P[1-9][0-9]*)?$ ]] || {
               echo "Invalid release tag: $RELEASE_TAG" >&2
+              exit 1
+            }
+            base="$(sed -n 's/.*<Version>\([^<]*\)<\/Version>.*/\1/p' v2rayN/Directory.Build.props | head -n 1)"
+            [[ "${RELEASE_TAG%%-P*}" == "$base" ]] || {
+              echo "Release tag $RELEASE_TAG must be based on upstream version $base (Directory.Build.props)" >&2
               exit 1
             }
             {
@@ -114,6 +123,8 @@ jobs:
           export PATH="$DOTNET_ROOT:$PATH"
           bash v2rayN/v2rayN.WebAPI/Scripts/publish-native.sh "$RID"
           test -x "v2rayN/v2rayN.WebAPI/publish/$RID/v2rayN.WebAPI"
+      # PattN: patterniha/Aether publishes no riscv64 archive, so no Aether core or Psiphon server list is bundled here
+      # (package-aether.sh), as in PattN's riscv64 desktop packages
       - name: Add the matching Linux Core bundle
         shell: bash
         run: sh v2rayN/v2rayN.WebAPI/Scripts/fetch-core-bundle.sh "$RID" "v2rayN/v2rayN.WebAPI/publish/$RID/bin"
@@ -239,6 +250,8 @@ jobs:
           wget -O "$EFI_CODE" "$EFI_CODE_URL"
           wget -O "$EFI_VARS" "$EFI_VARS_URL"
           qemu-img info "$QCOW2_IMAGE"
+      # PattN: patterniha/Aether publishes no loong64 archive, so no Aether core or Psiphon server list is bundled here
+      # (package-aether.sh), as in PattN's loong64 desktop packages
       - name: Stage the VM build script and the matching Core bundle
         shell: bash
         run: |
@@ -450,7 +463,7 @@ jobs:
     with:
       release_tag: ${{ inputs.release_tag }}
       artifact_name: v2rayN.WebAPI-linux-riscv64
-      file_pattern: 'v2rayN-linux-riscv64-WebAPI*.zip'
+      file_pattern: 'PattN-linux-riscv64-WebAPI*.zip'
     secrets: { GPG_PRIVATE_KEY: "${{ secrets.GPG_PRIVATE_KEY }}" }
 
   release-loong64:
@@ -461,5 +474,5 @@ jobs:
     with:
       release_tag: ${{ inputs.release_tag }}
       artifact_name: v2rayN.WebAPI-linux-loongarch64
-      file_pattern: 'v2rayN-linux-loong64-WebAPI*.zip'
+      file_pattern: 'PattN-linux-loong64-WebAPI*.zip'
     secrets: { GPG_PRIVATE_KEY: "${{ secrets.GPG_PRIVATE_KEY }}" }

@@ -486,8 +486,7 @@ stage_runtime_assets() {
   fi
 
   # PattN: the Aether core in bin/aether and Psiphon's server list in bin (package-aether.sh); a failed checksum or
-  # signature check fails the package, so a broken or foreign download never ships. patterniha/Aether has no build for
-  # riscv64, ppc64le or loong64: package-aether.sh bundles nothing there
+  # signature check fails the package, so a broken or foreign download never ships
   local aether_platform=""
   case "$rid" in
     linux-x64)   aether_platform="linux-64" ;;

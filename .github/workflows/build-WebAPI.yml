@@ -7,10 +7,6 @@ on:
         required: false
         type: string
         default: ''
-      exotic_arch: # PattN: also build linux-riscv64 (RISE runner) and linux-loongarch64 (emulated, 1-3 h)
-        required: false
-        type: boolean
-        default: false
   workflow_dispatch:
     inputs:
       release_tag:
@@ -18,11 +14,6 @@ on:
         required: false
         default: ''
         type: string
-      exotic_arch: # PattN: also build linux-riscv64 (RISE runner) and linux-loongarch64 (emulated, 1-3 h)
-        description: 'Also build linux-riscv64 and linux-loongarch64'
-        required: false
-        default: false
-        type: boolean
   pull_request:
     branches: [master]
     paths:

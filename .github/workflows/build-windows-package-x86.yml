@@ -15,6 +15,8 @@ permissions:
 jobs:
   build:
     name: build Windows x86
+    # PattN: upstream's installers bundle upstream's cores, geo files and names, and take no P tag
+    if: github.repository == '2dust/v2rayN'
     runs-on: windows-latest
     permissions:
       contents: read

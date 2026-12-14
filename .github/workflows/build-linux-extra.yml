@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release tag (for example 7.x.y)'
+        description: 'Release tag (for example 7.x.y-P<n>)'
         required: true
         type: string
       arch:
@@ -83,8 +83,8 @@ jobs:
         mkdir -p "$GITHUB_WORKSPACE/dist/deb-extra"
         rsync -av "$HOME/debbuild/" "$GITHUB_WORKSPACE/dist/deb-extra/" || true
 
-        find "$GITHUB_WORKSPACE/dist/deb-extra" -name "v2rayn_*_riscv64.deb" -exec mv {} "$GITHUB_WORKSPACE/dist/deb-extra/v2rayN-linux-riscv64.deb" \; || true
-        find "$GITHUB_WORKSPACE/dist/deb-extra" -name "v2rayn_*_loong64.deb" -exec mv {} "$GITHUB_WORKSPACE/dist/deb-extra/v2rayN-linux-loong64.deb" \; || true
+        find "$GITHUB_WORKSPACE/dist/deb-extra" -name "v2rayn_*_riscv64.deb" -exec mv {} "$GITHUB_WORKSPACE/dist/deb-extra/PattN-linux-riscv64.deb" \; || true
+        find "$GITHUB_WORKSPACE/dist/deb-extra" -name "v2rayn_*_loong64.deb" -exec mv {} "$GITHUB_WORKSPACE/dist/deb-extra/PattN-linux-loong64.deb" \; || true
 
         echo "==== Dist tree ===="
         ls -R "$GITHUB_WORKSPACE/dist/deb-extra" || true
@@ -152,8 +152,8 @@ jobs:
         mkdir -p "$GITHUB_WORKSPACE/dist/rpm-extra"
         rsync -av "$HOME/rpmbuild/RPMS/" "$GITHUB_WORKSPACE/dist/rpm-extra/" || true
 
-        find "$GITHUB_WORKSPACE/dist/rpm-extra" -name "v2rayN-*-1*.riscv64.rpm" -exec mv {} "$GITHUB_WORKSPACE/dist/rpm-extra/v2rayN-linux-rhel-riscv64.rpm" \; || true
-        find "$GITHUB_WORKSPACE/dist/rpm-extra" -name "v2rayN-*-1*.loongarch64.rpm" -exec mv {} "$GITHUB_WORKSPACE/dist/rpm-extra/v2rayN-linux-rhel-loong64.rpm" \; || true
+        find "$GITHUB_WORKSPACE/dist/rpm-extra" -name "v2rayN-*-1*.riscv64.rpm" -exec mv {} "$GITHUB_WORKSPACE/dist/rpm-extra/PattN-linux-rhel-riscv64.rpm" \; || true
+        find "$GITHUB_WORKSPACE/dist/rpm-extra" -name "v2rayN-*-1*.loongarch64.rpm" -exec mv {} "$GITHUB_WORKSPACE/dist/rpm-extra/PattN-linux-rhel-loong64.rpm" \; || true
 
         echo "==== Dist tree ===="
         ls -R "$GITHUB_WORKSPACE/dist/rpm-extra" || true
