@@ -1331,6 +1331,11 @@ public class AetherArgumentsTests
         var both = Build(Copy(via, it => it with { AetherPsiphon = "chain" }), 10819);
         await ValueAfter(both, "--handshake-via").Should().BeEqualTo("DE");
         await ValueAfter(both, "--psiphon-region").Should().BeEqualTo("NL");
+        // Over IPv6 alone as well as over both.
+        var v6 = Build(Copy(via, it => it with { AetherIpVersion = AetherIpVersion.V6.Type }), 10819);
+        await ValueAfter(v6, "--handshake-via").Should().BeEqualTo("DE");
+        await ValueAfter(v6, "--ip").Should().BeEqualTo("v6");
+        await ValueAfter(v6, "--psiphon-mode").Should().BeEqualTo("cdn");
 
         // Where the core takes none, neither the region nor, without Psiphon, Psiphon's settings reach it.
         var none = new[]
@@ -1338,7 +1343,6 @@ public class AetherArgumentsTests
             Copy(via, it => it with { AetherTransport = AetherTransport.Http2.Type }),
             Copy(via, it => it with { AetherProtocol = AetherProtocol.WireGuard.Type }),
             Copy(via, it => it with { AetherProtocol = AetherProtocol.Gool.Type }),
-            Copy(via, it => it with { AetherIpVersion = AetherIpVersion.V6.Type }),
             Copy(via, it => it with { AetherPsiphon = "reverse" }),
             Copy(via, it => it with { AetherTor = "only" }),
         };

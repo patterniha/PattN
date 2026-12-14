@@ -1847,13 +1847,20 @@ public class AetherFmtTests
         await Query(Link(both)).GetValueOrDefault("handshake_via").Should().BeEqualTo("DE");
         await Query(Link(both)).GetValueOrDefault("region").Should().BeEqualTo("NL");
 
+        // Over IPv6 alone it rides along as over IPv4.
+        var v6 = Profile(it => it with { AetherHandshakeVia = "DE", AetherPsiphonMode = "cdn", AetherIpVersion = AetherIpVersion.V6.Type });
+        await Normalize(v6).Should().BeNull();
+        await v6.GetProtocolExtra().AetherPsiphonMode.Should().BeEqualTo("cdn");
+        var v6Text = Link(v6);
+        await Labeled(v6Text, Query(v6Text).GetValueOrDefault("handshake_via")).Should().BeEqualTo(Labeled(v6Text, "DE"));
+        await AetherArguments.Build(v6, 10819).Contains("--handshake-via").Should().BeTrue();
+
         // Where the core takes none, the region waits, out of use, and Psiphon's settings go with Psiphon.
         var shapes = new (string Name, Func<ProtocolExtraItem, ProtocolExtraItem> Shape)[]
         {
             ("wg", it => it with { AetherProtocol = AetherProtocol.WireGuard.Type }),
             ("gool", it => it with { AetherProtocol = AetherProtocol.Gool.Type }),
             ("h2", it => it with { AetherTransport = AetherTransport.Http2.Type }),
-            ("v6", it => it with { AetherIpVersion = AetherIpVersion.V6.Type }),
         };
         foreach (var (name, shape) in shapes)
         {

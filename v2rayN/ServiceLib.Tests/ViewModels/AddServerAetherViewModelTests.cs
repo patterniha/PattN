@@ -945,11 +945,19 @@ public class AddServerAetherViewModelTests
         // A region the list lacks stays on offer.
         await reopened.HandshakeViaLabels[reopened.HandshakeViaIndex].Should().EndWith("(DE)");
 
-        // Over HTTP/2, over IPv6 alone, with WireGuard, or with Tor or Psiphon alone or around the tunnel, the core takes none.
+        // Over IPv6, alone or beside IPv4, the core takes one as over IPv4, and Psiphon's settings stay.
+        foreach (var ip in new[] { AetherIpVersion.V6, AetherIpVersion.Dual })
+        {
+            var over = await Editor(new FakeSource(), stored);
+            over.IpVersionIndex = AetherIpVersion.All.ToList().IndexOf(ip);
+            await over.TakesHandshakeVia.Should().BeTrue().Because(ip.Type);
+            await over.ShowHandshakeVia.Should().BeTrue().Because(ip.Type);
+            await over.ToProfileItem().GetProtocolExtra().AetherPsiphonMode.Should().BeEqualTo("cdn").Because(ip.Type);
+        }
+        // Over HTTP/2, with WireGuard, or with Tor or Psiphon alone or around the tunnel, the core takes none.
         var shapes = new (string Name, Action<AddServerAetherViewModel> Shape)[]
         {
             ("h2", it => it.TransportIndex = AetherTransport.All.ToList().IndexOf(AetherTransport.Http2)),
-            ("v6", it => it.IpVersionIndex = AetherIpVersion.All.ToList().IndexOf(AetherIpVersion.V6)),
             ("wg", it => it.ProtocolIndex = AetherProtocol.All.ToList().IndexOf(AetherProtocol.WireGuard)),
             ("tor only", it => it.TorIndex = AetherTor.All.ToList().IndexOf(AetherTor.Only)),
             ("psiphon reverse", it => it.PsiphonIndex = AetherPsiphon.All.ToList().IndexOf(AetherPsiphon.Reverse)),

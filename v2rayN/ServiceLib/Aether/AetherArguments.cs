@@ -105,13 +105,13 @@ public static class AetherArguments
 
     /// <summary>
     /// Whether the core takes a region to make the HTTP/3 handshake of the tunnel from, its --handshake-via (aether
-    /// handoff.rs): a WARP tunnel over MASQUE on HTTP/3, so none <see cref="MasqueOverHttp2" /> puts on HTTP/2, and over
-    /// IPv4, the only gateways it hands a connection over on.
+    /// handoff.rs): a WARP tunnel over MASQUE on HTTP/3, so none <see cref="MasqueOverHttp2" /> puts on HTTP/2. Over
+    /// IPv6 as over IPv4: the fork's aether hands a connection over on either since 2.5.2.
     /// </summary>
-    public static bool TakesHandshakeVia(AetherProtocol protocol, AetherTransport transport, AetherTor tor, AetherPsiphon psiphon, AetherIpVersion ip)
+    public static bool TakesHandshakeVia(AetherProtocol protocol, AetherTransport transport, AetherTor tor, AetherPsiphon psiphon)
     {
         return protocol.OverMasque && tor != AetherTor.Only && psiphon != AetherPsiphon.Only
-               && !MasqueOverHttp2(protocol, transport, tor, psiphon) && ip != AetherIpVersion.V6;
+               && !MasqueOverHttp2(protocol, transport, tor, psiphon);
     }
 
     /// <summary>
@@ -139,8 +139,7 @@ public static class AetherArguments
                    AetherProtocol.FromString(extra.AetherProtocol),
                    AetherTransport.FromString(extra.AetherTransport),
                    tor ?? AetherTor.FromString(extra.AetherTor),
-                   psiphon ?? AetherPsiphon.FromString(extra.AetherPsiphon),
-                   AetherIpVersion.FromString(extra.AetherIpVersion))
+                   psiphon ?? AetherPsiphon.FromString(extra.AetherPsiphon))
             ? region
             : null;
     }

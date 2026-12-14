@@ -297,13 +297,12 @@ public partial class AddServerAetherViewModel : MyReactiveObject, ICloseable
     public AetherPsiphonMode PsiphonMode => Pick(AetherPsiphonMode.All, PsiphonModeIndex, AetherPsiphonMode.Auto);
     public AetherTor Tor => Pick(AetherTor.All, TorIndex, AetherTor.Off);
     public AetherTorBridges TorBridges => Pick(AetherTorBridges.All, TorBridgesIndex, AetherTorBridges.Auto);
-    public AetherIpVersion IpVersion => Pick(AetherIpVersion.All, IpVersionIndex, AetherIpVersion.V4);
 
     /// <summary>
     /// Whether the core, as the editor sets it up now, takes a region to make its HTTP/3 handshake from (PattNG
     /// aetherTakesHandshakeVia), see <see cref="AetherArguments.TakesHandshakeVia" />: only then is it shown.
     /// </summary>
-    public bool TakesHandshakeVia => AetherArguments.TakesHandshakeVia(Protocol, Transport, Tor, Psiphon, IpVersion);
+    public bool TakesHandshakeVia => AetherArguments.TakesHandshakeVia(Protocol, Transport, Tor, Psiphon);
 
     /// <summary>
     /// Whether the core, as the editor sets it up now, runs Psiphon (PattNG aetherUsesPsiphon): in the tunnel, around it or
