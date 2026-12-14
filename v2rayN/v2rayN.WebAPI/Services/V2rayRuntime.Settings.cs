@@ -706,6 +706,9 @@ public sealed partial class V2rayRuntime
                 item = input;
                 item.Id = string.Empty;
                 item.IsActive = false;
+                // PattN: a new profile's rules are of the current version, as the desktop's new routing profile; at 0 the
+                // next start would split each rule that names a domain and an IP into two
+                item.RuleVersion = RoutingItem.CurrentRuleVersion;
                 var existing = await ConfigDbQuery.RoutingItems() ?? [];
                 item.Sort = item.Sort > 0 ? item.Sort : (existing.MaxBy(route => route.Sort)?.Sort ?? 0) + 1;
             }
