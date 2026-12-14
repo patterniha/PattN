@@ -695,8 +695,8 @@ public class CoreConfigV2rayOutboundTests : CoreConfigV2rayServiceTestsBase
         context.AllProxiesMap[n2.IndexId] = n2;
         List<ServerTestItem> selecteds =
         [
-            new() { IndexId = n1.IndexId, ConfigType = n1.ConfigType, Port = n1.Port },
-            new() { IndexId = n2.IndexId, ConfigType = n2.ConfigType, Port = n2.Port },
+            new() { IndexId = n1.IndexId, ConfigType = n1.ConfigType, Port = n1.Port, Profile = n1 },
+            new() { IndexId = n2.IndexId, ConfigType = n2.ConfigType, Port = n2.Port, Profile = n2 },
         ];
 
         var result = new CoreConfigV2rayService(context).GenerateClientSpeedtestConfig(selecteds);

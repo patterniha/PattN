@@ -31,8 +31,6 @@ BUILD_IDENTITY_NAME = "v2rayN.WebAPI.build.json"
 APP_EXECUTABLE_NAMES = {
     "linux-x64": "v2rayN.WebAPI",
     "linux-arm64": "v2rayN.WebAPI",
-    "linux-riscv64": "v2rayN.WebAPI",
-    "linux-loongarch64": "v2rayN.WebAPI",
     "win-x64": "v2rayN.WebAPI.exe",
     "win-arm64": "v2rayN.WebAPI.exe",
 }
@@ -70,6 +68,8 @@ def load_assets() -> dict[str, dict[str, str]]:
         values = (entry.get("rid"), entry.get("arch"), entry.get("full"), entry.get("update"))
         if not all(isinstance(value, str) and value for value in values) or values[0] in assets:
             fail(f"{ASSET_MAP_PATH} contains an invalid or duplicate asset entry")
+        if entry.get("manifest", True) is False:
+            continue
         assets[values[0]] = {"arch": values[1], "full": values[2], "update": values[3]}
     if not assets:
         fail(f"{ASSET_MAP_PATH} contains no assets")
@@ -91,21 +91,8 @@ def asset_url(repository: str, version: str, asset: str) -> str:
     return f"https://github.com/{repository}/releases/download/{version}/{asset}"
 
 
-# PattN: riscv64 and loongarch64 are built only with exotic_arch (a RISC-V runner and a QEMU VM, 1-3 h)
-OPTIONAL_RIDS = frozenset(("linux-riscv64", "linux-loongarch64"))
-
-
-def release_rids(dist: Path) -> list[str]:
-    """Every required runtime identifier, and an optional one when one of its assets was packaged."""
-    return [
-        rid for rid in ASSETS
-        if rid not in OPTIONAL_RIDS
-        or any((dist / asset).exists() for asset in (full_asset_name(rid), app_asset_name(rid)))
-    ]
-
-
 def require_release_files(dist: Path) -> None:
-    for rid in release_rids(dist):
+    for rid in ASSETS:
         for asset in (full_asset_name(rid), app_asset_name(rid)):
             path = dist / asset
             if not path.is_file() or path.stat().st_size == 0:
@@ -247,7 +234,7 @@ def build_manifest(dist: Path, version: str, repository: str, commit: str, build
         "version": version,
         "commit": commit,
         "buildDate": build_date,
-        "packages": [package_entry(dist, repository, version, rid) for rid in release_rids(dist)],
+        "packages": [package_entry(dist, repository, version, rid) for rid in ASSETS],
     }
 
 
@@ -269,9 +256,8 @@ def verify_manifest(manifest_path: Path, dist: Path, repository: str | None, ver
         fail(f"{manifest_path} has no build date")
 
     packages = manifest.get("packages")
-    expected_rids = release_rids(dist)
-    if not isinstance(packages, list) or len(packages) != len(expected_rids):
-        fail(f"{manifest_path} must contain exactly {len(expected_rids)} packages")
+    if not isinstance(packages, list) or len(packages) != len(ASSETS):
+        fail(f"{manifest_path} must contain exactly {len(ASSETS)} packages")
     by_rid = {}
     for package in packages:
         if not isinstance(package, dict):
@@ -303,7 +289,7 @@ def verify_manifest(manifest_path: Path, dist: Path, repository: str | None, ver
         verify_app_archive_identity(path, rid, manifest_version, manifest["commit"], manifest["buildDate"])
         by_rid[rid] = package
 
-    for rid in expected_rids:
+    for rid in ASSETS:
         if rid not in by_rid:
             fail(f"{manifest_path} is missing runtime {rid}")
     require_release_files(dist)

@@ -515,7 +515,6 @@ public class RegionalPresetStagingTests
         await staged.Routing.Items[4].Remarks.Should().BeEqualTo(ConfigDbHandler.IranGlobalProxyRoutingRemarks);
         await staged.Routing.DefaultRemarks.Should().BeEqualTo(ConfigDbHandler.IranDirectRoutingRemarks);
         await staged.Routing.Items.All(item => item.RuleNum > 0).Should().BeTrue();
-        await staged.Routing.ExistingDefaultItemId.Should().BeNull();
     }
 
     [Test]
@@ -531,7 +530,6 @@ public class RegionalPresetStagingTests
         await staged.Routing.IsBuiltinFallback.Should().BeTrue();
         await staged.Routing.Items.Count.Should().BeEqualTo(0);
         await staged.Routing.DefaultRemarks.Should().BeNull();
-        await staged.Routing.ExistingDefaultItemId.Should().BeNull();
     }
 
     [Test]

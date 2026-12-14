@@ -2,6 +2,8 @@ namespace ServiceLib.Models.Entities;
 
 public class RoutingItem
 {
+    public const int CurrentRuleVersion = 1;
+
     [PrimaryKey]
     public string Id { get; set; }
 
@@ -9,8 +11,8 @@ public class RoutingItem
     public string Url { get; set; }
     public string RuleSet { get; set; }
     public int RuleNum { get; set; }
+    public int RuleVersion { get; set; }
     public bool Enabled { get; set; } = true;
-    public bool Locked { get; set; }
     public string CustomIcon { get; set; }
     public string CustomRulesetPath4Singbox { get; set; }
     public string DomainStrategy { get; set; }

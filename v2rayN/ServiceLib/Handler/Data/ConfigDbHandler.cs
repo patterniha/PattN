@@ -1039,6 +1039,30 @@ public static class ConfigDbHandler
     }
 
     /// <summary>
+    /// Remove insecure profiles in a group, or all groups when subId is empty.
+    /// </summary>
+    /// <returns>Number of removed profiles, or -1 if the operation fails.</returns>
+    public static async Task<int> RemoveInsecureServers(string subId)
+    {
+        var profiles = await ConfigDbQuery.ProfileItems(subId);
+        if (profiles is null)
+        {
+            return -1;
+        }
+
+        var matches = profiles
+            .Where(item => InsecureNodeChecker.IsInsecure(
+                item, AppManager.Instance.GetCoreType(item, item.ConfigType)))
+            .ToList();
+
+        if (matches.Count > 0 && await RemoveServers(matches) != 0)
+        {
+            return -1;
+        }
+        return matches.Count;
+    }
+
+    /// <summary>
     /// Common server addition logic used by all server types
     /// Sets common properties and handles sorting and persistence
     /// </summary>
@@ -2206,11 +2230,11 @@ public static class ConfigDbHandler
         var customProfile = await SQLiteHelper.Instance.TableAsync<ProfileItem>().Where(t => t.Subid == subid && (t.ConfigType == EConfigType.Custom || t.ConfigType == EConfigType.Outbound)).ToListAsync();
         if (isSub)
         {
-            await SQLiteHelper.Instance.ExecuteAsync($"delete from ProfileItem where isSub = 1 and subid = '{subid}'");
+            await SQLiteHelper.Instance.ExecuteAsync("delete from ProfileItem where isSub = 1 and subid = ?", subid);
         }
         else
         {
-            await SQLiteHelper.Instance.ExecuteAsync($"delete from ProfileItem where subid = '{subid}'");
+            await SQLiteHelper.Instance.ExecuteAsync("delete from ProfileItem where subid = ?", subid);
         }
         foreach (var item in customProfile)
         {
@@ -2539,6 +2563,7 @@ public static class ConfigDbHandler
             item.Enabled = true;
             item.Sort = ++maxSort;
             item.Url = string.Empty;
+            item.RuleVersion = RoutingItem.CurrentRuleVersion;
 
             //PattN: the Iran template still ships what PattN removed from its Iran direct rule-set; clean it before storing
             if (item.Remarks == IranDirectRoutingRemarks)
@@ -2690,14 +2715,6 @@ public static class ConfigDbHandler
         var ver = "V4-";
         var items = await ConfigDbQuery.RoutingItems();
 
-        //TODO Temporary code to be removed later
-        var lockItem = items?.FirstOrDefault(t => t.Locked == true);
-        if (lockItem != null)
-        {
-            await ConfigDbHandler.RemoveRoutingItem(lockItem);
-            items = await ConfigDbQuery.RoutingItems();
-        }
-
         //PattN TODO Temporary code to be removed later: clean every Iran direct rule-set that an older release stored,
         //or that "Import Rules" took from the Iran template before it was cleaned on import (see CleanIranDirectRouting)
         foreach (var iranDirectItem in CleanIranDirectRoutings(items ?? []))
@@ -2707,18 +2724,6 @@ public static class ConfigDbHandler
 
         if (!blImportAdvancedRules && items.Count() > 0) // items.Count(u => u.Remarks.StartsWith(ver)) > 0)
         {
-            //migrate
-            //TODO Temporary code to be removed later
-            if (CurrentConfig.RoutingBasicItem.RoutingIndexId.IsNotEmpty())
-            {
-                var item = items.FirstOrDefault(t => t.Id == CurrentConfig.RoutingBasicItem.RoutingIndexId);
-                if (item != null)
-                {
-                    await SetDefaultRouting(item);
-                }
-                CurrentConfig.RoutingBasicItem.RoutingIndexId = string.Empty;
-            }
-
             return 0;
         }
 
@@ -2729,6 +2734,7 @@ public static class ConfigDbHandler
             Remarks = $"{ver}绕过大陆(Whitelist)",
             Url = string.Empty,
             Sort = maxSort + 1,
+            RuleVersion = RoutingItem.CurrentRuleVersion,
         };
         await AddBatchRoutingRules(item2, EmbedUtils.GetEmbedText(Global.CustomRoutingFileName + "white"));
 
@@ -2738,6 +2744,7 @@ public static class ConfigDbHandler
             Remarks = $"{ver}黑名单(Blacklist)",
             Url = string.Empty,
             Sort = maxSort + 2,
+            RuleVersion = RoutingItem.CurrentRuleVersion,
         };
         await AddBatchRoutingRules(item3, EmbedUtils.GetEmbedText(Global.CustomRoutingFileName + "black"));
 
@@ -2747,6 +2754,7 @@ public static class ConfigDbHandler
             Remarks = $"{ver}全局(Global)",
             Url = string.Empty,
             Sort = maxSort + 3,
+            RuleVersion = RoutingItem.CurrentRuleVersion,
         };
         await AddBatchRoutingRules(item1, EmbedUtils.GetEmbedText(Global.CustomRoutingFileName + "global"));
 
@@ -2756,6 +2764,7 @@ public static class ConfigDbHandler
             Remarks = IranDirectRoutingRemarks,
             Url = string.Empty,
             Sort = maxSort + 4,
+            RuleVersion = RoutingItem.CurrentRuleVersion,
         };
         await AddBatchRoutingRules(item4, EmbedUtils.GetEmbedText(Global.CustomRoutingFileName + "white_iran"));
 
@@ -2765,6 +2774,7 @@ public static class ConfigDbHandler
             Remarks = IranGlobalProxyRoutingRemarks,
             Url = string.Empty,
             Sort = maxSort + 5,
+            RuleVersion = RoutingItem.CurrentRuleVersion,
         };
         await AddBatchRoutingRules(item5, EmbedUtils.GetEmbedText(Global.CustomRoutingFileName + "global_iran"));
 
@@ -3107,6 +3117,100 @@ public static class ConfigDbHandler
         catch (Exception ex)
         {
             Logging.SaveLog("MigrateRoutingRuleFinal", ex);
+        }
+    }
+
+    /// <summary>
+    /// Split legacy routing rules that matched domain, IP, and process conditions as alternatives.
+    /// </summary>
+    public static async Task MigrateRoutingRuleConditions()
+    {
+        try
+        {
+            var items = await ConfigDbQuery.RoutingItems();
+            foreach (var item in items ?? [])
+            {
+                if (item.RuleVersion >= RoutingItem.CurrentRuleVersion)
+                {
+                    continue;
+                }
+
+                var rules = item.RuleSet.IsNullOrEmpty()
+                      ? []
+                      : JsonUtils.Deserialize<List<RulesItem>>(item.RuleSet);
+                if (rules is null)
+                {
+                    Logging.SaveLog("MigrateRoutingRuleConditions", new InvalidDataException($"Routing profile '{item.Remarks}' contains invalid rule data."));
+                    continue;
+                }
+
+                var migratedRules = new List<RulesItem>(rules.Count);
+                var splitCount = 0;
+                foreach (var rule in rules)
+                {
+                    var hasDomain = rule.Domain is { Count: > 0 };
+                    var hasIp = rule.Ip is { Count: > 0 };
+                    var hasProcess = rule.Process is { Count: > 0 };
+                    var conditionCount = (hasDomain ? 1 : 0) + (hasIp ? 1 : 0) + (hasProcess ? 1 : 0);
+
+                    if (rule.RuleType == ERuleType.DNS || conditionCount < 2)
+                    {
+                        migratedRules.Add(rule);
+                        continue;
+                    }
+
+                    var splitRules = new List<RulesItem>(conditionCount);
+                    if (hasDomain)
+                    {
+                        var domainRule = JsonUtils.DeepCopy(rule) ?? throw new InvalidOperationException("A routing rule could not be copied during migration.");
+                        domainRule.Ip = null;
+                        domainRule.Process = null;
+                        splitRules.Add(domainRule);
+                    }
+                    if (hasIp)
+                    {
+                        var ipRule = JsonUtils.DeepCopy(rule) ?? throw new InvalidOperationException("A routing rule could not be copied during migration.");
+                        ipRule.Domain = null;
+                        ipRule.Process = null;
+                        splitRules.Add(ipRule);
+                    }
+                    if (hasProcess)
+                    {
+                        var processRule = JsonUtils.DeepCopy(rule) ?? throw new InvalidOperationException("A routing rule could not be copied during migration.");
+                        processRule.Domain = null;
+                        processRule.Ip = null;
+                        splitRules.Add(processRule);
+                    }
+
+                    for (var index = 1; index < splitRules.Count; index++)
+                    {
+                        splitRules[index].Id = Utils.GetGuid(false);
+                    }
+                    migratedRules.AddRange(splitRules);
+                    splitCount++;
+                }
+
+                if (splitCount > 0)
+                {
+                    item.RuleSet = JsonUtils.Serialize(migratedRules, false);
+                    item.RuleNum = migratedRules.Count;
+                }
+                item.RuleVersion = RoutingItem.CurrentRuleVersion;
+                if (await SaveRoutingItem(item) != 0)
+                {
+                    Logging.SaveLog("MigrateRoutingRuleConditions", new IOException($"Routing profile '{item.Remarks}' could not be saved."));
+                    continue;
+                }
+
+                if (splitCount > 0)
+                {
+                    Logging.SaveLog($"MigrateRoutingRuleConditions: {item.Remarks}, split {splitCount} rule(s)");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("MigrateRoutingRuleConditions", ex);
         }
     }
 

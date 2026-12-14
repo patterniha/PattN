@@ -121,6 +121,7 @@ public static class ConfigTextHandler
             config.GuiItem.RootCertProvider = Global.RootCertProviders.First();
         }
         config.MsgUIItem ??= new();
+        config.SubscriptionWorkflowItem ??= new();
 
         config.UiItem ??= new();
         config.UiItem.MainColumnItem ??= [];

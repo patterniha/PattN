@@ -171,6 +171,11 @@ public partial class UpdateService(DownloadService downloadService, Config confi
 
     private async Task<UpdateResult> CheckUpdateAsync(ECoreType type, bool preRelease, CancellationToken cancellationToken = default)
     {
+        if (type == ECoreType.v2rayN && !CoreInfoManager.Instance.IsCheckUpdateSupported(type))
+        {
+            return new UpdateResult(false, ResUI.MsgNotSupport);
+        }
+
         try
         {
             var result = await GetRemoteVersion(type, preRelease, cancellationToken);
@@ -379,14 +384,7 @@ public partial class UpdateService(DownloadService downloadService, Config confi
         }
         else if (Utils.IsLinux())
         {
-            return RuntimeInformation.ProcessArchitecture switch
-            {
-                Architecture.Arm64 => coreInfo?.DownloadUrlLinuxArm64,
-                Architecture.RiscV64 => coreInfo?.DownloadUrlLinuxRiscV64,
-                Architecture.LoongArch64 => coreInfo?.DownloadUrlLinuxLoong64,
-                Architecture.X64 => coreInfo?.DownloadUrlLinux64,
-                _ => null,
-            };
+            return coreInfo?.GetLinuxDownloadUrl(RuntimeInformation.ProcessArchitecture);
         }
         else if (Utils.IsMacOS())
         {
@@ -489,7 +487,8 @@ public partial class UpdateService(DownloadService downloadService, Config confi
         [
             .. geoipFiles.Distinct().Select(f => (type: "geoip", file: f))
                 .Concat(geoSiteFiles.Distinct().Select(f => (type: "geosite", file: f)))
-                .Select(item => GetSrsFileRequest(item.type, item.file)),
+                .Select(item => GetSrsFileRequest(item.type, item.file))
+                .OfType<FileDownloadRequest>(),
         ];
     }
 
@@ -502,7 +501,7 @@ public partial class UpdateService(DownloadService downloadService, Config confi
 
         foreach (var item in items)
         {
-            if (item.StartsWith(prefix))
+            if (!string.IsNullOrEmpty(item) && item.StartsWith(prefix))
             {
                 output.Add(item.Substring(prefix.Length));
             }
@@ -550,14 +549,19 @@ public partial class UpdateService(DownloadService downloadService, Config confi
         }
     }
 
-    private FileDownloadRequest GetSrsFileRequest(string type, string srsName)
+    private FileDownloadRequest? GetSrsFileRequest(string type, string srsName)
     {
-        var srsUrl = string.IsNullOrEmpty(_config.RoutingBasicItem.SrsSourceUrl)
+        if (!SrsFileHelper.TryGetManagedSrsPath(Utils.GetBinPath("srss"), type, srsName, out var targetPath))
+        {
+            Logging.SaveLog(_tag, new InvalidDataException($"Skipping unsafe SRS rule-set name '{srsName}' for type '{type}'."));
+            return null;
+        }
+
+        var srsUrl = string.IsNullOrEmpty(_config?.RoutingBasicItem?.SrsSourceUrl)
                         ? Global.SingboxRulesetUrl
                         : _config.RoutingBasicItem.SrsSourceUrl;
 
         var fileName = $"{type}-{srsName}.srs";
-        var targetPath = Path.Combine(Utils.GetBinPath("srss"), fileName);
         var url = string.Format(srsUrl, type, $"{type}-{srsName}", srsName);
 
         return new FileDownloadRequest()

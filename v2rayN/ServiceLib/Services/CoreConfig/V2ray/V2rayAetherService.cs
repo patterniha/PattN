@@ -904,7 +904,6 @@ public partial class CoreConfigV2rayService
         _coreConfig.routing.rules ??= [];
         _coreConfig.routing.rules.Insert(0, new RulesItem4Ray
         {
-            type = "field",
             inboundTag = [UplinkDnsTag],
             outboundTag = Global.DirectTag,
         });
@@ -943,7 +942,6 @@ public partial class CoreConfigV2rayService
     {
         return new RulesItem4Ray
         {
-            type = "field",
             inboundTag = [Global.AetherSecondarySocksTag],
             outboundTag = Global.AetherExitNodeTag,
         };

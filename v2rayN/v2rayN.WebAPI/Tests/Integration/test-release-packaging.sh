@@ -269,14 +269,14 @@ if python3 "$web_root/Scripts/web-update-manifest.py" verify \
   exit 1
 fi
 
-python3 - "$temporary/dist/WebAPI-update.json" "$update_x64" "$update_arm64" "$update_riscv64" "$update_loong64" "$update_windows" "$update_windows_arm64" <<'PY'
+python3 - "$temporary/dist/WebAPI-update.json" "$update_x64" "$update_arm64" "$update_windows" "$update_windows_arm64" <<'PY'
 import hashlib
 import json
 import sys
 from pathlib import Path
 
 manifest_path = Path(sys.argv[1])
-asset_x64, asset_arm64, asset_riscv64, asset_loong64, asset_windows, asset_windows_arm64 = sys.argv[2:]
+asset_x64, asset_arm64, asset_windows, asset_windows_arm64 = sys.argv[2:]
 manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 assert manifest["product"] == "v2rayN.WebAPI", manifest
 assert manifest["version"] == "7.25.3", manifest
@@ -285,8 +285,6 @@ assert manifest["buildDate"] == "2026-09-28T00:00:00Z", manifest
 expected = {
     "linux-x64": asset_x64,
     "linux-arm64": asset_arm64,
-    "linux-riscv64": asset_riscv64,
-    "linux-loongarch64": asset_loong64,
     "win-x64": asset_windows,
     "win-arm64": asset_windows_arm64,
 }
@@ -445,52 +443,5 @@ for rejected in ("7.25.6-P", "7.25.6-P0", "7.25.6-P01", "7.25.6-dev", "7.25.6-P3
     assert not manifest.VERSION_RE.match(rejected), rejected
 print("PattN release tag assertions passed")
 PY
-
-# PattN: without exotic_arch, the riscv64 and loongarch64 packages are not built, and the manifest lists the others
-cp -a "$temporary/dist" "$temporary/without-exotic"
-rm -f "$temporary/without-exotic/$full_riscv64" "$temporary/without-exotic/$update_riscv64" \
-  "$temporary/without-exotic/$full_loong64" "$temporary/without-exotic/$update_loong64" \
-  "$temporary/without-exotic/WebAPI-update.json"
-python3 "$web_root/Scripts/web-update-manifest.py" write \
-  --version 7.25.3 \
-  --repository patterniha/PattN \
-  --commit 0123456789abcdef \
-  --build-date 2026-09-28T00:00:00Z \
-  --dist "$temporary/without-exotic" \
-  --output "$temporary/without-exotic/WebAPI-update.json"
-python3 - "$temporary/without-exotic/WebAPI-update.json" <<'PY'
-import json
-import sys
-
-manifest = json.load(open(sys.argv[1], encoding="utf-8"))
-rids = {package["rid"] for package in manifest["packages"]}
-assert rids == {"linux-x64", "linux-arm64", "win-x64", "win-arm64"}, rids
-print("Manifest without the exotic_arch packages passed")
-PY
-# A required package is still required.
-rm -f "$temporary/without-exotic/$update_arm64"
-if python3 "$web_root/Scripts/web-update-manifest.py" write \
-  --version 7.25.3 \
-  --repository patterniha/PattN \
-  --commit 0123456789abcdef \
-  --build-date 2026-09-28T00:00:00Z \
-  --dist "$temporary/without-exotic" \
-  --output "$temporary/without-exotic/missing-arm64.json" 2>/dev/null; then
-  echo "Expected a release without the linux-arm64 update package to be rejected" >&2
-  exit 1
-fi
-# Half of an optional pair is an error too.
-cp -a "$temporary/dist/$update_riscv64" "$temporary/without-exotic/$update_riscv64"
-cp -a "$temporary/dist/$update_arm64" "$temporary/without-exotic/$update_arm64"
-if python3 "$web_root/Scripts/web-update-manifest.py" write \
-  --version 7.25.3 \
-  --repository patterniha/PattN \
-  --commit 0123456789abcdef \
-  --build-date 2026-09-28T00:00:00Z \
-  --dist "$temporary/without-exotic" \
-  --output "$temporary/without-exotic/half-riscv64.json" 2>/dev/null; then
-  echo "Expected a release with only the riscv64 update package to be rejected" >&2
-  exit 1
-fi
 
 printf 'Release packaging dry-run passed\n'

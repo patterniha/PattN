@@ -177,6 +177,10 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
                 {
                     continue;
                 }
+                if (InsecureNodeChecker.IsInsecure(it.Profile, context.RunCoreType))
+                {
+                    continue;
+                }
                 var actIndexId = context.ServerTestItemMap.GetValueOrDefault(it.IndexId, it.IndexId);
                 var item = context.AllProxiesMap.GetValueOrDefault(actIndexId);
                 if (item is null || item.ConfigType is EConfigType.Custom || !item.IsValid())
@@ -257,7 +261,6 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
                 {
                     inboundTag = [inbound.tag],
                     outboundTag = tag,
-                    type = "field"
                 };
                 if (isBalancer)
                 {

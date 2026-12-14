@@ -73,6 +73,7 @@ public class GUIItem
 
     [Obsolete("Use RoutingBasicItem instead.")]
     public int AutoUpdateInterval { get; set; }
+
     public bool EnableHWA { get; set; } = false;
     public bool EnableLog { get; set; } = true;
     public string? RootCertProvider { get; set; }
@@ -170,7 +171,6 @@ public class RoutingBasicItem
 {
     public string DomainStrategy { get; set; }
     public string DomainStrategy4Singbox { get; set; }
-    public string RoutingIndexId { get; set; }
     public string? GeoSourceUrl { get; set; }
     public string? SrsSourceUrl { get; set; }
     public string? RouteRulesTemplateSourceUrl { get; set; }
@@ -293,4 +293,17 @@ public class HappyEyeballs4RayItem
     public bool? PrioritizeIPv6 { get; set; }
     public int? Interleave { get; set; }
     public int? MaxConcurrentTry { get; set; }
+}
+
+public class SubscriptionWorkflowItem
+{
+    public List<string>? SubIds { get; set; }
+
+    public bool UseProxy { get; set; }
+
+    public bool AutoTestAfterUpdateSubscription { get; set; } = true;
+
+    public bool AutoRemoveInvalidAfterTest { get; set; }
+
+    public bool AutoSortAfterTest { get; set; } = true;
 }
