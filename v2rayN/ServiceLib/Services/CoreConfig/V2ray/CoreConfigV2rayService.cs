@@ -177,10 +177,12 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
                 {
                     continue;
                 }
-                if (InsecureNodeChecker.IsInsecure(it.Profile, context.RunCoreType))
-                {
-                    continue;
-                }
+                // PattN: patterniha/Xray-core allows plain VLESS and Trojan to a public address, which upstream
+                // refuses, so such profiles are tested too
+                // if (InsecureNodeChecker.IsInsecure(it.Profile, context.RunCoreType))
+                // {
+                //     continue;
+                // }
                 var actIndexId = context.ServerTestItemMap.GetValueOrDefault(it.IndexId, it.IndexId);
                 var item = context.AllProxiesMap.GetValueOrDefault(actIndexId);
                 if (item is null || item.ConfigType is EConfigType.Custom || !item.IsValid())

@@ -70,7 +70,7 @@ public class SubscriptionNameTests : IDisposable
     /// <summary>Two profiles of <paramref name="name" />, the spaces around it aside, which it names neither of.</summary>
     private static ProfileItem[] Twins(string name)
     {
-        return [Vless(NewName("twin"), name, "10.51.100.91"), Vless(NewName("twin"), $"{name} ", "10.51.100.92")];
+        return [Vless(NewName("twin"), name, "198.51.100.91"), Vless(NewName("twin"), $"{name} ", "198.51.100.92")];
     }
 
     // ---- the session
@@ -86,7 +86,7 @@ public class SubscriptionNameTests : IDisposable
         ProfileItem[] twins = several ? Twins(named) : [];
         var subId = await Subscription(asNext ? null : named, asNext ? named : null);
         var vless = In(subId, Vless(NewName("vless"), NewName("vless")));
-        var member = Vless(NewName("member"), NewName("member"), "10.51.100.93");
+        var member = Vless(NewName("member"), NewName("member"), "198.51.100.93");
         var group = In(subId, CoreConfigTestFactory.CreatePolicyGroupNode(ECoreType.Xray, NewName("group"), NewName("group"), [member.IndexId]));
         var warp = In(subId, Warp(NewName("warp"), NewName("WARP")));
         await Store([vless, member, group, warp, .. twins]);
@@ -130,8 +130,8 @@ public class SubscriptionNameTests : IDisposable
     {
         var prevName = NewName("prev");
         var nextName = NewName("next");
-        var prev = Vless(NewName("prev"), $" {prevName}", "10.51.100.94");
-        var next = Vless(NewName("next"), nextName, "10.51.100.95");
+        var prev = Vless(NewName("prev"), $" {prevName}", "198.51.100.94");
+        var next = Vless(NewName("next"), nextName, "198.51.100.95");
         var vless = In(await Subscription($"{prevName}  ", $" {nextName} "), Vless(NewName("vless"), NewName("vless")));
         await Store(prev, next, vless);
 
@@ -170,7 +170,7 @@ public class SubscriptionNameTests : IDisposable
         // PattNG takesAsHop, and the editor's picker, which hides custom configurations: the profile of the name is the
         // one it finds, and the chain runs through it.
         var name = NewName("landing");
-        var landing = Vless(NewName("landing"), name, "10.51.100.98");
+        var landing = Vless(NewName("landing"), name, "198.51.100.98");
         var vless = In(await Subscription(null, $" {name}"), Vless(NewName("vless"), NewName("vless")));
         await Store(Custom(name), landing, vless);
 
@@ -282,8 +282,8 @@ public class SubscriptionNameTests : IDisposable
     {
         // The batch, which skips the checks, would otherwise find the profile in the context, where the chain of another
         // subscription that names it as its previous profile put it, and measure it without its own hop.
-        var refused = In(await Subscription(NewName("missing"), null), Vless(NewName("refused"), NewName("refused"), "10.51.100.96"));
-        var behind = In(await Subscription(refused.Remarks, null), Vless(NewName("behind"), NewName("behind"), "10.51.100.97"));
+        var refused = In(await Subscription(NewName("missing"), null), Vless(NewName("refused"), NewName("refused"), "198.51.100.96"));
+        var behind = In(await Subscription(refused.Remarks, null), Vless(NewName("behind"), NewName("behind"), "198.51.100.97"));
         await Store(refused, behind);
         SQLiteHelper.Instance.CreateTable<FullConfigTemplateItem>();
         SQLiteHelper.Instance.CreateTable<DNSItem>();

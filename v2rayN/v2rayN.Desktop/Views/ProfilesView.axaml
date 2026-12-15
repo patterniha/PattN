@@ -137,7 +137,7 @@
                             Header="{x:Static resx:ResUI.menuRemoveServer}"
                             InputGesture="Back" />
                         <MenuItem x:Name="menuRemoveDuplicateServer" Header="{x:Static resx:ResUI.menuRemoveDuplicateServer}" />
-                        <MenuItem x:Name="menuRemoveInsecureServer" Header="{x:Static resx:ResUI.menuRemoveInsecureServer}" />
+                        <!--  PattN: no "Remove insecure configs": patterniha/Xray-core allows plain VLESS and Trojan to a public address  -->
                         <MenuItem x:Name="menuRemoveInvalidServerResult" Header="{x:Static resx:ResUI.menuRemoveInvalidServerResult}" />
                         <Separator />
                         <MenuItem

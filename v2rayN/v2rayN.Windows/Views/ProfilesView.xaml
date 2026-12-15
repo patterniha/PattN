@@ -144,10 +144,7 @@
                             x:Name="menuRemoveDuplicateServer"
                             Height="{StaticResource MenuItemHeight}"
                             Header="{x:Static resx:ResUI.menuRemoveDuplicateServer}" />
-                        <MenuItem
-                            x:Name="menuRemoveInsecureServer"
-                            Height="{StaticResource MenuItemHeight}"
-                            Header="{x:Static resx:ResUI.menuRemoveInsecureServer}" />
+                        <!--  PattN: no "Remove insecure configs": patterniha/Xray-core allows plain VLESS and Trojan to a public address  -->
                         <MenuItem
                             x:Name="menuRemoveInvalidServerResult"
                             Height="{StaticResource MenuItemHeight}"

@@ -267,10 +267,10 @@ public class RuleTargetChainTests
     [Arguments(true, true)]
     public async Task ARuleToAProfileOfASubscriptionWithNeighboursRunsInsideTheirChain(bool withPrev, bool withNext)
     {
-        var prev = XrayHop("prev", "10.51.100.1");
-        var next = XrayHop("next", "10.51.100.3");
+        var prev = XrayHop("prev", "198.51.100.1");
+        var next = XrayHop("next", "198.51.100.3");
         var subId = await Subscription(withPrev ? prev.Remarks : null, withNext ? next.Remarks : null);
-        var target = In(subId, XrayHop("target", "10.51.100.2"));
+        var target = In(subId, XrayHop("target", "198.51.100.2"));
         await Store(prev, next, target);
         var main = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, NewName("main"), NewName("main"));
 
@@ -287,7 +287,7 @@ public class RuleTargetChainTests
     public async Task ARuleToAProfileOfASubscriptionWithoutNeighboursIsUnchanged()
     {
         var subId = await Subscription(null, null);
-        var target = In(subId, XrayHop("target", "10.51.100.2"));
+        var target = In(subId, XrayHop("target", "198.51.100.2"));
         await Store(target);
         var main = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, NewName("main"), NewName("main"));
 
@@ -311,11 +311,11 @@ public class RuleTargetChainTests
     public async Task ARulesSubscriptionNamingAProfileNoneOrSeveralHaveRefusesTheSessionAsForTheMainProfile(bool several)
     {
         var named = NewName("named");
-        var next = XrayHop("next", "10.51.100.3");
+        var next = XrayHop("next", "198.51.100.3");
         // Two profiles of the name, the spaces around it aside, or none.
-        ProfileItem[] twins = several ? [Vless(NewName("twin"), named, "10.51.100.5"), Vless(NewName("twin"), $" {named} ", "10.51.100.6")] : [];
-        var alone = In(await Subscription(named, null), XrayHop("alone", "10.51.100.2"));
-        var withNext = In(await Subscription(named, next.Remarks), XrayHop("with-next", "10.51.100.4"));
+        ProfileItem[] twins = several ? [Vless(NewName("twin"), named, "198.51.100.5"), Vless(NewName("twin"), $" {named} ", "198.51.100.6")] : [];
+        var alone = In(await Subscription(named, null), XrayHop("alone", "198.51.100.2"));
+        var withNext = In(await Subscription(named, next.Remarks), XrayHop("with-next", "198.51.100.4"));
         await Store([next, alone, withNext, .. twins]);
         var main = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, NewName("main"), NewName("main"));
         var problem = string.Format(several ? ResUI.MsgRoutingRuleTargetDuplicate : ResUI.MsgRoutingRuleTargetNotFound, named);
@@ -340,9 +340,9 @@ public class RuleTargetChainTests
     [Arguments(false)]
     public async Task ARuleToAProfileItsCoreCannotRunRefusesTheSessionAndNeverGoesThroughItsNeighbours(bool withNext)
     {
-        var prev = XrayHop("prev", "10.51.100.41");
-        var next = XrayHop("next", "10.51.100.43");
-        var target = In(await Subscription(prev.Remarks, withNext ? next.Remarks : null), TuicHop("tuic", "10.51.100.42"));
+        var prev = XrayHop("prev", "198.51.100.41");
+        var next = XrayHop("next", "198.51.100.43");
+        var target = In(await Subscription(prev.Remarks, withNext ? next.Remarks : null), TuicHop("tuic", "198.51.100.42"));
         await Store(prev, next, target);
         var main = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, NewName("main"), NewName("main"));
 
@@ -356,7 +356,7 @@ public class RuleTargetChainTests
         await RuleNode(context, target).Should().BeNull();
         await AssertNoneRegistered(context, prev, next, target);
         var g = await Succeeds(context);
-        await g.Config.outbounds.Any(outbound => outbound.settings?.address?.ToString() is "10.51.100.41" or "10.51.100.43").Should().BeFalse();
+        await g.Config.outbounds.Any(outbound => outbound.settings?.address?.ToString() is "198.51.100.41" or "198.51.100.43").Should().BeFalse();
         await g.Config.routing.rules.Any(rule => rule.domain?.Contains($"full:{RuleDomain}") == true && rule.outboundTag == Global.ProxyTag).Should().BeTrue();
     }
 
@@ -364,9 +364,9 @@ public class RuleTargetChainTests
     [Test]
     public async Task APolicyGroupARuleSendsToKeepsItsStrategyInsideItsSubscriptionsChain()
     {
-        var prev = XrayHop("prev", "10.51.100.71");
-        var first = XrayHop("first", "10.51.100.72");
-        var second = XrayHop("second", "10.51.100.73");
+        var prev = XrayHop("prev", "198.51.100.71");
+        var first = XrayHop("first", "198.51.100.72");
+        var second = XrayHop("second", "198.51.100.73");
         var group = CoreConfigTestFactory.CreatePolicyGroupNode(ECoreType.Xray, NewName("group"), NewName("group"), [first.IndexId, second.IndexId]);
         group.SetProtocolExtra(group.GetProtocolExtra() with { MultipleLoad = EMultipleLoad.Random });
         group = In(await Subscription(prev.Remarks, null), group);
@@ -402,11 +402,11 @@ public class RuleTargetChainTests
     [Test]
     public async Task InFrontOfXraySingBoxSendsARuleWhoseChainItCannotBuildWholeToXray()
     {
-        var prev = XrayHop("prev", "10.51.100.61");
-        var next = XrayHop("next", "10.51.100.63");
-        var xhttpTarget = In(await Subscription(prev.Remarks, next.Remarks), XhttpHop("xhttp", "10.51.100.62"));
-        var xhttpPrev = XhttpHop("xhttp-prev", "10.51.100.64");
-        var rawTarget = In(await Subscription(xhttpPrev.Remarks, null), XrayHop("raw", "10.51.100.65"));
+        var prev = XrayHop("prev", "198.51.100.61");
+        var next = XrayHop("next", "198.51.100.63");
+        var xhttpTarget = In(await Subscription(prev.Remarks, next.Remarks), XhttpHop("xhttp", "198.51.100.62"));
+        var xhttpPrev = XhttpHop("xhttp-prev", "198.51.100.64");
+        var rawTarget = In(await Subscription(xhttpPrev.Remarks, null), XrayHop("raw", "198.51.100.65"));
         await Store(prev, next, xhttpTarget, xhttpPrev, rawTarget);
         var main = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, NewName("main"), NewName("main"));
 
@@ -433,8 +433,8 @@ public class RuleTargetChainTests
     [Test]
     public async Task WithoutACoreBehindARuleKeepsTheChainOfTheHopsItsCoreCanRun()
     {
-        var tuicPrev = TuicHop("tuic-prev", "10.51.100.66");
-        var target = In(await Subscription(tuicPrev.Remarks, null), XrayHop("raw", "10.51.100.67"));
+        var tuicPrev = TuicHop("tuic-prev", "198.51.100.66");
+        var target = In(await Subscription(tuicPrev.Remarks, null), XrayHop("raw", "198.51.100.67"));
         await Store(tuicPrev, target);
         var main = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, NewName("main"), NewName("main"));
 
@@ -455,10 +455,10 @@ public class RuleTargetChainTests
     {
         var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
         CoreConfigTestFactory.BindAppManagerConfig(config);
-        var prev = SingboxHop("prev", "10.51.100.11");
-        var next = SingboxHop("next", "10.51.100.13");
+        var prev = SingboxHop("prev", "198.51.100.11");
+        var next = SingboxHop("next", "198.51.100.13");
         var subId = await Subscription(withPrev ? prev.Remarks : null, withNext ? next.Remarks : null);
-        var target = In(subId, SingboxHop("target", "10.51.100.12"));
+        var target = In(subId, SingboxHop("target", "198.51.100.12"));
         await Store(prev, next, target);
         var main = CoreConfigTestFactory.CreateSocksNode(ECoreType.sing_box, NewName("main"), NewName("main"));
 
@@ -486,9 +486,9 @@ public class RuleTargetChainTests
     {
         var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
         CoreConfigTestFactory.BindAppManagerConfig(config);
-        var prev = SingboxHop("prev", "10.51.100.51");
-        var next = SingboxHop("next", "10.51.100.53");
-        var target = In(await Subscription(prev.Remarks, next.Remarks), XhttpHop("xhttp", "10.51.100.52"));
+        var prev = SingboxHop("prev", "198.51.100.51");
+        var next = SingboxHop("next", "198.51.100.53");
+        var target = In(await Subscription(prev.Remarks, next.Remarks), XhttpHop("xhttp", "198.51.100.52"));
         await Store(prev, next, target);
         var main = CoreConfigTestFactory.CreateSocksNode(ECoreType.sing_box, NewName("main"), NewName("main"));
 
@@ -504,7 +504,7 @@ public class RuleTargetChainTests
         var generated = new CoreConfigSingboxService(context).GenerateClientConfigContent();
         await generated.Success.Should().BeTrue().Because(generated.Msg ?? string.Empty);
         var singbox = JsonUtils.Deserialize<SingboxConfig>(generated.Data!.ToString())!;
-        await singbox.outbounds.Any(outbound => outbound.server is "10.51.100.51" or "10.51.100.53").Should().BeFalse();
+        await singbox.outbounds.Any(outbound => outbound.server is "198.51.100.51" or "198.51.100.53").Should().BeFalse();
         await singbox.route.rules.Any(rule => rule.domain?.Contains(RuleDomain) == true && rule.outbound == Global.ProxyTag).Should().BeTrue();
     }
 
@@ -516,7 +516,7 @@ public class RuleTargetChainTests
     {
         var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
         CoreConfigTestFactory.BindAppManagerConfig(config);
-        var prev = SingboxHop("prev", "10.51.100.11");
+        var prev = SingboxHop("prev", "198.51.100.11");
         var warp = In(await Subscription(prev.Remarks, null), Warp(NewName("warp"), NewName("WARP")));
         await Store(prev, warp);
         var main = CoreConfigTestFactory.CreateSocksNode(ECoreType.sing_box, NewName("main"), NewName("main"));
@@ -547,7 +547,7 @@ public class RuleTargetChainTests
     public async Task ARuleToAnAetherProfileOfASubscriptionWithAPreviousProfileExitsThroughIt()
     {
         // Design 2.8, rows 5 and 6: the core dials out through the hop on the Aether hop's entry side, the exit-node.
-        var prev = XrayHop("prev", "10.51.100.21");
+        var prev = XrayHop("prev", "198.51.100.21");
         var warp = In(await Subscription(prev.Remarks, null), Warp(NewName("warp"), NewName("WARP")));
         await Store(prev, warp);
         var main = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, NewName("main"), NewName("main"));
@@ -574,7 +574,7 @@ public class RuleTargetChainTests
         // carries the traffic. The configuration needs the core, as the WebAPI preflight reads it from the profiles the
         // context holds.
         var warp = Warp(NewName("warp"), NewName("WARP"));
-        var target = In(await Subscription(warp.Remarks, null), XrayHop("target", "10.51.100.22"));
+        var target = In(await Subscription(warp.Remarks, null), XrayHop("target", "198.51.100.22"));
         await Store(warp, target);
         var main = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, NewName("main"), NewName("main"));
 
@@ -632,8 +632,8 @@ public class RuleTargetChainTests
     public async Task ARefusedRuleLeavesNoAetherProfileInTheContext()
     {
         var warp = Warp(NewName("warp"), NewName("WARP"));
-        var behindWarp = In(await Subscription(warp.Remarks, null), TuicHop("tuic", "10.51.100.81"));
-        var tuic = TuicHop("tuic", "10.51.100.82");
+        var behindWarp = In(await Subscription(warp.Remarks, null), TuicHop("tuic", "198.51.100.81"));
+        var tuic = TuicHop("tuic", "198.51.100.82");
         var userChain = CoreConfigTestFactory.CreateProxyChainNode(ECoreType.Xray, NewName("chain"), NewName("chain"), [warp.IndexId, tuic.IndexId]);
         await Store(warp, behindWarp, tuic, userChain);
         var main = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, NewName("main"), NewName("main"));
@@ -662,7 +662,7 @@ public class RuleTargetChainTests
     public async Task ARulesChainIsHeldToTheOneCoreRule()
     {
         // One core cannot dial out two ways: the same tunnel as the main profile, alone, and behind the rule's chain.
-        var prev = XrayHop("prev", "10.51.100.31");
+        var prev = XrayHop("prev", "198.51.100.31");
         var warp = In(await Subscription(prev.Remarks, null), Warp(NewName("warp"), NewName("WARP")));
         await Store(prev, warp);
         var mainWarp = Warp(NewName("main-warp"), NewName("main WARP"));
@@ -723,8 +723,8 @@ public class RuleTargetChainTests
     public async Task ARuleToANameSeveralProfilesShareRefusesTheSessionAndNeverTakesTheFirst()
     {
         var name = NewName("twice");
-        var first = Vless(NewName("first"), name, "10.51.100.91");
-        var second = Vless(NewName("second"), name, "10.51.100.92");
+        var first = Vless(NewName("first"), name, "198.51.100.91");
+        var second = Vless(NewName("second"), name, "198.51.100.92");
         await Store(first, second);
         var main = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, NewName("main"), NewName("main"));
         var duplicate = string.Format(ResUI.MsgRoutingRuleTargetDuplicate, name);
@@ -743,7 +743,7 @@ public class RuleTargetChainTests
         var alone = CustomConfig(NewName("custom"));
         var shared = NewName("shared");
         var customShared = CustomConfig(shared);
-        var vless = Vless(NewName("vless"), shared, "10.51.100.93");
+        var vless = Vless(NewName("vless"), shared, "198.51.100.93");
         await Store(alone, customShared, vless);
         var main = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, NewName("main"), NewName("main"));
 
@@ -761,7 +761,7 @@ public class RuleTargetChainTests
     {
         // As PattNG's ByName and the other references by name of PattN: the target " X " is the profile "X", and the
         // message names the profile as the lists show it.
-        var target = Vless(NewName("target"), NewName("target"), "10.51.100.94");
+        var target = Vless(NewName("target"), NewName("target"), "198.51.100.94");
         await Store(target);
         var main = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, NewName("main"), NewName("main"));
         var spaced = $" {target.Remarks} ";
@@ -779,8 +779,8 @@ public class RuleTargetChainTests
     public async Task ATargetOfAnyTypeThatCannotBeBuiltRefusesTheSession()
     {
         // A profile Xray cannot run (TUIC), a policy group and a proxy chain with no member it can run.
-        var tuic = TuicHop("tuic", "10.51.100.95");
-        var member = TuicHop("member", "10.51.100.96");
+        var tuic = TuicHop("tuic", "198.51.100.95");
+        var member = TuicHop("member", "198.51.100.96");
         var group = CoreConfigTestFactory.CreatePolicyGroupNode(ECoreType.Xray, NewName("group"), NewName("group"), [member.IndexId]);
         var chain = CoreConfigTestFactory.CreateProxyChainNode(ECoreType.Xray, NewName("chain"), NewName("chain"), [member.IndexId]);
         await Store(tuic, member, group, chain);
@@ -867,9 +867,9 @@ public class RuleTargetChainTests
     [Test]
     public async Task TheFinalOutboundToAProfileOfASubscriptionWithNeighboursRunsInsideTheirChain()
     {
-        var prev = XrayHop("prev", "10.51.100.101");
-        var next = XrayHop("next", "10.51.100.103");
-        var target = In(await Subscription(prev.Remarks, next.Remarks), XrayHop("target", "10.51.100.102"));
+        var prev = XrayHop("prev", "198.51.100.101");
+        var next = XrayHop("next", "198.51.100.103");
+        var target = In(await Subscription(prev.Remarks, next.Remarks), XrayHop("target", "198.51.100.102"));
         await Store(prev, next, target);
         var main = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, NewName("main"), NewName("main"));
 
@@ -891,8 +891,8 @@ public class RuleTargetChainTests
     public async Task AFinalOutboundNamingAProfileNoneOrSeveralHaveRefusesTheSessionAndNeverTakesTheFirst(bool several)
     {
         var name = NewName(several ? "twice" : "nobody");
-        var first = Vless(NewName("first"), name, "10.51.100.104");
-        var second = Vless(NewName("second"), name, "10.51.100.105");
+        var first = Vless(NewName("first"), name, "198.51.100.104");
+        var second = Vless(NewName("second"), name, "198.51.100.105");
         if (several)
         {
             await Store(first, second);
@@ -918,7 +918,7 @@ public class RuleTargetChainTests
     public async Task AFinalOutboundThatCannotBeBuiltRefusesTheSession()
     {
         // A profile Xray cannot run (TUIC): the final outbound's own message, and why after it.
-        var tuic = TuicHop("tuic", "10.51.100.106");
+        var tuic = TuicHop("tuic", "198.51.100.106");
         await Store(tuic);
         var main = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, NewName("main"), NewName("main"));
 
@@ -940,8 +940,8 @@ public class RuleTargetChainTests
     [Test]
     public async Task ARuleAndTheFinalOutboundToTheSameProfileShareItsChain()
     {
-        var prev = XrayHop("prev", "10.51.100.107");
-        var target = In(await Subscription(prev.Remarks, null), XrayHop("target", "10.51.100.108"));
+        var prev = XrayHop("prev", "198.51.100.107");
+        var target = In(await Subscription(prev.Remarks, null), XrayHop("target", "198.51.100.108"));
         await Store(prev, target);
         var main = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, NewName("main"), NewName("main"));
 
@@ -960,8 +960,8 @@ public class RuleTargetChainTests
     {
         var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
         CoreConfigTestFactory.BindAppManagerConfig(config);
-        var prev = SingboxHop("prev", "10.51.100.109");
-        var target = In(await Subscription(prev.Remarks, null), SingboxHop("target", "10.51.100.110"));
+        var prev = SingboxHop("prev", "198.51.100.109");
+        var target = In(await Subscription(prev.Remarks, null), SingboxHop("target", "198.51.100.110"));
         await Store(prev, target);
         var main = CoreConfigTestFactory.CreateSocksNode(ECoreType.sing_box, NewName("main"), NewName("main"));
 
@@ -984,8 +984,8 @@ public class RuleTargetChainTests
     [Test]
     public async Task InFrontOfXraySingBoxSendsAFinalOutboundWhoseChainItCannotBuildWholeToXray()
     {
-        var prev = XrayHop("prev", "10.51.100.111");
-        var target = In(await Subscription(prev.Remarks, null), XhttpHop("xhttp", "10.51.100.112"));
+        var prev = XrayHop("prev", "198.51.100.111");
+        var target = In(await Subscription(prev.Remarks, null), XhttpHop("xhttp", "198.51.100.112"));
         await Store(prev, target);
         var main = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, NewName("main"), NewName("main"));
 
@@ -1044,7 +1044,7 @@ public class RuleTargetChainTests
     public async Task TheAetherTesterOfTheAppIsNotRefusedForARulesTarget()
     {
         var config = NewConfig();
-        var tested = XrayHop("tested", "10.51.100.61");
+        var tested = XrayHop("tested", "198.51.100.61");
         await Store(tested);
 
         var (session, test) = await WithRuleTo(NewName("nobody"), async () =>
@@ -1063,7 +1063,7 @@ public class RuleTargetChainTests
         var warp = Warp(NewName("warp"), NewName("WARP"));
         warp.Address = "162.159.198.1";
         warp.Port = 443;
-        var socks = SingboxHop("socks", "10.51.100.62");
+        var socks = SingboxHop("socks", "198.51.100.62");
         var group = CoreConfigTestFactory.CreatePolicyGroupNode(ECoreType.sing_box, NewName("group"), NewName("group"), [warp.IndexId, socks.IndexId]);
         await Store(warp, socks, group);
         // Taking the candidates builds contexts, which read these tables; the first take is outside WithRuleTo.

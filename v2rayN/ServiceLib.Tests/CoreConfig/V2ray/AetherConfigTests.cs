@@ -43,8 +43,7 @@ public class AetherConfigTests
         return CoreConfigTestFactory.CreateAetherNode(id, remarks, AetherProtocol.WireGuard.Type);
     }
 
-    /// <summary>A plain VLESS profile. Give it a private address: Xray refuses plain VLESS to a public one (InsecureNodeChecker).</summary>
-    internal static ProfileItem Vless(string id, string remarks, string address = "10.0.113.7")
+    internal static ProfileItem Vless(string id, string remarks, string address = "203.0.113.7")
     {
         var node = new ProfileItem
         {
