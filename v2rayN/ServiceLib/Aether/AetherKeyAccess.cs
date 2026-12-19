@@ -31,7 +31,8 @@ public static class AetherKeyAccess
 
     /// <summary>
     /// Allows <paramref name="user" /> full control of each of <paramref name="files" /> whose DACL is protected and
-    /// allows them nothing; a file that is not there, follows its folder or allows them already stays as it is.
+    /// allows them nothing; a file that is not there, follows its folder or allows them already stays as it is, and so
+    /// does one whose permissions cannot be read or changed, which is logged.
     /// </summary>
     [SupportedOSPlatform("windows")]
     public static void GiveBack(SecurityIdentifier user, IEnumerable<string> files)
@@ -53,7 +54,9 @@ public static class AetherKeyAccess
                 security.AddAccessRule(new FileSystemAccessRule(user, FileSystemRights.FullControl, AccessControlType.Allow));
                 file.SetAccessControl(security);
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            // A drive without NTFS permissions (FAT32, exFAT, some network shares) is answered with other exceptions than
+            // IOException and UnauthorizedAccessException; none may stop the key read or the core start that called this.
+            catch (Exception ex)
             {
                 Logging.SaveLog($"AetherKeyAccess: could not give the user back {path}", ex);
             }

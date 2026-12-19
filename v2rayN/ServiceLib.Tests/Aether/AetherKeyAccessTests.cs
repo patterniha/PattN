@@ -124,6 +124,23 @@ public class AetherKeyAccessTests : IDisposable
     }
 
     [Test]
+    public async Task AFileItCannotHandleIsLeftAndTheNextIsStillGivenBack()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+        var user = User();
+        // A name .NET refuses (ArgumentException) stands in for what a drive without NTFS permissions answers with.
+        var refused = Path.Combine(_folder, "aether\0.toml");
+        var key = ShutKey(_folder, AetherPaths.MasqueFile);
+
+        AetherKeyAccess.GiveBack(user, [refused, key]);
+
+        await DeviceOf(_folder, AetherPaths.MasqueFile).Should().BeEqualTo("device-1");
+    }
+
+    [Test]
     public async Task RunAsAdministratorTheKeysOfBothFoldersAreGivenBackAndNothingElse()
     {
         if (!OperatingSystem.IsWindows())
