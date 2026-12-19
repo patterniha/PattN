@@ -61,7 +61,7 @@ public static class AetherArguments
     /// always given it over MASQUE, so its own default does not apply. The HTTP host of the CONNECT request stays the
     /// core's (PattNG AppConfig.AETHER_MASQUE_SNI).
     /// </summary>
-    public const string DefaultMasqueSni = "chatgpt.com";
+    public const string DefaultMasqueSni = "www.chess.com";
 
     /// <summary>Where the core asks for the ECH key unless a profile names another resolver (PattNG AppConfig.AETHER_ECH_DNS).</summary>
     public const string DefaultEchDns = "udp://1.1.1.1";
