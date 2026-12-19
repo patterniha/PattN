@@ -169,11 +169,15 @@ public static partial class AetherIdentityManager
 
     /// <summary>
     /// Does what <see cref="Settle(string, string)" /> does on the identity folder and the renewal folder in
-    /// <paramref name="configDir" />; the keys in use stay as they are.
+    /// <paramref name="configDir" />; the keys in use stay as they are. Run as administrator on Windows, it first gives
+    /// the user back the keys of both an older core shut them out of (<see cref="AetherKeyAccess" />).
     /// </summary>
     public static bool SettleIn(string configDir)
     {
-        return Settle(Path.Combine(configDir, AetherPaths.WorkDirName), Path.Combine(configDir, AetherPaths.RenewalDirName));
+        var workDir = Path.Combine(configDir, AetherPaths.WorkDirName);
+        var renewalDir = Path.Combine(configDir, AetherPaths.RenewalDirName);
+        AetherKeyAccess.GiveBack(workDir, renewalDir);
+        return Settle(workDir, renewalDir);
     }
 
     public static AetherIdentityStatus Status(string workDir, AetherProtocol protocol)
