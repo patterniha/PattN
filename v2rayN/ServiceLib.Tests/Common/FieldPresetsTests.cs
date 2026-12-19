@@ -252,8 +252,8 @@ public class FieldPresetsTests
     {
         var names = Global.DialModePresets.Select(preset => preset.Name).ToList();
         var values = Global.DialModePresets.Select(preset => preset.Value).ToList();
-        await names.SequenceEqual(["oob"]).Should().BeTrue();
-        await values.SequenceEqual(["oob.0"]).Should().BeTrue();
+        await names.SequenceEqual(["oob.0", "oob.0,0", "ttl.10", "Decoy222.auto.chatgpt.com"]).Should().BeTrue();
+        await values.SequenceEqual(["oob.0", "oob.0,0", "ttl.10", "Decoy222.auto.chatgpt.com"]).Should().BeTrue();
         var listed = new FieldPresets(values, EPresetMatch.Exact);
         for (var index = 0; index < values.Count; index++)
         {

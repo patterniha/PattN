@@ -534,10 +534,14 @@ public class Global
     ];
 
     // PattN: the dialModes the dialMode fields offer (PattNG arrays.xml dial_mode_preset_names/values): the name the
-    // list shows, and the dialMode a pick puts in the field, as Xray reads it.
+    // list shows, and the dialMode a pick puts in the field, as Xray reads it. Xray takes Decoy222 on Linux and Android
+    // only: on Windows and macOS it refuses the configuration.
     public static readonly List<(string Name, string Value)> DialModePresets =
     [
-        ("oob", "oob.0"),
+        ("oob.0", "oob.0"),
+        ("oob.0,0", "oob.0,0"),
+        ("ttl.10", "ttl.10"),
+        ("Decoy222.auto.chatgpt.com", "Decoy222.auto.chatgpt.com"),
     ];
 
     // PattN: the resolvers and the domains the ECH fields of the Aether editor and the WARP keys window offer (PattNG
