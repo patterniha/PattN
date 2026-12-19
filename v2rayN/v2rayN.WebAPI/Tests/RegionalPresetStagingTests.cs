@@ -31,6 +31,7 @@ public class RegionalPresetStagingTests
         await staged.Routing.TemplateVersion.Should().BeEqualTo("R1");
         await staged.Routing.Items.Count.Should().BeEqualTo(1);
         await staged.Routing.Items[0].Remarks.Should().BeEqualTo("R1-Region rules");
+        await staged.Routing.Items[0].RuleVersion.Should().BeEqualTo(RoutingItem.CurrentRuleVersion);
         await requestedUrls.SequenceEqual(new[] { Global.RoutingRulesSources[1] }).Should().BeTrue();
     }
 

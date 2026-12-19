@@ -133,6 +133,7 @@ internal sealed class RegionalPresetStager(
         item.Enabled = true;
         item.Url = string.Empty;
         item.IsActive = false;
+        item.RuleVersion = RoutingItem.CurrentRuleVersion;
         item.RuleNum = rules.Count;
         item.RuleSet = JsonUtils.Serialize(rules, false);
         // PattN: the Iran template still ships what PattN removed from its Iran direct rule-set; clean it before

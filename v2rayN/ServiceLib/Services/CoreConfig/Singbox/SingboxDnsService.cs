@@ -4,6 +4,12 @@ public partial class CoreConfigSingboxService
 {
     private void GenDns()
     {
+        // PattN: an unusable FakeIP range fails the configuration, as it fails Xray's, before the try below: there, where
+        // errors are only logged, it left the configuration without its DNS
+        if (context.RawDnsItem is not { Enabled: true })
+        {
+            CheckFakeIPRanges();
+        }
         try
         {
             var item = context.RawDnsItem;
@@ -61,7 +67,7 @@ public partial class CoreConfigSingboxService
         };
         if (simpleDnsItem.AddCommonHosts == true)
         {
-            hostsDns.predefined = Global.PredefinedHosts;
+            hostsDns.predefined = Global.PredefinedHosts.ToDictionary(kvp => kvp.Key, kvp => kvp.Value.ToList());
         }
 
         if (simpleDnsItem.UseSystemHosts == true)
@@ -145,6 +151,28 @@ public partial class CoreConfigSingboxService
                 fakeip.inet6_range = range6;
             }
             _coreConfig.dns.servers.Add(fakeip);
+        }
+    }
+
+    /// <summary>
+    /// PattN: the ranges GenDnsServers takes, checked as it checks them.
+    /// </summary>
+    private void CheckFakeIPRanges()
+    {
+        var simpleDnsItem = context.SimpleDnsItem;
+        if (simpleDnsItem.FakeIP != true)
+        {
+            return;
+        }
+        if (!FakeIPUtils.TryParseIPv4Range(simpleDnsItem.FakeIPRange, out _, out _))
+        {
+            throw new ArgumentException("Invalid IPv4 FakeIP range.");
+        }
+        if (simpleDnsItem.FakeIPv6 != false && simpleDnsItem.BlockAAAAQuery != true
+            && (!context.IsTunEnabled || TunTakesIPv6())
+            && !FakeIPUtils.TryParseIPv6Range(simpleDnsItem.FakeIPv6Range, out _, out _))
+        {
+            throw new ArgumentException("Invalid IPv6 FakeIP range.");
         }
     }
 

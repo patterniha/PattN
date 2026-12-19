@@ -3,6 +3,23 @@ namespace ServiceLib.Tests.CoreConfig.V2ray;
 public class CoreConfigV2rayTunTests : CoreConfigV2rayServiceTestsBase
 {
     [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task GenerateClientConfigContent_Tun_ShouldKeepRouteOnlyIndependentOfMixed(bool tunRouteOnly)
+    {
+        var config = CoreConfigTestFactory.CreateConfigWithTun(ECoreType.Xray, enableIPv6Address: false);
+        // PattN: unset by default, the TUN following the inbound's Route Only (TunRouteOnlyTests)
+        await config.TunModeItem.XrayRouteOnly.Should().BeNull();
+        config.TunModeItem.XrayRouteOnly = tunRouteOnly;
+        config.Inbound.First().RouteOnly = !tunRouteOnly;
+
+        var cfg = await GenerateConfig(config);
+
+        await cfg.inbounds.Single(i => i.protocol == "tun").sniffing.routeOnly.Should().BeEqualTo(tunRouteOnly);
+        await cfg.inbounds.Single(i => i.protocol == "mixed").sniffing.routeOnly.Should().BeEqualTo(!tunRouteOnly);
+    }
+
+    [Test]
     [Arguments(false)]
     [Arguments(true)]
     public async Task GenerateClientConfigContent_Tun_ShouldRouteIPv6IntoTunnel(bool enableIPv6Address)
@@ -351,6 +368,63 @@ public class CoreConfigV2rayTunTests : CoreConfigV2rayServiceTestsBase
                  })
         {
             await routes.Any(route => route.Contains(IPAddress.Parse(address))).Should().BeTrue();
+        }
+    }
+
+    [Test]
+    public async Task GenerateClientConfigContent_LinuxTun_ShouldDefaultAutoSystemDnsToGatewayOn()
+    {
+        var config = CoreConfigTestFactory.CreateConfigWithTun(ECoreType.Xray, enableIPv6Address: false);
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, "n-main", "main");
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.Xray) with { IsLinux = true };
+
+        var result = new CoreConfigV2rayService(context).GenerateClientConfigContent();
+
+        await result.Success.Should().BeTrue();
+        var cfg = JsonUtils.Deserialize<V2rayConfig>(result.Data!.ToString())!;
+        var tunInbound = cfg.inbounds.FirstOrDefault(i => i.protocol == "tun");
+        await tunInbound.Should().NotBeNull();
+        await tunInbound!.settings.autoSystemDnsToGateway.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task GenerateClientConfigContent_LinuxTun_ShouldHonorAutoSystemDnsToGatewayDisabled()
+    {
+        var config = CoreConfigTestFactory.CreateConfigWithTun(ECoreType.Xray, enableIPv6Address: false);
+        config.TunModeItem.AutoSystemDnsToGateway = false;
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, "n-main", "main");
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.Xray) with { IsLinux = true };
+
+        var result = new CoreConfigV2rayService(context).GenerateClientConfigContent();
+
+        await result.Success.Should().BeTrue();
+        var cfg = JsonUtils.Deserialize<V2rayConfig>(result.Data!.ToString())!;
+        var tunInbound = cfg.inbounds.FirstOrDefault(i => i.protocol == "tun");
+        await tunInbound.Should().NotBeNull();
+        await tunInbound!.settings.autoSystemDnsToGateway.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task TunIPv6AddressPresets_ShouldUseNonULAGlobalScopePrefixes()
+    {
+        // RFC 6724 assigns fc00::/7 (ULA) label 13 while ::/0 has label 1; using ULA on a
+        // TUN interface that owns ::/0 causes Rule 5 to demote IPv6 below IPv4 on dual-stack hosts.
+        var ula = IPNetwork.Parse("fc00::/7");
+        var rfc9637 = IPNetwork.Parse("3fff::/20");
+
+        await Global.TunIPv6Address.Should().NotBeEmpty();
+        foreach (var cidr in Global.TunIPv6Address)
+        {
+            var parts = cidr.Split('/');
+            var addr = IPAddress.Parse(parts[0]);
+            var prefixLength = int.Parse(parts[1]);
+
+            await addr.AddressFamily.Should().BeEqualTo(AddressFamily.InterNetworkV6);
+            await prefixLength.Should().BeLessThanOrEqualTo(126);
+            await ula.Contains(addr).Should().BeFalse();
+            await rfc9637.Contains(addr).Should().BeTrue();
         }
     }
 }

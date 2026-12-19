@@ -244,8 +244,6 @@ public class Routing4Ray
 
 public class RulesItem4Ray
 {
-    public string? type { get; set; } = "field";
-
     public string? port { get; set; }
     public string? network { get; set; }
 

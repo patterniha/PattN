@@ -381,8 +381,10 @@ public class PsiphonServersUpdateTests : IDisposable
     [Test]
     public async Task TheDownloadChecksTheServerAgainstTheRootStoreTheSettingsName()
     {
-        // As every other download (DownloaderHelper): with the Chrome or Mozilla roots chosen, the server's chain must end
-        // at one of them, not at the system's. Here a root of the test's own signs the server's certificate.
+        // The update gives the download the check of every other download (HttpClientHelper):
+        // CertPemManager.ValidateRemoteCertificate, the system's trust and, with the Chrome or Mozilla roots chosen, a
+        // chain that ends at one of them. Here a root of the test's own signs the server's certificate, and the check
+        // given trusts that root alone.
         using var rootKey = RSA.Create(2048);
         var rootRequest = new CertificateRequest("CN=PattN test root", rootKey, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         rootRequest.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
@@ -401,14 +403,21 @@ public class PsiphonServersUpdateTests : IDisposable
         var body = Pack(Entries(60));
         using var server = new TlsListServer(certificate, body);
         var url = $"https://127.0.0.1:{server.Port}/psiphon/web/list";
-        var policy = new X509ChainPolicy { TrustMode = X509ChainTrustMode.CustomRootTrust, RevocationMode = X509RevocationMode.NoCheck };
-        policy.CustomTrustStore.Add(root);
+        RemoteCertificateValidationCallback trustsTheTestRoot = (_, presented, _, _) =>
+        {
+            using var chain = new X509Chain();
+            chain.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust;
+            chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
+            chain.ChainPolicy.CustomTrustStore.Add(root);
+            return presented is X509Certificate2 leaf && chain.Build(leaf);
+        };
 
-        var fetched = await PsiphonServersUpdate.DownloadAsync(null, url, PathOf("tls.bin"), null, chainPolicy: policy);
+        var fetched = await PsiphonServersUpdate.DownloadAsync(null, url, PathOf("tls.bin"), null,
+            certificateCheck: trustsTheTestRoot);
 
         await fetched.NotModified.Should().BeFalse();
         await File.ReadAllBytes(PathOf("tls.bin")).SequenceEqual(body).Should().BeTrue();
-        // Without that root among those trusted, the same server is refused.
+        // Without that check, the system's trust alone refuses the same server.
         var refused = false;
         try
         {

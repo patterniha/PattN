@@ -94,8 +94,8 @@ public partial class CoreConfigV2rayService
                     tunInbound.settings.autoOutboundsInterface = bindInterface;
                 }
                 tunInbound.sniffing = JsonUtils.DeepCopy(inbound.sniffing);
-                // PattN: respect the user's Route Only setting in TUN mode (upstream forces true)
-                // tunInbound.sniffing.routeOnly = true;
+                // PattN: the TUN's own switch, and until it is set the inbound's Route Only (upstream's default is on)
+                tunInbound.sniffing.routeOnly = _config.TunModeItem.XrayRouteOnly ?? inbound.sniffing.routeOnly;
 
                 if (wfpBlocksLeaks)
                 {
@@ -103,7 +103,7 @@ public partial class CoreConfigV2rayService
                 }
                 if (context.IsLinux)
                 {
-                    tunInbound.settings.autoSystemDnsToGateway = true;
+                    tunInbound.settings.autoSystemDnsToGateway = _config.TunModeItem.AutoSystemDnsToGateway;
                 }
 
                 if (_config.TunModeItem.RouteExcludeAddress is { Count: > 0 })

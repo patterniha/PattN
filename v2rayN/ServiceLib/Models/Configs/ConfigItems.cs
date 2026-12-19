@@ -142,6 +142,8 @@ public class TunModeItem
     public bool EnableTun { get; set; }
     public bool AutoRoute { get; set; } = true;
     public bool StrictRoute { get; set; } = true;
+    // PattN: unset, the TUN follows the inbound's Route Only, as it did before it had a switch of its own
+    public bool? XrayRouteOnly { get; set; }
     public string Stack { get; set; }
     public int Mtu { get; set; }
     // PattN: on by default; a saved config holds the value, so existing installs keep theirs
@@ -149,6 +151,7 @@ public class TunModeItem
     public string IcmpRouting { get; set; }
     // PattN: default to Xray's native TUN inbound; sing-box legacy protect is opt-in
     public bool EnableLegacyProtect { get; set; }
+    public bool AutoSystemDnsToGateway { get; set; } = true;
     public string? DnsMode { get; set; }
     public List<string>? RouteExcludeAddress { get; set; }
     public string IPv4Address { get; set; }
@@ -299,11 +302,11 @@ public class SubscriptionWorkflowItem
 {
     public List<string>? SubIds { get; set; }
 
-    public bool UseProxy { get; set; }
+    public bool UseProxy { get; set; } = true;
 
     public bool AutoTestAfterUpdateSubscription { get; set; } = true;
 
-    public bool AutoRemoveInvalidAfterTest { get; set; }
+    public bool AutoRemoveInvalidAfterTest { get; set; } = true;
 
     public bool AutoSortAfterTest { get; set; } = true;
 }

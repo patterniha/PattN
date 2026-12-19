@@ -20,9 +20,9 @@ public partial class UpdateService
     {
         await UpdateFunc(false, string.Format(ResUI.MsgStartUpdating, PsiphonServersName));
         var proxy = blProxy ? await LocalSocksProxyAsync(cancellationToken) : null;
-        var chainPolicy = CertPemManager.Instance.BuildCertificateChainPolicy();
         var result = await PsiphonServersUpdate.RunAsync(
-            (url, file, since, ct) => PsiphonServersUpdate.DownloadAsync(proxy, url, file, since, ct, chainPolicy),
+            (url, file, since, ct) => PsiphonServersUpdate.DownloadAsync(proxy, url, file, since, ct,
+                CertPemManager.Instance.ValidateRemoteCertificate),
             Global.PsiphonServersUrl,
             AetherPaths.ActivePsiphonServersFile,
             Utils.GetTempPath(Utils.GetGuid()),

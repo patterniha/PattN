@@ -1,6 +1,6 @@
 using System.Globalization;
+using System.Net.Security;
 using System.Security.Authentication;
-using System.Security.Cryptography.X509Certificates;
 
 namespace ServiceLib.Aether;
 
@@ -129,10 +129,10 @@ public static class PsiphonServersUpdate
     /// The download of PattN (<see cref="Downloader" />): a GET of <paramref name="url" /> through
     /// <paramref name="proxy" />, or directly without one, with If-Modified-Since, so that a list no newer than the one in
     /// use is not sent again; the body goes into <paramref name="file" />, and the Last-Modified header is when the list
-    /// was published. TLS is 1.2 or 1.3, and the server's certificate is checked against <paramref name="chainPolicy" />
-    /// when given, the root store the settings name, as for every other download (DownloaderHelper). The whole download,
-    /// its body included, gets <paramref name="limit" /> (<see cref="DownloadLimit" /> by default); one that takes longer
-    /// throws a <see cref="TimeoutException" />.
+    /// was published. TLS is 1.2 or 1.3, and the server's certificate is checked by <paramref name="certificateCheck" />
+    /// when given, as every other download checks it with the root store the settings name (HttpClientHelper:
+    /// CertPemManager.ValidateRemoteCertificate). The whole download, its body included, gets <paramref name="limit" />
+    /// (<see cref="DownloadLimit" /> by default); one that takes longer throws a <see cref="TimeoutException" />.
     /// </summary>
     public static async Task<PsiphonListDownload> DownloadAsync(
         IWebProxy? proxy,
@@ -140,7 +140,7 @@ public static class PsiphonServersUpdate
         string file,
         DateTime? ifModifiedSinceUtc,
         CancellationToken ct = default,
-        X509ChainPolicy? chainPolicy = null,
+        RemoteCertificateValidationCallback? certificateCheck = null,
         TimeSpan? limit = null)
     {
         var handler = new SocketsHttpHandler
@@ -150,9 +150,9 @@ public static class PsiphonServersUpdate
             ConnectTimeout = TimeSpan.FromSeconds(30),
         };
         handler.SslOptions.EnabledSslProtocols = SslProtocols.Tls13 | SslProtocols.Tls12;
-        if (chainPolicy != null)
+        if (certificateCheck != null)
         {
-            handler.SslOptions.CertificateChainPolicy = chainPolicy;
+            handler.SslOptions.RemoteCertificateValidationCallback = certificateCheck;
         }
         var allowed = limit ?? DownloadLimit;
         // HttpClient.Timeout ends once the headers are in (ResponseHeadersRead); the body would have no limit.
