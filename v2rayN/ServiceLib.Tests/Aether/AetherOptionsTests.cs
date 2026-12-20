@@ -298,10 +298,11 @@ public class AetherOptionsTests
     [Test]
     public async Task EachFingerprintSendsTheExtensionsOfItsCapturedClientHelloThatBoringSslCanSend()
     {
-        // The types of the extensions of the ClientHellos captured in October 2026, in their order.
+        // The types of the extensions of the ClientHellos captured in October 2026, in their order. Chrome's come
+        // from its ClientHello of December 2026, which asks no padding of the server (October's asked for 6000 bytes).
         var captured = new Dictionary<AetherFingerprint, string>
         {
-            [AetherFingerprint.Chrome] = "aaaa0000000aca34002d001700330005000b0012000dfe0d12e0002bff0144cd00230010001bcaca",
+            [AetherFingerprint.Chrome] = "aaaa0023002d000a0005ff01000000170012001b0033000bca34fe0d001044cd000d002b6a6a",
             [AetherFingerprint.Chrome120] = "eaea00230010002b0000000b000a000dfe0d001b00124469ff010017002d003300053a3a",
             [AetherFingerprint.Firefox] = "00000017ff01000a000b00100005002200120033002b000d001c001bfe0d",
             [AetherFingerprint.SemiPython] = "ff010000000b000a0023001000160017000d002b002d0033",
@@ -317,8 +318,8 @@ public class AetherOptionsTests
             await fingerprint.Sct.Should().BeEqualTo(sent.Contains(0x0012));
             await fingerprint.SessionTicket.Should().BeEqualTo(sent.Contains(0x0023));
             await (fingerprint.CertCompression is not null).Should().BeEqualTo(sent.Contains(0x001b));
-            // An ECH where there is no key to offer is a GREASE one; Chrome's and Firefox's captures went with
-            // Cloudflare's key, Chrome 120's with a GREASE one.
+            // An ECH where there is no key to offer is a GREASE one; Firefox's capture went with Cloudflare's key,
+            // Chrome's and Chrome 120's with a GREASE one.
             await fingerprint.EchGrease.Should().BeEqualTo(sent.Contains(0xfe0d));
             await (fingerprint.TrustAnchors is not null).Should().BeEqualTo(sent.Contains(0xca34));
             await (fingerprint.ServerPadding is not null).Should().BeEqualTo(sent.Contains(0x12e0));
@@ -326,7 +327,7 @@ public class AetherOptionsTests
             await fingerprint.Alps.Should().BeEqualTo(alps);
         }
 
-        // What they carry: compress_certificate, trust_anchors after the two bytes of its length, server_padding.
+        // What they carry: compress_certificate, and trust_anchors after the two bytes of its length.
         await CompressionOf(AetherFingerprint.Chrome).SequenceEqual(CapturedCompression("020002")).Should().BeTrue();
         await CompressionOf(AetherFingerprint.Chrome120).SequenceEqual(CapturedCompression("020002")).Should().BeTrue();
         await CompressionOf(AetherFingerprint.Firefox).SequenceEqual(CapturedCompression("06000100020003")).Should().BeTrue();
@@ -337,7 +338,6 @@ public class AetherOptionsTests
             + "79090804d679090a04d679090b04d679090c04d679090d04d679090f";
         await TrustAnchorsHex(AetherFingerprint.Chrome.TrustAnchors!).Should().BeEqualTo(trustAnchors[4..]);
         await (Convert.ToInt32(trustAnchors[..4], 16) * 2).Should().BeEqualTo(trustAnchors.Length - 4);
-        await AetherFingerprint.Chrome.ServerPadding.Should().BeEqualTo(Convert.ToInt32("1770", 16));
 
         // Chrome has sent its extensions in a new order on each handshake since its version 110, Chrome 120 too;
         // Firefox, Python and Go keep one order, which no capture shows alone.
@@ -378,7 +378,6 @@ public class AetherOptionsTests
                 "--tls-cert-compression", "brotli",
                 "--tls-alps", "new",
                 "--tls-trust-anchors", AetherFingerprint.Chrome.TrustAnchors!,
-                "--tls-server-padding", "6000",
                 "--enable-grease-sigalgs",
                 "--enable-ech-grease",
             ])
