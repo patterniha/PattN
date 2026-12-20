@@ -189,8 +189,10 @@ public partial class CoreConfigContextBuilder
             {
                 try
                 {
-                    IPNetwork2.Parse(addr);
-                    routeExcludeAddressList.Add(addr);
+                    // PattN: both cores get a prefix, without spaces: an address alone stands for itself, not for the
+                    // network of its class IPNetwork2 guesses (all of 188.144.0.0/16 for 188.144.99.0), and sing-box
+                    // refuses an address without a prefix length, or with a space
+                    routeExcludeAddressList.Add(IPNetwork2.Parse(addr.Trim(), CidrGuess.ClassLess).ToString());
                 }
                 catch
                 {
