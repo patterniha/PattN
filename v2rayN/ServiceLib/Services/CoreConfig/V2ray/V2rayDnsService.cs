@@ -494,16 +494,8 @@ public partial class CoreConfigV2rayService
 
         if (simpleDNSItem.UseSystemHosts == true)
         {
-            var systemHosts = Utils.GetSystemHosts();
-            var normalHost = dnsItem.hosts;
-
-            if (normalHost != null && systemHosts?.Count > 0)
-            {
-                foreach (var host in systemHosts)
-                {
-                    normalHost.TryAdd(host.Key, JsonUtils.SerializeToArray(new List<string> { host.Value }));
-                }
-            }
+            // PattN: Xray reads the system hosts file itself when it starts, instead of a copy of it from here
+            dnsItem.useSystemHosts = true;
         }
 
         foreach (var kvp in Utils.ParseHostsToDictionary(simpleDNSItem.Hosts))
@@ -548,26 +540,11 @@ public partial class CoreConfigV2rayService
                 obj = new JsonObject { ["servers"] = JsonUtils.SerializeToNode(servers) };
             }
 
-            // Append to dns settings
+            // PattN: Xray reads the system hosts file itself when it starts, instead of a copy of it from here, which
+            // was left out when the custom DNS had no hosts of its own
             if (item.UseSystemHosts)
             {
-                var systemHosts = Utils.GetSystemHosts();
-                if (systemHosts.Count > 0)
-                {
-                    var normalHost1 = obj["hosts"];
-                    if (normalHost1 != null)
-                    {
-                        foreach (var host in systemHosts)
-                        {
-                            if (normalHost1[host.Key] != null)
-                            {
-                                continue;
-                            }
-
-                            normalHost1[host.Key] = host.Value;
-                        }
-                    }
-                }
+                obj["useSystemHosts"] = true;
             }
             var normalHost = obj["hosts"];
             if (normalHost != null)

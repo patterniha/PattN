@@ -214,6 +214,8 @@ public class Response4Ray
 public class Dns4Ray
 {
     public Dictionary<string, JsonNode>? hosts { get; set; }
+    // PattN: Use System Hosts; Xray reads the system hosts file itself, after hosts
+    public bool? useSystemHosts { get; set; }
     public List<JsonNode> servers { get; set; }
     public bool? serveStale { get; set; }
     public bool? enableParallelQuery { get; set; }
