@@ -1,17 +1,6 @@
 # PattN
 
-v2rayN fork for Iranians
-
-**تغییرات v2rayN:**
-
-* اضافه شدن cipherSuites و فینگرپرینت unsafe در تنظیمات و شیرلینک.
-
-* اضافه شدن هسته‌ی aether
-
-**تغییرات Xray-core:**
-
-* امکان اتصال به کانفیگ‌های غیر رمزنگاری شده برای آدرس‌های عمومی در VLESS و TROJAN
-
+**v2rayN fork for Iranians**
 
 ## حمایت
 
@@ -23,4 +12,6 @@ v2rayN fork for Iranians
 
 `TON (TON)`: UQAc-mZB3y7uxWHKiMmq0ORZEYgycWDWZ4V1k73HsXvTJx-i
 
-@patterniha
+ID: @patterniha
+
+Telegram Channel: https://t.me/patt_channel_x
