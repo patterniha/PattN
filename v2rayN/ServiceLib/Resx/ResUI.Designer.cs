@@ -2464,7 +2464,7 @@ namespace ServiceLib.Resx {
         }
         
         /// <summary>
-        ///   查找类似 The MASQUE SNI must be a domain name such as www.chess.com, a comma-separated list of them, or auto 的本地化字符串。
+        ///   查找类似 The MASQUE SNI must be a domain name such as chatgpt.com, a comma-separated list of them, or auto 的本地化字符串。
         /// </summary>
         public static string MsgAetherInvalidMasqueSni {
             get {
