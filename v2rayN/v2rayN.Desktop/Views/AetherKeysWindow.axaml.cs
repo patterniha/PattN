@@ -1,6 +1,7 @@
 using Avalonia.Controls.Primitives;
 using Avalonia.Data;
 using v2rayN.Desktop.Base;
+using v2rayN.Desktop.Common;
 
 namespace v2rayN.Desktop.Views;
 
@@ -13,6 +14,7 @@ public partial class AetherKeysWindow : WindowBase<AetherKeysViewModel>
     public AetherKeysWindow()
     {
         InitializeComponent();
+        DropDownFit.Attach(cmbFingerprint);
 
         Closed += (_, _) => ViewModel?.OnClosed();
         btnClose.Click += (s, e) => Close();

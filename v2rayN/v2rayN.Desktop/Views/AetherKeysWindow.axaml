@@ -268,7 +268,8 @@
                             Grid.Column="1"
                             Width="400"
                             Margin="{StaticResource Margin4}"
-                            HorizontalAlignment="Left" />
+                            HorizontalAlignment="Left"
+                            MaxDropDownHeight="1000" />
                     </Grid>
 
                     <!--  6. exit-node  -->

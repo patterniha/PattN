@@ -125,7 +125,7 @@ public class AetherKeysTests
                 "aether --register all --tls-ciphers ALL:!aPSK:!ECDSA+SHA1:!3DES --tls-groups X25519MLKEM768:X25519:P-256:P-384 "
                 + $"--tls-sigalgs {AetherFingerprint.Chrome.Sigalgs} --tls-cert-compression brotli --tls-alps new "
                 + $"--tls-trust-anchors {AetherFingerprint.Chrome.TrustAnchors} "
-                + "--enable-grease-sigalgs --enable-ech-grease");
+                + "--enable-grease-sigalgs --enable-ech-grease --disable-extension-permutation");
         await AetherKeys.DefaultApiHost.Should().BeEqualTo("api.devices.cloudflare.com");
         await AetherKeys.FallbackApiHost.Should().BeEqualTo("api.cloudflareclient.com");
         // A plain exit-node.

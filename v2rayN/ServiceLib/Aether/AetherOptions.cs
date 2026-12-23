@@ -565,6 +565,14 @@ public sealed record AetherKeyKind
 /// otherwise a fingerprint with it turns on. The core takes these options from Aether 2.3.10 on, --tls13-ciphers,
 /// --tls-key-shares and --enable-grease-sigalgs from 2.3.8 on (PattNG enums/AetherOption.kt).
 /// </para>
+/// <para>
+/// Each client comes twice. The first keeps BoringSSL's one order of the extensions, the server name first, for Chrome
+/// too, which has sent its own in a new order on each handshake since its version 110. The second, whose type ends in
+/// -shuffle, has the same options but for that order, a new one on each handshake. That leaves the server name to the
+/// second packet of a ClientHello with a post-quantum key share about half the time, and a firewall that looks for an
+/// allowed name in the first packet alone drops that handshake, as one before Cloudflare's MASQUE gateways did in
+/// December 2026.
+/// </para>
 /// </summary>
 public sealed record AetherFingerprint
 {
@@ -595,11 +603,11 @@ public sealed record AetherFingerprint
     /// </para>
     /// <para>
     /// Its signature algorithms after a GREASE value, which BoringSSL sends only when told to: ML-DSA-44, -65 and -87,
-    /// then its eight. Its extensions, all of which BoringSSL sends as Chrome does, Chrome's BoringSSL being the same:
-    /// brotli certificate compression; ALPS for HTTP/2 under the new codepoint; a GREASE ECH; its 28 trust anchors;
-    /// OCSP, signed certificate timestamps and a session ticket; and a new order on each handshake, as Chrome's since
-    /// its version 110. No padding asked of the server: Chrome asks for it only in an experiment that is off by
-    /// default, which its ClientHello of October 2026 was in, for 6000 bytes, and those of December 2026 are not.
+    /// then its eight. Its extensions, all of which BoringSSL sends as Chrome does but for their order, Chrome's
+    /// BoringSSL being the same: brotli certificate compression; ALPS for HTTP/2 under the new codepoint; a GREASE ECH;
+    /// its 28 trust anchors; OCSP, signed certificate timestamps and a session ticket. No padding asked of the server:
+    /// Chrome asks for it only in an experiment that is off by default, which its ClientHello of October 2026 was in,
+    /// for 6000 bytes, and those of December 2026 are not.
     /// </para>
     /// </summary>
     public static readonly AetherFingerprint Chrome = new(
@@ -620,7 +628,7 @@ public sealed record AetherFingerprint
     /// are X25519, P-256 and P-384, none of them post-quantum, with a key share for X25519, which BoringSSL sends of
     /// itself. GREASE as Chrome's, but none among its signature algorithms, which are Chrome's eight without ML-DSA.
     /// Brotli certificate compression, ALPS for HTTP/2 under the old codepoint, a GREASE ECH, OCSP, signed certificate
-    /// timestamps, a session ticket and a new order on each handshake; neither trust anchors nor server padding.
+    /// timestamps and a session ticket; neither trust anchors nor server padding.
     /// </summary>
     public static readonly AetherFingerprint Chrome120 = new(
         "chrome-120",
@@ -662,8 +670,7 @@ public sealed record AetherFingerprint
         keyShares: "X25519MLKEM768:X25519:P-256",
         certCompression: "zlib:brotli:zstd",
         echGrease: true,
-        sessionTicket: false,
-        permuteExtensions: false);
+        sessionTicket: false);
 
     /// <summary>
     /// <para>
@@ -696,8 +703,7 @@ public sealed record AetherFingerprint
         + "rsa_pkcs1_sha512",
         tls13Ciphers: "TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256:TLS_AES_128_GCM_SHA256",
         ocspStapling: false,
-        sct: false,
-        permuteExtensions: false);
+        sct: false);
 
     /// <summary>
     /// <para>
@@ -724,10 +730,19 @@ public sealed record AetherFingerprint
         sigalgs: "mldsa44:mldsa65:mldsa87:rsa_pss_rsae_sha256:ecdsa_secp256r1_sha256:ed25519:rsa_pss_rsae_sha384:"
         + "rsa_pss_rsae_sha512:rsa_pkcs1_sha256:rsa_pkcs1_sha384:rsa_pkcs1_sha512:ecdsa_secp384r1_sha384:"
         + "ecdsa_secp521r1_sha512",
-        sessionTicket: false,
-        permuteExtensions: false);
+        sessionTicket: false);
 
-    public static IReadOnlyList<AetherFingerprint> All { get; } = [Chrome, Chrome120, Firefox, SemiPython, Go];
+    public static readonly AetherFingerprint ChromeShuffle = Chrome.Shuffled();
+    public static readonly AetherFingerprint Chrome120Shuffle = Chrome120.Shuffled();
+    public static readonly AetherFingerprint FirefoxShuffle = Firefox.Shuffled();
+    public static readonly AetherFingerprint SemiPythonShuffle = SemiPython.Shuffled();
+    public static readonly AetherFingerprint GoShuffle = Go.Shuffled();
+
+    public static IReadOnlyList<AetherFingerprint> All { get; } =
+    [
+        Chrome, Chrome120, Firefox, SemiPython, Go,
+        ChromeShuffle, Chrome120Shuffle, FirefoxShuffle, SemiPythonShuffle, GoShuffle,
+    ];
 
     private AetherFingerprint(
         string type,
@@ -745,8 +760,7 @@ public sealed record AetherFingerprint
         bool echGrease = false,
         bool ocspStapling = true,
         bool sct = true,
-        bool sessionTicket = true,
-        bool permuteExtensions = true)
+        bool sessionTicket = true)
     {
         Type = type;
         Ciphers = ciphers;
@@ -764,10 +778,15 @@ public sealed record AetherFingerprint
         OcspStapling = ocspStapling;
         Sct = sct;
         SessionTicket = sessionTicket;
-        PermuteExtensions = permuteExtensions;
     }
 
-    public string Type { get; }
+    /// <summary>The same with its extensions in a new order on each handshake.</summary>
+    private AetherFingerprint Shuffled()
+    {
+        return this with { Type = $"{Type}-shuffle", PermuteExtensions = true };
+    }
+
+    public string Type { get; private init; }
     public string Ciphers { get; }
     public bool Grease { get; }
 
@@ -811,7 +830,7 @@ public sealed record AetherFingerprint
     public bool SessionTicket { get; }
 
     /// <summary>The extensions in a new order on each handshake; without it, --disable-extension-permutation.</summary>
-    public bool PermuteExtensions { get; }
+    public bool PermuteExtensions { get; private init; }
 
     /// <summary>
     /// The core's options for this fingerprint: its TLS 1.2 suites, its TLS 1.3 order where it has one, its groups, its

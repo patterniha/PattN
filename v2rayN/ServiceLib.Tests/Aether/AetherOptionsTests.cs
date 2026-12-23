@@ -280,14 +280,16 @@ public class AetherOptionsTests
                 "09050906090404030503060308070808081a081b081c0809080a080b080408050806040105010601030303010302040205020602",
             [AetherFingerprint.Go] = "0904090509060804040308070805080604010501060105030603",
         };
-        await captured.Keys.ToHashSet().SetEquals(AetherFingerprint.All).Should().BeTrue();
+        await captured.Keys.ToHashSet()
+            .SetEquals(AetherFingerprint.All.Where(it => !it.PermuteExtensions))
+            .Should().BeTrue();
         foreach (var (fingerprint, hex) in captured)
         {
             await SigalgsOf(fingerprint).SequenceEqual(CapturedSigalgs(hex)).Should().BeTrue();
             await fingerprint.GreaseSigalgs.Should().BeEqualTo(Grease(Values(hex)[0]));
         }
         // Only Python's list loses algorithms to BoringSSL: the others keep every one of theirs, GREASE aside.
-        foreach (var fingerprint in AetherFingerprint.All.Where(it => it != AetherFingerprint.SemiPython))
+        foreach (var fingerprint in captured.Keys.Where(it => it != AetherFingerprint.SemiPython))
         {
             var all = Values(captured[fingerprint]).Where(value => !Grease(value));
             await SigalgsOf(fingerprint).SequenceEqual(all).Should().BeTrue();
@@ -308,7 +310,9 @@ public class AetherOptionsTests
             [AetherFingerprint.SemiPython] = "ff010000000b000a0023001000160017000d002b002d0033",
             [AetherFingerprint.Go] = "0000000bff01001700120005000a000d00320010002b0033",
         };
-        await captured.Keys.ToHashSet().SetEquals(AetherFingerprint.All).Should().BeTrue();
+        await captured.Keys.ToHashSet()
+            .SetEquals(AetherFingerprint.All.Where(it => !it.PermuteExtensions))
+            .Should().BeTrue();
         foreach (var (fingerprint, types) in captured)
         {
             var all = Values(types);
@@ -338,12 +342,6 @@ public class AetherOptionsTests
             + "79090804d679090a04d679090b04d679090c04d679090d04d679090f";
         await TrustAnchorsHex(AetherFingerprint.Chrome.TrustAnchors!).Should().BeEqualTo(trustAnchors[4..]);
         await (Convert.ToInt32(trustAnchors[..4], 16) * 2).Should().BeEqualTo(trustAnchors.Length - 4);
-
-        // Chrome has sent its extensions in a new order on each handshake since its version 110, Chrome 120 too;
-        // Firefox, Python and Go keep one order, which no capture shows alone.
-        await AetherFingerprint.All.Where(it => it.PermuteExtensions)
-            .SequenceEqual([AetherFingerprint.Chrome, AetherFingerprint.Chrome120])
-            .Should().BeTrue();
     }
 
     // From PattNG AetherKeysTest; the check of AetherKeys.arguments for every fingerprint goes with AetherKeys.
@@ -356,7 +354,9 @@ public class AetherOptionsTests
         await AetherFingerprint.SemiPython.Grease.Should().BeFalse();
         await AetherFingerprint.Go.Grease.Should().BeFalse();
         // Chrome of today alone sends one among its signature algorithms as well; Chrome 120 did not.
-        await AetherFingerprint.All.Where(it => it.GreaseSigalgs).SequenceEqual([AetherFingerprint.Chrome]).Should().BeTrue();
+        await AetherFingerprint.All.Where(it => it.GreaseSigalgs)
+            .SequenceEqual([AetherFingerprint.Chrome, AetherFingerprint.ChromeShuffle])
+            .Should().BeTrue();
     }
 
     // From PattNG AetherKeysTest.
@@ -380,6 +380,7 @@ public class AetherOptionsTests
                 "--tls-trust-anchors", AetherFingerprint.Chrome.TrustAnchors!,
                 "--enable-grease-sigalgs",
                 "--enable-ech-grease",
+                "--disable-extension-permutation",
             ])
             .Should().BeTrue();
         await AetherFingerprint.Chrome120.Arguments
@@ -390,6 +391,7 @@ public class AetherOptionsTests
                 "--tls-cert-compression", "brotli",
                 "--tls-alps", "old",
                 "--enable-ech-grease",
+                "--disable-extension-permutation",
             ])
             .Should().BeTrue();
         await AetherFingerprint.Firefox.Arguments
@@ -434,6 +436,19 @@ public class AetherOptionsTests
                 "--disable-extension-permutation",
             ])
             .Should().BeTrue();
+        // Shuffled, each is the same without the last, which leaves the core its new order on each handshake.
+        (AetherFingerprint Plain, AetherFingerprint Shuffled)[] pairs =
+        [
+            (AetherFingerprint.Chrome, AetherFingerprint.ChromeShuffle),
+            (AetherFingerprint.Chrome120, AetherFingerprint.Chrome120Shuffle),
+            (AetherFingerprint.Firefox, AetherFingerprint.FirefoxShuffle),
+            (AetherFingerprint.SemiPython, AetherFingerprint.SemiPythonShuffle),
+            (AetherFingerprint.Go, AetherFingerprint.GoShuffle),
+        ];
+        foreach (var (plain, shuffled) in pairs)
+        {
+            await shuffled.Arguments.SequenceEqual(plain.Arguments.SkipLast(1)).Should().BeTrue();
+        }
     }
 
     // From PattNG AetherKeysTest. Its check of the dropdown's labels (Chrome, Firefox, Semi-Python, Go) against this
@@ -441,7 +456,12 @@ public class AetherOptionsTests
     [Test]
     public async Task TheFingerprintListNamesEveryFingerprintInItsOrder()
     {
-        await AetherFingerprint.All.Select(it => it.Type).SequenceEqual(["chrome", "chrome-120", "firefox", "semi-python", "go"]).Should().BeTrue();
+        await AetherFingerprint.All.Select(it => it.Type)
+            .SequenceEqual([
+                "chrome", "chrome-120", "firefox", "semi-python", "go",
+                "chrome-shuffle", "chrome-120-shuffle", "firefox-shuffle", "semi-python-shuffle", "go-shuffle",
+            ])
+            .Should().BeTrue();
         await AetherFingerprint.FromString("semi-python").Should().BeEqualTo(AetherFingerprint.SemiPython);
     }
 }

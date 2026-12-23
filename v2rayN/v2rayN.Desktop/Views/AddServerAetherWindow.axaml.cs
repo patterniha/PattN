@@ -14,6 +14,7 @@ public partial class AddServerAetherWindow : WindowBase<AddServerAetherViewModel
     public AddServerAetherWindow()
     {
         InitializeComponent();
+        DropDownFit.Attach(cmbFingerprint);
         DropDownFit.Attach(cmbPsiphonRegion);
         DropDownFit.Attach(cmbHandshakeVia);
 
