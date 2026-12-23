@@ -1584,7 +1584,8 @@ public sealed partial class V2rayRuntime
     internal static bool AreCoreSettingsOptionsValid(CoreSettingsInput input) =>
         Global.Fingerprints.Contains(input.DefFingerprint ?? string.Empty)
         && (string.IsNullOrEmpty(input.DefUserAgent) || Global.UserAgent.Contains(input.DefUserAgent))
-        && Global.SingboxMuxs.Contains(input.Mux4SboxProtocol ?? string.Empty)
+        // PattN: the mux protocol and the mux limits are unset by default, and a client saves back what it read
+        && (string.IsNullOrEmpty(input.Mux4SboxProtocol) || Global.SingboxMuxs.Contains(input.Mux4SboxProtocol))
         && (string.IsNullOrEmpty(input.Mux4RayXudpProxyUDP443)
             || Global.XudpProxyUDP443Options.Contains(input.Mux4RayXudpProxyUDP443))
         && (string.IsNullOrEmpty(input.FragmentPackets)
@@ -1917,16 +1918,16 @@ public sealed partial class V2rayRuntime
         return result;
     }
 
-    private static bool ValidateCoreSettingsInput(CoreSettingsInput input)
+    internal static bool ValidateCoreSettingsInput(CoreSettingsInput input)
     {
         var fragmentLengths = input.FragmentLengths ?? [];
         var fragmentDelays = input.FragmentDelays ?? [];
         return AreCoreSettingsOptionsValid(input)
             && Global.LogLevels.Contains(input.Loglevel ?? string.Empty, StringComparer.OrdinalIgnoreCase)
-            && input.Mux4RayMaxInnerConns is >= 0 and <= 1024
-            && input.Mux4RayXudpMaxInnerConns is >= 0 and <= 1024
-            && input.Mux4RayMaxReuseTimes is >= 0 and <= 65535
-            && input.Mux4RayXudpMaxReuseTimes is >= 0 and <= 65535
+            && input.Mux4RayMaxInnerConns is null or (>= 0 and <= 1024)
+            && input.Mux4RayXudpMaxInnerConns is null or (>= 0 and <= 1024)
+            && input.Mux4RayMaxReuseTimes is null or (>= 0 and <= 65535)
+            && input.Mux4RayXudpMaxReuseTimes is null or (>= 0 and <= 65535)
             && input.Hy2UpMbps >= 0
             && input.Hy2DownMbps >= 0
             && fragmentLengths.All(value => Utils.TryParseRange(value, 0, int.MaxValue, out _, out _))
