@@ -421,7 +421,7 @@
     <value>Opções</value>
   </data>
   <data name="menuPromotion" xml:space="preserve">
-    <value>Promoção</value>
+    <value>Canal do Telegram</value>
   </data>
   <data name="menuReload" xml:space="preserve">
     <value>Recarregar</value>
@@ -721,7 +721,7 @@
     <value>Ativar multiplexação Mux</value>
   </data>
   <data name="TbSettingsN" xml:space="preserve">
-    <value>Configurações do v2rayN</value>
+    <value>Configurações do PattN</value>
   </data>
   <data name="TbSettingsPass" xml:space="preserve">
     <value>Senha de autenticação</value>
@@ -1777,7 +1777,7 @@ A ação "Obter certificado" pode falhar se for usado um certificado autoassinad
     <value>PreSharedKey</value>
   </data>
   <data name="menuExport2InnerUri" xml:space="preserve">
-    <value>Exportar link de compartilhamento interno do v2rayN para a área de transferência</value>
+    <value>Exportar link de compartilhamento interno do PattN para a área de transferência</value>
   </data>
   <data name="MsgCheckUpdateHasNewVersion" xml:space="preserve">
     <value>Há uma nova versão de {0} disponível: {1}</value>
@@ -1846,7 +1846,7 @@ A ação "Obter certificado" pode falhar se for usado um certificado autoassinad
     <value>Provedor de certificados raiz</value>
   </data>
   <data name="TbRootCertificateProviderTip" xml:space="preserve">
-    <value>Vale só para os downloads e requisições de rede da interface do v2rayN. Não afeta a validação de certificados do núcleo.</value>
+    <value>Vale só para os downloads e requisições de rede da interface do PattN. Não afeta a validação de certificados do núcleo.</value>
   </data>
   <data name="TbProxyDialResolveStrategy" xml:space="preserve">
     <value>Estratégia de resolução na discagem do proxy</value>
@@ -2075,5 +2075,758 @@ A ação "Obter certificado" pode falhar se for usado um certificado autoassinad
   </data>
   <data name="TbRuleFieldAll" xml:space="preserve">
     <value>Todos</value>
+  </data>
+  <data name="TbCipherSuites" xml:space="preserve">
+    <value>Cipher Suites</value>
+  </data>
+  <data name="TbDialMode" xml:space="preserve">
+    <value>dialMode</value>
+  </data>
+  <data name="TbTcpUserTimeout" xml:space="preserve">
+    <value>tcpUserTimeout</value>
+  </data>
+  <data name="TbTcpUserTimeoutHint" xml:space="preserve">
+    <value>Milissegundos (ex.: 10000). Vazio = padrão do sistema.</value>
+  </data>
+  <data name="TbTargetStrategy" xml:space="preserve">
+    <value>targetStrategy</value>
+  </data>
+  <data name="LvOverrideAddress" xml:space="preserve">
+    <value>Substituir endereço</value>
+  </data>
+  <data name="LvOverridePort" xml:space="preserve">
+    <value>Substituir porta</value>
+  </data>
+  <data name="TipOverrideAddress" xml:space="preserve">
+    <value>Deixe em branco para manter o endereço da assinatura</value>
+  </data>
+  <data name="TipOverridePort" xml:space="preserve">
+    <value>Deixe em branco para manter a porta da assinatura</value>
+  </data>
+  <data name="menuRegionalPresetsChina" xml:space="preserve">
+    <value>China</value>
+  </data>
+  <data name="TbEchOutbound" xml:space="preserve">
+    <value>EchOutbound</value>
+  </data>
+  <data name="MsgEchOutboundNeedsEchConfigList" xml:space="preserve">
+    <value>EchOutbound exige EchConfigList</value>
+  </data>
+  <data name="MsgEchOutboundInvalidTag" xml:space="preserve">
+    <value>EchOutbound precisa de uma "tag" que não esteja vazia, não seja direct nem block e não comece com proxy</value>
+  </data>
+  <data name="MsgEchOutboundTagConflict" xml:space="preserve">
+    <value>A tag "{0}" do EchOutbound já é usada por outra saída</value>
+  </data>
+  <data name="MsgAetherConfigSingleProfile" xml:space="preserve">
+    <value>Uma configuração só pode usar um perfil Aether</value>
+  </data>
+  <data name="MsgAetherConfigTwoExits" xml:space="preserve">
+    <value>Aqui, um único núcleo Aether teria de sair por dois caminhos: o mesmo túnel é usado sozinho e atrás do salto de uma cadeia de proxy, atrás de dois saltos diferentes ou com duas configurações diferentes de exit-node</value>
+  </data>
+  <data name="MsgAetherChainOneProfile" xml:space="preserve">
+    <value>Uma cadeia de proxy só pode ter um perfil Aether</value>
+  </data>
+  <data name="MsgAetherChainHopMissing" xml:space="preserve">
+    <value>Não foi possível criar o salto pelo qual o perfil Aether desta cadeia de proxy sai, e o núcleo Aether chegaria à internet sem ele</value>
+  </data>
+  <data name="MsgAetherChainHopGroup" xml:space="preserve">
+    <value>O perfil Aether da cadeia de proxy "{0}" sairia por um grupo de políticas ou por uma cadeia de proxy; coloque um único perfil no lado de entrada dele</value>
+  </data>
+  <data name="MsgAetherInGroupHop" xml:space="preserve">
+    <value>O perfil Aether "{1}" está dentro de "{0}", pelo qual uma cadeia de proxy sai; coloque o perfil Aether na própria cadeia</value>
+  </data>
+  <data name="MsgAetherChainHopDropped" xml:space="preserve">
+    <value>A cadeia de proxy "{0}" contém um perfil Aether e é criada inteira ou não é criada: não foi possível usar "{1}" e, sem ele, a cadeia levaria o tráfego por um caminho mais curto do que o indicado</value>
+  </data>
+  <data name="MsgAetherExitNodeNotFound" xml:space="preserve">
+    <value>Nenhum perfil com o nome "{0}" foi encontrado</value>
+  </data>
+  <data name="MsgAetherExitNodeDuplicate" xml:space="preserve">
+    <value>Foram encontrados dois perfis com o nome "{0}"; renomeie um deles</value>
+  </data>
+  <data name="MsgAetherExitNodeUnusable" xml:space="preserve">
+    <value>O perfil de exit-node "{0}" não fornece nenhuma saída; escolha outro ou freedom</value>
+  </data>
+  <data name="MsgAetherExitNodeEchUnusable" xml:space="preserve">
+    <value>O echOutbound do perfil de exit-node "{0}" não pode ser usado; corrija-o nesse perfil, ou escolha outro ou freedom</value>
+  </data>
+  <data name="MsgAetherListenPortTaken" xml:space="preserve">
+    <value>A porta {0}, de que o núcleo Aether precisa, já é usada pelo próprio aplicativo, por exemplo pelo proxy local; altere a porta de escuta do Aether nas configurações ou as portas do comando</value>
+  </data>
+  <data name="MsgAetherSecondaryPortTaken" xml:space="preserve">
+    <value>Uma entrada desta configuração já escuta na {0}, a terceira porta depois da porta de escuta do Aether, pela qual o núcleo Aether sai; altere a porta de escuta do Aether nas configurações</value>
+  </data>
+  <data name="MsgAetherGroupLeavesOut" xml:space="preserve">
+    <value>O grupo de políticas "{0}" deixa "{1}" de fora: é um segundo perfil Aether com outras configurações, e um núcleo atende um só perfil</value>
+  </data>
+  <data name="MsgAetherConnecting" xml:space="preserve">
+    <value>O núcleo Aether ainda está se conectando</value>
+  </data>
+  <data name="MsgAetherConnected" xml:space="preserve">
+    <value>O núcleo Aether está conectado</value>
+  </data>
+  <data name="MsgAetherCoreStopped" xml:space="preserve">
+    <value>O núcleo Aether parou de funcionar</value>
+  </data>
+  <data name="MsgAetherCoreStoppedNoEchKey" xml:space="preserve">
+    <value>O núcleo Aether parou: o ECH está ativado, mas nenhuma chave ECH utilizável foi encontrada. Sem ela, o nome do servidor teria sido enviado às claras.</value>
+  </data>
+  <data name="MsgAetherCoreStoppedWithError" xml:space="preserve">
+    <value>O núcleo Aether parou de funcionar: {0}</value>
+  </data>
+  <data name="MsgAetherCoreStoppedChainEnded" xml:space="preserve">
+    <value>O Tor ou o Psiphon dentro do túnel Aether terminou, então a conexão foi encerrada: {0}</value>
+  </data>
+  <data name="MsgAetherCoreCannotStart" xml:space="preserve">
+    <value>Não foi possível iniciar o núcleo Aether. No Windows, um aether-core anterior ao 2.3.2 precisa do Microsoft Visual C++ 2015-2022 Redistributable (x64); atualize o aether-core em Verificar atualizações</value>
+  </data>
+  <data name="MsgAetherTemplateExitNodeSelected" xml:space="preserve">
+    <value>Um balanceador ou um observatory desta configuração escolhe as saídas cujas tags começam com {0}, o que incluiria exit-node, a saída pela qual o núcleo Aether sai; altere esse seletor</value>
+  </data>
+  <data name="MsgAetherTestSkipped" xml:space="preserve">
+    <value>Não testado: o perfil Aether em execução ocupa a porta de escuta do Aether</value>
+  </data>
+  <data name="MsgPsiphonServersUpdated" xml:space="preserve">
+    <value>psiphon_servers atualizado: {0} servidores, publicado em {1}</value>
+  </data>
+  <data name="MsgPsiphonServersInvalid" xml:space="preserve">
+    <value>O psiphon_servers baixado não é a lista de servidores assinada do Psiphon; a lista em uso foi mantida</value>
+  </data>
+  <data name="MsgPsiphonServersCurrent" xml:space="preserve">
+    <value>psiphon_servers já está atualizado ({0})</value>
+  </data>
+  <data name="TbSettingsAetherListenPort" xml:space="preserve">
+    <value>Porta de escuta do Aether</value>
+  </data>
+  <data name="TbSettingsAetherListenPortTip" xml:space="preserve">
+    <value>O núcleo também usa as três portas seguintes</value>
+  </data>
+  <data name="FillAetherListenPort" xml:space="preserve">
+    <value>Use uma porta de 1024 a 65532 como porta de escuta do Aether</value>
+  </data>
+  <data name="MsgAetherListenPortLocalProxy" xml:space="preserve">
+    <value>A porta de escuta do Aether e as três portas seguintes não podem incluir as portas locais do PattN: a porta mista e as seis portas seguintes</value>
+  </data>
+  <data name="MsgAetherListenPortInUse" xml:space="preserve">
+    <value>A porta {0}, na qual o núcleo Aether escuta, está ocupada por outro programa ou reservada pelo sistema; altere a porta de escuta do Aether nas configurações ou as portas do comando</value>
+  </data>
+  <data name="MsgAetherSecondaryPortInUse" xml:space="preserve">
+    <value>A porta {0}, a terceira depois da porta de escuta do Aether, que o Xray abre para o núcleo Aether sair, está ocupada por outro programa ou reservada pelo sistema; altere a porta de escuta do Aether nas configurações</value>
+  </data>
+  <data name="MsgRoutingRuleChainHopNotBuilt" xml:space="preserve">
+    <value>Não foi possível criar "{0}" na cadeia da assinatura dele</value>
+  </data>
+  <data name="MsgAetherListenPortInvalid" xml:space="preserve">
+    <value>O comando do perfil Aether manda o núcleo escutar na {0}, que não é uma porta válida (1 a 65535); altere as portas do comando</value>
+  </data>
+  <data name="MsgAetherListenAddressInvalid" xml:space="preserve">
+    <value>O comando do perfil Aether dá a {0} um endereço que o núcleo não aceita; escreva um endereço IP seguido de uma porta, como 127.0.0.1:20808</value>
+  </data>
+  <data name="MsgAetherListenAddressUnreachable" xml:space="preserve">
+    <value>O comando do perfil Aether dá a {0} um endereço ao qual o aplicativo não se conecta: o aplicativo se conecta ao núcleo em 127.0.0.1, então escreva 127.0.0.1, ou 0.0.0.0 para todos os endereços, seguido de uma porta</value>
+  </data>
+  <data name="MsgAetherListenPortShared" xml:space="preserve">
+    <value>O comando do perfil Aether manda o núcleo escutar na {0} com dois dos seus pontos de escuta (um que o comando omite também escuta: o que o aplicativo usa, na porta de escuta do Aether; qualquer outro, na porta padrão do núcleo, 1819, 1820 ou 1821); dê a cada um uma porta própria</value>
+  </data>
+  <data name="MsgRoutingRuleTargetNotFound" xml:space="preserve">
+    <value>Nenhum perfil com o nome "{0}" foi encontrado</value>
+  </data>
+  <data name="MsgRoutingRuleTargetDuplicate" xml:space="preserve">
+    <value>Foram encontrados dois perfis com o nome "{0}"; renomeie um deles</value>
+  </data>
+  <data name="MsgRoutingRuleTargetUnbuilt" xml:space="preserve">
+    <value>Não foi possível criar o perfil "{0}", para o qual uma regra de roteamento envia tráfego; corrija-o ou desative as regras que o usam</value>
+  </data>
+  <data name="MsgFinalOutboundTargetUnbuilt" xml:space="preserve">
+    <value>Não foi possível criar o perfil "{0}", a saída final do roteamento; corrija-o ou escolha outra saída final</value>
+  </data>
+  <data name="menuAddAetherServer" xml:space="preserve">
+    <value>Adicionar uma configuração Aether manualmente</value>
+  </data>
+  <data name="TbAetherRenewKey" xml:space="preserve">
+    <value>Obter novas chaves WARP…</value>
+  </data>
+  <data name="TbAetherProtocol" xml:space="preserve">
+    <value>Protocolo</value>
+  </data>
+  <data name="TbAetherTransport" xml:space="preserve">
+    <value>Transporte</value>
+  </data>
+  <data name="TbAetherMasqueSni" xml:space="preserve">
+    <value>SNI do MASQUE</value>
+  </data>
+  <data name="TbAetherMasqueSniHint" xml:space="preserve">
+    <value>Um nome, uma lista separada por vírgulas ou auto para os nomes da própria Cloudflare; uma varredura preenche o nome que respondeu primeiro</value>
+  </data>
+  <data name="TbAetherFragment" xml:space="preserve">
+    <value>Fragmentar ClientHello</value>
+  </data>
+  <data name="TbAetherFragmentSize" xml:space="preserve">
+    <value>Tamanho do fragmento (bytes)</value>
+  </data>
+  <data name="TbAetherFragmentDelay" xml:space="preserve">
+    <value>Atraso entre fragmentos (ms)</value>
+  </data>
+  <data name="TbAetherEch" xml:space="preserve">
+    <value>Encrypted Client Hello (ECH)</value>
+  </data>
+  <data name="TbAetherEchHint" xml:space="preserve">
+    <value>Oculta o nome do servidor no handshake do MASQUE; sem uma chave utilizável, o Aether não se conecta</value>
+  </data>
+  <data name="TbAetherEchDns" xml:space="preserve">
+    <value>DNS do ECH</value>
+  </data>
+  <data name="TbAetherEchDomain" xml:space="preserve">
+    <value>Domínio do ECH</value>
+  </data>
+  <data name="TbAetherScanMode" xml:space="preserve">
+    <value>Modo de varredura</value>
+  </data>
+  <data name="TbAetherScanTurbo" xml:space="preserve">
+    <value>Turbo</value>
+  </data>
+  <data name="TbAetherScanBalanced" xml:space="preserve">
+    <value>Equilibrado</value>
+  </data>
+  <data name="TbAetherScanThorough" xml:space="preserve">
+    <value>Completo</value>
+  </data>
+  <data name="TbAetherScanVerified" xml:space="preserve">
+    <value>Verificado</value>
+  </data>
+  <data name="TbAetherScanIronclad" xml:space="preserve">
+    <value>Infalível</value>
+  </data>
+  <data name="TbAetherObfuscation" xml:space="preserve">
+    <value>Ofuscação</value>
+  </data>
+  <data name="TbAetherNoizeAuto" xml:space="preserve">
+    <value>Automática</value>
+  </data>
+  <data name="TbAetherNoizeOff" xml:space="preserve">
+    <value>Desativada</value>
+  </data>
+  <data name="TbAetherNoizeLight" xml:space="preserve">
+    <value>Leve</value>
+  </data>
+  <data name="TbAetherNoizeFirewall" xml:space="preserve">
+    <value>Firewall</value>
+  </data>
+  <data name="TbAetherNoizeBalanced" xml:space="preserve">
+    <value>Equilibrada</value>
+  </data>
+  <data name="TbAetherNoizeGfw" xml:space="preserve">
+    <value>GFW</value>
+  </data>
+  <data name="TbAetherNoizeAggressive" xml:space="preserve">
+    <value>Agressiva</value>
+  </data>
+  <data name="TbAetherFingerprint" xml:space="preserve">
+    <value>Fingerprint</value>
+  </data>
+  <data name="TbAetherOpener" xml:space="preserve">
+    <value>Pacote de abertura</value>
+  </data>
+  <data name="TbAetherOpenerAuto" xml:space="preserve">
+    <value>Automático</value>
+  </data>
+  <data name="TbAetherOpenerOff" xml:space="preserve">
+    <value>Desativado</value>
+  </data>
+  <data name="TbAetherOpenerHint" xml:space="preserve">
+    <value>Enviado antes de cada handshake HTTP/3, para que uma rede que corta fluxos UDP desconhecidos o deixe passar como uma chamada</value>
+  </data>
+  <data name="TbAetherIpVersion" xml:space="preserve">
+    <value>Versão do IP</value>
+  </data>
+  <data name="TbAetherExitNode" xml:space="preserve">
+    <value>exit-node</value>
+  </data>
+  <data name="TbAetherExitNodeFreedom" xml:space="preserve">
+    <value>freedom (padrão)</value>
+  </data>
+  <data name="TbAetherExitNodeHint" xml:space="preserve">
+    <value>O núcleo sai pela saída deste perfil, como pelo salto de uma cadeia de proxy; finalMask, dialMode e tcpUserTimeout abaixo valem só para freedom</value>
+  </data>
+  <data name="TbAetherExitFinalMask" xml:space="preserve">
+    <value>JSON bruto do finalMask do exit-node, formato: { FinalMaskObject }</value>
+  </data>
+  <data name="TbAetherExitDialMode" xml:space="preserve">
+    <value>dialMode do exit-node</value>
+  </data>
+  <data name="TbAetherExitTcpUserTimeout" xml:space="preserve">
+    <value>tcpUserTimeout do exit-node</value>
+  </data>
+  <data name="TbLabelNumbered" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="TbAetherPsiphon" xml:space="preserve">
+    <value>Psiphon</value>
+  </data>
+  <data name="TbAetherPsiphonOff" xml:space="preserve">
+    <value>Desativado</value>
+  </data>
+  <data name="TbAetherPsiphonChain" xml:space="preserve">
+    <value>WARP → Psiphon</value>
+  </data>
+  <data name="TbAetherPsiphonReverse" xml:space="preserve">
+    <value>Psiphon → WARP</value>
+  </data>
+  <data name="TbAetherPsiphonOnly" xml:space="preserve">
+    <value>Somente Psiphon</value>
+  </data>
+  <data name="TbAetherHandshakeVia" xml:space="preserve">
+    <value>Handshake pelo Psiphon</value>
+  </data>
+  <data name="TbAetherHandshakeViaOff" xml:space="preserve">
+    <value>Desativado</value>
+  </data>
+  <data name="TbAetherHandshakeViaHint" xml:space="preserve">
+    <value>O Psiphon neste país faz o handshake HTTP/3; depois a conexão passa para a sua linha em velocidade total, e a saída do WARP continua nesse país. O Psiphon de lá precisa alcançar o nó da Cloudflare que a sua linha alcança (a partir do Irã, DE alcança). A conexão demora mais</value>
+  </data>
+  <data name="TbAetherTor" xml:space="preserve">
+    <value>Tor</value>
+  </data>
+  <data name="TbAetherTorOff" xml:space="preserve">
+    <value>Desativado</value>
+  </data>
+  <data name="TbAetherTorChain" xml:space="preserve">
+    <value>WARP → Tor</value>
+  </data>
+  <data name="TbAetherTorReverse" xml:space="preserve">
+    <value>Tor → WARP</value>
+  </data>
+  <data name="TbAetherTorOnly" xml:space="preserve">
+    <value>Somente Tor</value>
+  </data>
+  <data name="TbAetherPsiphonMode" xml:space="preserve">
+    <value>Conexão do Psiphon</value>
+  </data>
+  <data name="TbAetherPsiphonModeAuto" xml:space="preserve">
+    <value>Automática</value>
+  </data>
+  <data name="TbAetherPsiphonModeCdn" xml:space="preserve">
+    <value>Somente CDN fronting</value>
+  </data>
+  <data name="TbAetherPsiphonModeDirect" xml:space="preserve">
+    <value>Somente direta</value>
+  </data>
+  <data name="TbAetherPsiphonTactics" xml:space="preserve">
+    <value>Táticas do Psiphon</value>
+  </data>
+  <data name="TbAetherPsiphonTacticsAuto" xml:space="preserve">
+    <value>Automáticas</value>
+  </data>
+  <data name="TbAetherPsiphonTacticsOff" xml:space="preserve">
+    <value>Desativadas</value>
+  </data>
+  <data name="TbAetherPsiphonTacticsOn" xml:space="preserve">
+    <value>Ativadas</value>
+  </data>
+  <data name="TbAetherPsiphonTacticsHint" xml:space="preserve">
+    <value>Configurações que o Psiphon busca para a sua rede antes de se conectar. Em Automáticas, elas ficam desativadas, pois aqui o Psiphon sempre roda atrás de um proxy</value>
+  </data>
+  <data name="TbAetherPsiphonCdnIps" xml:space="preserve">
+    <value>IPs do CDN fronting</value>
+  </data>
+  <data name="TbAetherPsiphonCdnSni" xml:space="preserve">
+    <value>Nomes de servidor do CDN fronting</value>
+  </data>
+  <data name="TbAetherPsiphonListHint" xml:space="preserve">
+    <value>Separados por vírgulas; deixe em branco para usar a lista integrada</value>
+  </data>
+  <data name="TbAetherPsiphonCdnSets" xml:space="preserve">
+    <value>Listas de servidores de borda da CDN a varrer</value>
+  </data>
+  <data name="TbAetherPsiphonCdnSetsAll" xml:space="preserve">
+    <value>Todas as listas integradas ao Psiphon</value>
+  </data>
+  <data name="TbAetherPsiphonCdnSetsHint" xml:space="preserve">
+    <value>Quais das listas de servidores de borda integradas ao Psiphon a varredura do fronting tenta. Nenhuma marcada significa todas; se houver IPs seus, elas são tentadas depois deles</value>
+  </data>
+  <data name="TbAetherCdnSetCloudflare" xml:space="preserve">
+    <value>Cloudflare</value>
+  </data>
+  <data name="TbAetherCdnSetFastly" xml:space="preserve">
+    <value>Fastly</value>
+  </data>
+  <data name="TbAetherCdnSetCloudfront" xml:space="preserve">
+    <value>CloudFront</value>
+  </data>
+  <data name="TbAetherCdnSetAkamai" xml:space="preserve">
+    <value>Akamai (lista do Psiphon)</value>
+  </data>
+  <data name="TbAetherCdnSetBunny" xml:space="preserve">
+    <value>Bunny (lista do Psiphon)</value>
+  </data>
+  <data name="TbAetherCdnSetVercel" xml:space="preserve">
+    <value>Vercel</value>
+  </data>
+  <data name="TbAetherCdnSetGithub" xml:space="preserve">
+    <value>GitHub</value>
+  </data>
+  <data name="TbAetherCdnSetCurated" xml:space="preserve">
+    <value>Servidores de borda de fronting selecionados</value>
+  </data>
+  <data name="TbAetherCdnSetLegacy" xml:space="preserve">
+    <value>Substituições antigas do Android</value>
+  </data>
+  <data name="TbAetherPsiphonRegion" xml:space="preserve">
+    <value>País de saída</value>
+  </data>
+  <data name="TbAetherPsiphonRegionAny" xml:space="preserve">
+    <value>Qualquer país</value>
+  </data>
+  <data name="TbAetherPsiphonBundledList" xml:space="preserve">
+    <value>Começar pela lista de servidores incluída</value>
+  </data>
+  <data name="TbAetherPsiphonBundledListHint" xml:space="preserve">
+    <value>Ativado: o Psiphon se conecta imediatamente aos servidores de psiphon_servers.dat e só busca uma lista nova quando eles falham. Desativado: ele busca uma lista nova antes da primeira conexão, então a lista precisa estar acessível, como está atrás do WARP</value>
+  </data>
+  <data name="TbAetherClearPsiphon" xml:space="preserve">
+    <value>Limpar dados do Psiphon</value>
+  </data>
+  <data name="TbAetherClearPsiphonHint" xml:space="preserve">
+    <value>Esquece os servidores que o Psiphon aprendeu e as listas que buscou. Na próxima vez, ele começa de novo pela lista incluída, ou por um novo download quando a opção acima está desativada</value>
+  </data>
+  <data name="TbAetherTorBridges" xml:space="preserve">
+    <value>Pontes</value>
+  </data>
+  <data name="TbAetherTorBridgesAuto" xml:space="preserve">
+    <value>Quando o Tor está bloqueado</value>
+  </data>
+  <data name="TbAetherTorBridgesFirst" xml:space="preserve">
+    <value>Desde o início</value>
+  </data>
+  <data name="TbAetherTorBridgesNever" xml:space="preserve">
+    <value>Nunca</value>
+  </data>
+  <data name="TbAetherTorBridgesOwn" xml:space="preserve">
+    <value>Minhas próprias linhas de ponte</value>
+  </data>
+  <data name="TbAetherTorRelays" xml:space="preserve">
+    <value>Fontes de pontes</value>
+  </data>
+  <data name="TbAetherTorRelaysAuto" xml:space="preserve">
+    <value>bridgedb e relays públicos</value>
+  </data>
+  <data name="TbAetherTorRelaysOnly" xml:space="preserve">
+    <value>Somente relays públicos</value>
+  </data>
+  <data name="TbAetherTorRelaysOff" xml:space="preserve">
+    <value>Somente bridgedb</value>
+  </data>
+  <data name="TbAetherTorBridgeLines" xml:space="preserve">
+    <value>Linhas de ponte</value>
+  </data>
+  <data name="TbAetherTorBridgeLinesHint" xml:space="preserve">
+    <value>Uma por linha, como no torrc: obfs4 1.2.3.4:443 FINGERPRINT cert=… iat-mode=0</value>
+  </data>
+  <data name="TbAetherOuterHop" xml:space="preserve">
+    <value>Salto externo</value>
+  </data>
+  <data name="TbAetherInnerHop" xml:space="preserve">
+    <value>Salto interno</value>
+  </data>
+  <data name="TbAetherEndpointHint" xml:space="preserve">
+    <value>Deixe em branco para varrer</value>
+  </data>
+  <data name="TbAetherGoolPeerHint" xml:space="preserve">
+    <value>Deixe em branco para usar o endpoint atribuído pelo WARP</value>
+  </data>
+  <data name="TbAetherNat64" xml:space="preserve">
+    <value>NAT64</value>
+  </data>
+  <data name="TbAetherNat64Hint" xml:space="preserve">
+    <value>Como o WireGuard alcança o seu endpoint. Padrão: por um NAT64 público em NL, GB, FI ou US que o local de saída permita, cujo país se torna a saída. off conecta diretamente; ou informe países (NL,GB) ou prefixos IPv6 /96</value>
+  </data>
+  <data name="TbAetherOtherSettings" xml:space="preserve">
+    <value>Outras configurações</value>
+  </data>
+  <data name="TbAetherDns" xml:space="preserve">
+    <value>DNS dentro do túnel</value>
+  </data>
+  <data name="TbAetherDnsHint" xml:space="preserve">
+    <value>Separados por vírgulas; deixe em branco para 1.1.1.1 e 1.0.0.1</value>
+  </data>
+  <data name="TbAetherExitLoc" xml:space="preserve">
+    <value>Local de saída</value>
+  </data>
+  <data name="TbAetherExitLocHint" xml:space="preserve">
+    <value>DE,SE permite só esses; !IR,RU recusa esses; em branco aceita qualquer um</value>
+  </data>
+  <data name="TbAetherScan" xml:space="preserve">
+    <value>Varrer em busca de um endpoint</value>
+  </data>
+  <data name="TbAetherScanning" xml:space="preserve">
+    <value>Varrendo…</value>
+  </data>
+  <data name="TbAetherScanAnyway" xml:space="preserve">
+    <value>Varrer mesmo assim</value>
+  </data>
+  <data name="TbAetherSaveAnyway" xml:space="preserve">
+    <value>Salvar mesmo assim</value>
+  </data>
+  <data name="MsgAetherScanBlocked" xml:space="preserve">
+    <value>Desconecte o perfil Aether antes de varrer; uma varredura abriria um segundo túnel com a chave da conexão em uso</value>
+  </data>
+  <data name="TbAetherCommand" xml:space="preserve">
+    <value>Comando do Aether</value>
+  </data>
+  <data name="TbAetherCommandCustom" xml:space="preserve">
+    <value>Editado à mão: este comando é executado como está, e as configurações acima não são aplicadas, exceto as do Xray-core</value>
+  </data>
+  <data name="TbAetherUseSettings" xml:space="preserve">
+    <value>Usar as configurações</value>
+  </data>
+  <data name="TbAetherLog" xml:space="preserve">
+    <value>Log</value>
+  </data>
+  <data name="TbAetherLogEmpty" xml:space="preserve">
+    <value>Os resultados da varredura e o estado das chaves WARP aparecem aqui</value>
+  </data>
+  <data name="MsgAetherKeysMissing" xml:space="preserve">
+    <value>Você não tem a chave WARP necessária; obtenha-a primeiro</value>
+  </data>
+  <data name="MsgAetherInvalidMasqueSni" xml:space="preserve">
+    <value>O SNI do MASQUE precisa ser um nome de domínio, como chatgpt.com, uma lista deles separada por vírgulas ou auto</value>
+  </data>
+  <data name="MsgAetherInvalidEndpoint" xml:space="preserve">
+    <value>Use um endereço IP e uma porta, ou deixe o endereço vazio para varrer</value>
+  </data>
+  <data name="MsgAetherInvalidHop" xml:space="preserve">
+    <value>Escreva um endereço e uma porta, como 162.159.192.1:2408</value>
+  </data>
+  <data name="MsgAetherSameHop" xml:space="preserve">
+    <value>Os dois saltos precisam ter endereços diferentes</value>
+  </data>
+  <data name="MsgAetherInvalidFragment" xml:space="preserve">
+    <value>Use um número ou uma faixa, como 16-32: tamanho de 1–4096 bytes, atraso de 0–1000 ms</value>
+  </data>
+  <data name="MsgAetherInvalidDns" xml:space="preserve">
+    <value>Escreva endereços de resolvedores, como 1.1.1.1 ou 10.0.0.1:5353, separados por vírgulas</value>
+  </data>
+  <data name="MsgAetherInvalidExitLoc" xml:space="preserve">
+    <value>Escreva códigos de país de duas letras separados por vírgulas, com um ! no início para recusá-los</value>
+  </data>
+  <data name="MsgAetherInvalidNat64" xml:space="preserve">
+    <value>NAT64 aceita off, os países NL, GB, FI e US ou prefixos IPv6 /96, separados por vírgulas</value>
+  </data>
+  <data name="MsgAetherInvalidEchDns" xml:space="preserve">
+    <value>O DNS do ECH precisa ser udp://IP, tcp://IP ou o endereço https:// de um servidor DNS-over-HTTPS</value>
+  </data>
+  <data name="MsgAetherInvalidEchDomain" xml:space="preserve">
+    <value>O domínio do ECH precisa ser um nome de domínio, como cloudflare-ech.com</value>
+  </data>
+  <data name="MsgAetherPsiphonNeedsMasque" xml:space="preserve">
+    <value>Psiphon → WARP só funciona com o protocolo MASQUE</value>
+  </data>
+  <data name="MsgAetherTorNeedsMasque" xml:space="preserve">
+    <value>Tor → WARP só funciona com o protocolo MASQUE</value>
+  </data>
+  <data name="MsgAetherTorPsiphonConflict" xml:space="preserve">
+    <value>Tor e Psiphon só funcionam juntos com um dentro do túnel e o outro em volta dele</value>
+  </data>
+  <data name="MsgAetherTorBridgesMissing" xml:space="preserve">
+    <value>Escreva pelo menos uma linha de ponte ou escolha outra opção de pontes</value>
+  </data>
+  <data name="MsgAetherNextPortTaken" xml:space="preserve">
+    <value>Com Tor ou Psiphon no caminho, o núcleo também usa as portas depois da porta de escuta do Aether, e nenhuma delas pode ser a porta do proxy local do aplicativo; altere a porta de escuta do Aether nas configurações</value>
+  </data>
+  <data name="MsgAetherInvalidCommand" xml:space="preserve">
+    <value>O comando precisa trazer argumentos para o núcleo Aether, com a porta em que ele escuta depois de --bind</value>
+  </data>
+  <data name="MsgAetherScanStarted" xml:space="preserve">
+    <value>Varrendo em busca de um endpoint…</value>
+  </data>
+  <data name="MsgAetherScanFound" xml:space="preserve">
+    <value>Encontrado: {0}</value>
+  </data>
+  <data name="MsgAetherScanFoundHops" xml:space="preserve">
+    <value>Encontrados: salto externo {0} e salto interno {1}</value>
+  </data>
+  <data name="MsgAetherScanSuccess" xml:space="preserve">
+    <value>Endpoint encontrado</value>
+  </data>
+  <data name="MsgAetherScanFailed" xml:space="preserve">
+    <value>Nenhum endpoint encontrado</value>
+  </data>
+  <data name="MsgAetherScanCancelled" xml:space="preserve">
+    <value>Varredura cancelada</value>
+  </data>
+  <data name="MsgAetherPsiphonCleared" xml:space="preserve">
+    <value>Dados do Psiphon limpos</value>
+  </data>
+  <data name="MsgAetherPsiphonClearFailed" xml:space="preserve">
+    <value>Não foi possível limpar os dados do Psiphon</value>
+  </data>
+  <data name="MsgAetherPsiphonClearBlocked" xml:space="preserve">
+    <value>Desconecte o perfil Aether antes de limpar os dados do Psiphon; a conexão em uso precisa deles</value>
+  </data>
+  <data name="TbPresetDefault" xml:space="preserve">
+    <value>padrão</value>
+  </data>
+  <data name="TbPresetChoose" xml:space="preserve">
+    <value>Escolher um {0} pronto</value>
+  </data>
+  <data name="TbPresetReplace" xml:space="preserve">
+    <value>Substituir</value>
+  </data>
+  <data name="TbPresetReplaceTitle" xml:space="preserve">
+    <value>Substituir o {0}?</value>
+  </data>
+  <data name="TbPresetReplaceMessage" xml:space="preserve">
+    <value>O {0} atual não está na lista e será perdido. Substituí-lo por {1}?</value>
+  </data>
+  <data name="MsgAetherKeyWireguardReady" xml:space="preserve">
+    <value>Chave WireGuard: dispositivo {0}, IPv4 {1}, IPv6 {2}</value>
+  </data>
+  <data name="MsgAetherKeyWireguardMissing" xml:space="preserve">
+    <value>Chave WireGuard: ainda não há; uma é registrada na primeira varredura ou conexão</value>
+  </data>
+  <data name="MsgAetherKeyWireguardInnerReady" xml:space="preserve">
+    <value>Chave WireGuard do salto interno: dispositivo {0}, IPv4 {1}, IPv6 {2}</value>
+  </data>
+  <data name="MsgAetherKeyWireguardInnerMissing" xml:space="preserve">
+    <value>Chave WireGuard do salto interno: ainda não há; uma é registrada na primeira varredura ou conexão</value>
+  </data>
+  <data name="MsgAetherKeyMasqueReady" xml:space="preserve">
+    <value>Chave MASQUE: dispositivo {0}, IPv4 {1}, IPv6 {2}</value>
+  </data>
+  <data name="MsgAetherKeyMasqueMissing" xml:space="preserve">
+    <value>Chave MASQUE: ainda não há; uma é registrada na primeira varredura ou conexão</value>
+  </data>
+  <data name="MsgAetherKeyMasqueInnerReady" xml:space="preserve">
+    <value>Chave MASQUE do salto interno: dispositivo {0}, IPv4 {1}, IPv6 {2}</value>
+  </data>
+  <data name="MsgAetherKeyMasqueInnerMissing" xml:space="preserve">
+    <value>Chave MASQUE do salto interno: ainda não há; uma é registrada na primeira varredura ou conexão</value>
+  </data>
+  <data name="MsgAetherKeyGoolReady" xml:space="preserve">
+    <value>Chave WireGuard over MASQUE: dispositivo {0}, IPv4 {1}, IPv6 {2}</value>
+  </data>
+  <data name="MsgAetherKeyGoolMissing" xml:space="preserve">
+    <value>Chave WireGuard over MASQUE: ainda não há; uma é registrada na primeira varredura ou conexão</value>
+  </data>
+  <data name="MsgAetherKeyOuterReady" xml:space="preserve">
+    <value>Chave do salto externo: dispositivo {0}, IPv4 {1}, IPv6 {2}</value>
+  </data>
+  <data name="MsgAetherKeyOuterMissing" xml:space="preserve">
+    <value>Chave do salto externo: ainda não há; uma é registrada na primeira varredura ou conexão</value>
+  </data>
+  <data name="MsgAetherKeyInnerReady" xml:space="preserve">
+    <value>Chave do salto interno: dispositivo {0}, IPv4 {1}, IPv6 {2}</value>
+  </data>
+  <data name="MsgAetherKeyInnerMissing" xml:space="preserve">
+    <value>Chave do salto interno: ainda não há; uma é registrada na primeira varredura ou conexão</value>
+  </data>
+  <data name="MsgAetherPsiphonUnavailable" xml:space="preserve">
+    <value>O psiphon-tunnel-core não está na pasta do núcleo Aether, então um perfil com Psiphon não consegue se conectar; atualize o aether-core em Verificar atualizações</value>
+  </data>
+  <data name="MsgAetherTorTransportsUnavailable" xml:space="preserve">
+    <value>O lyrebird não está na pasta do núcleo Aether, então não é possível usar pontes do Tor; o Tor só se conecta onde não está bloqueado</value>
+  </data>
+  <data name="MsgAetherCoreUnavailable" xml:space="preserve">
+    <value>O núcleo Aether não está instalado; obtenha o aether-core em Verificar atualizações</value>
+  </data>
+  <data name="TbAetherGetKeys" xml:space="preserve">
+    <value>Obter novas chaves WARP</value>
+  </data>
+  <data name="TbAetherRenewing" xml:space="preserve">
+    <value>Obtendo novas chaves WARP…</value>
+  </data>
+  <data name="TbAetherKeysKind" xml:space="preserve">
+    <value>Obter novas chaves para</value>
+  </data>
+  <data name="TbAetherKeysKindAll" xml:space="preserve">
+    <value>Todas</value>
+  </data>
+  <data name="TbAetherKeysApiAddress" xml:space="preserve">
+    <value>Endereço da API</value>
+  </data>
+  <data name="TbAetherKeysApiAddressHint" xml:space="preserve">
+    <value>Deixe em branco para usar o endereço do nome do servidor da API</value>
+  </data>
+  <data name="TbAetherKeysApiSni" xml:space="preserve">
+    <value>Nome do servidor da API (SNI)</value>
+  </data>
+  <data name="TbAetherKeysApiSniHint" xml:space="preserve">
+    <value>Deixe em branco para usar o host da API</value>
+  </data>
+  <data name="TbAetherKeysApiHost" xml:space="preserve">
+    <value>Host da API</value>
+  </data>
+  <data name="TbAetherKeysApiHostHint" xml:space="preserve">
+    <value>Deixe em branco para usar api.devices.cloudflare.com e depois, se ele não responder e o nome do servidor também estiver em branco, api.cloudflareclient.com. A Cloudflare recusa um nome de servidor diferente do host</value>
+  </data>
+  <data name="TbAetherKeysFragmentHint" xml:space="preserve">
+    <value>Envia em partes o ClientHello das chamadas à API do WARP, para redes que filtram o nome da API</value>
+  </data>
+  <data name="TbAetherKeysEchHint" xml:space="preserve">
+    <value>Oculta o nome do servidor das chamadas à API do WARP; sem uma chave ECH utilizável, nenhuma chave WARP é solicitada</value>
+  </data>
+  <data name="MsgAetherRenewBlocked" xml:space="preserve">
+    <value>Desconecte o perfil Aether antes de obter estas chaves; a conexão em uso precisa delas</value>
+  </data>
+  <data name="TbAetherKeysLogEmpty" xml:space="preserve">
+    <value>As mensagens do núcleo e as chaves WARP aparecem aqui</value>
+  </data>
+  <data name="MsgAetherKeyRenewing" xml:space="preserve">
+    <value>Registrando novas chaves WARP; as chaves em uso continuam valendo até que todas as novas estejam prontas…</value>
+  </data>
+  <data name="MsgAetherKeyRenewed" xml:space="preserve">
+    <value>As novas chaves WARP já estão no lugar e serão usadas a partir da próxima conexão</value>
+  </data>
+  <data name="MsgAetherKeyRenewFailed" xml:space="preserve">
+    <value>Falha ao registrar as novas chaves WARP; as chaves atuais foram mantidas</value>
+  </data>
+  <data name="MsgAetherKeyRenewCancelled" xml:space="preserve">
+    <value>Obtenção de novas chaves WARP cancelada</value>
+  </data>
+  <data name="MsgAetherKeysInvalidApiAddress" xml:space="preserve">
+    <value>O endereço da API precisa ser um endereço IP ou um nome de domínio, com ou sem porta, como 188.114.97.6:443 ou [2606:4700::1]:8443</value>
+  </data>
+  <data name="MsgAetherKeysInvalidApiSni" xml:space="preserve">
+    <value>O nome do servidor da API precisa ser um nome de domínio, como api.devices.cloudflare.com</value>
+  </data>
+  <data name="MsgAetherKeysInvalidApiHost" xml:space="preserve">
+    <value>O host da API precisa ser um nome de domínio, como api.devices.cloudflare.com</value>
+  </data>
+  <data name="MsgAetherKeysInvalidCommand" xml:space="preserve">
+    <value>O comando precisa registrar chaves: --register seguido de all, wg, masque, mim, gool-classic (WARP-in-WARP) ou gool (WireGuard over MASQUE)</value>
+  </data>
+  <data name="MsgCipherSuitesNeedUnsafe" xml:space="preserve">
+    <value>cipherSuites só vale com o fingerprint unsafe. Escolha unsafe ou limpe cipherSuites.</value>
+  </data>
+  <data name="MsgWebsocketAlpnHttp1Only" xml:space="preserve">
+    <value>WebSocket e HTTPUpgrade só se conectam com alpn http/1.1 ou nenhum. Escolha http/1.1 ou deixe alpn vazio.</value>
+  </data>
+  <data name="menuAetherLicenses" xml:space="preserve">
+    <value>Licenças do núcleo Aether</value>
+  </data>
+  <data name="MsgXrayRunCopyFailed" xml:space="preserve">
+    <value>No Windows, o PattN executa o Xray-core como {0}, uma cópia de xray.exe, e não foi possível deixar essa cópia igual a xray.exe: {1}</value>
+  </data>
+  <data name="MsgXrayCopyInUse" xml:space="preserve">
+    <value>O Xray-core não foi atualizado: um Xray ainda está rodando a partir de {0}, como num teste de velocidade ou de latência; atualize de novo quando ele terminar</value>
+  </data>
+  <data name="menuDonate" xml:space="preserve">
+    <value>Doar</value>
+  </data>
+  <data name="TbOk" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="TbCurvePreferences" xml:space="preserve">
+    <value>Curve Preferences</value>
+  </data>
+  <data name="TbEnableSessionResumption" xml:space="preserve">
+    <value>Enable Session Resumption</value>
+  </data>
+  <data name="MsgCurvePreferencesNeedUnsafe" xml:space="preserve">
+    <value>curvePreferences só vale com o fingerprint unsafe. Escolha unsafe ou limpe curvePreferences.</value>
+  </data>
+  <data name="FillCorrectFakeIPv4Range" xml:space="preserve">
+    <value>Insira uma faixa CIDR IPv4 válida com pelo menos dois endereços, por exemplo 198.18.0.0/15.</value>
   </data>
 </root>
