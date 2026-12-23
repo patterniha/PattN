@@ -122,7 +122,7 @@ public class AetherConfigTests
         await outbound.settings.address!.ToString().Should().BeEqualTo(Global.Loopback);
         await outbound.settings.port.Should().BeEqualTo(port);
         await outbound.streamSettings.Should().BeNull();
-        await outbound.mux.enabled.Should().BeFalse();
+        await (outbound.settings.multiplex is null).Should().BeTrue();
     }
 
     // ---- the outbound, the inbound, the rule and the exit-node
@@ -157,7 +157,7 @@ public class AetherConfigTests
 
         var exitNode = g.Outbound(Global.AetherExitNodeTag);
         await exitNode.protocol.Should().BeEqualTo("freedom");
-        await exitNode.mux.Should().BeNull();
+        await (exitNode.settings?.multiplex is null).Should().BeTrue();
         await exitNode.streamSettings.Should().BeNull();
         // After every other outbound.
         await g.Tags.Last().Should().BeEqualTo(Global.AetherExitNodeTag);
@@ -189,7 +189,7 @@ public class AetherConfigTests
         await exitNode["streamSettings"]!["sockopt"]!["dialMode"]!.GetValue<string>().Should().BeEqualTo("code-1");
         // A freedom outbound has no transport to name.
         await exitNode["streamSettings"]!.AsObject().ContainsKey("network").Should().BeFalse();
-        await exitNode.ContainsKey("mux").Should().BeFalse();
+        await (exitNode["settings"]?["multiplex"] is null).Should().BeTrue();
         // The outbound to the core stays as it was: what it reaches is on the loopback address.
         await g.Outbound(Global.ProxyTag).streamSettings.Should().BeNull();
         await g.Core.Exit.Should().BeEqualTo(new AetherExit(Mask, "code-1"));

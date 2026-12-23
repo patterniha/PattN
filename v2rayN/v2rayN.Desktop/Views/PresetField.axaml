@@ -16,7 +16,10 @@
             <Setter Property="Foreground" Value="{DynamicResource ButtonDefaultDisabledForeground}" />
         </Style>
     </UserControl.Styles>
-    <Grid ColumnDefinitions="Auto,Auto,Auto" RowDefinitions="Auto,Auto">
+    <Grid
+        x:Name="gridField"
+        ColumnDefinitions="Auto,Auto,Auto"
+        RowDefinitions="Auto,Auto">
         <TextBox
             x:Name="txtValue"
             Grid.Row="0"

@@ -40,7 +40,7 @@ public partial class CoreConfigSingboxService
         var simpleDnsItem = context.SimpleDnsItem;
         var finalDns = GenBootstrapDns();
 
-        var directDnsList = ParseDnsAddresses(simpleDnsItem.DirectDNS ?? Global.DomainDirectDNSAddress.First());
+        var directDnsList = ParseDnsAddresses(simpleDnsItem.DirectDNS, Global.DomainDirectDNSAddress.First());
         for (var i = 0; i < directDnsList.Count; i++)
         {
             var directDns = directDnsList[i];
@@ -49,7 +49,7 @@ public partial class CoreConfigSingboxService
             directDns.domain_resolver = Global.SingboxLocalDNSTag;
         }
 
-        var remoteDnsList = ParseDnsAddresses(simpleDnsItem.RemoteDNS ?? Global.DomainRemoteDNSAddress.First());
+        var remoteDnsList = ParseDnsAddresses(simpleDnsItem.RemoteDNS, Global.DomainRemoteDNSAddress.First());
         for (var i = 0; i < remoteDnsList.Count; i++)
         {
             var remoteDns = remoteDnsList[i];
@@ -178,7 +178,7 @@ public partial class CoreConfigSingboxService
 
     private Server4Sbox GenBootstrapDns()
     {
-        var finalDns = ParseDnsAddress(context.SimpleDnsItem?.BootstrapDNS ?? Global.DomainPureIPDNSAddress.First());
+        var finalDns = ParseDnsAddresses(context.SimpleDnsItem?.BootstrapDNS, Global.DomainPureIPDNSAddress.First()).First();
         finalDns.tag = Global.SingboxLocalDNSTag;
         _coreConfig.dns ??= new Dns4Sbox();
         _coreConfig.dns.servers ??= [];
@@ -662,16 +662,13 @@ public partial class CoreConfigSingboxService
         };
     }
 
-    private static List<Server4Sbox> ParseDnsAddresses(string addresses)
+    private static List<Server4Sbox> ParseDnsAddresses(string? addresses, string defaultAddress)
     {
-        var servers = new List<Server4Sbox>();
-        var addressList = Utils.String2List(addresses)?.ToList();
-        if (addressList is not { Count: > 0 })
-        {
-            return servers;
-        }
-        servers.AddRange(addressList.Select(ParseDnsAddress).Where(s => s != null));
-        return servers;
+        var servers = (Utils.String2List(addresses) ?? [])
+            .Select(ParseDnsAddress)
+            .OfType<Server4Sbox>()
+            .ToList();
+        return servers.Count > 0 ? servers : [ParseDnsAddress(defaultAddress)!];
     }
 
     private static Server4Sbox? ParseDnsAddress(string address)

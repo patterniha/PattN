@@ -15,6 +15,7 @@ public partial class PresetField : ReactiveUserControl<PresetFieldViewModel>
 {
     private bool _isMultiline;
     private bool _showsText = true;
+    private bool _fillsWidth;
 
     public PresetField()
     {
@@ -70,8 +71,8 @@ public partial class PresetField : ReactiveUserControl<PresetFieldViewModel>
 
     /// <summary>
     /// Whether the field shows its own text box, as it does unless told otherwise. Without it, where the window edits the
-    /// text in a box of its own (AddServerWindow's finalMask, in a flyout), the arrow stands alone and the name of the
-    /// preset the text holds sits beside it, so both are in sight while the flyout is closed.
+    /// text in a box of its own (AddServerWindow's finalMask, in an expander), the arrow stands alone and the name of the
+    /// preset the text holds sits beside it, so both are in sight while the expander is closed.
     /// </summary>
     public bool ShowsText
     {
@@ -84,6 +85,22 @@ public partial class PresetField : ReactiveUserControl<PresetFieldViewModel>
             Grid.SetColumn(txtHeld, value ? 0 : 2);
             Grid.SetColumnSpan(txtHeld, value ? 3 : 1);
             txtHeld.VerticalAlignment = value ? VerticalAlignment.Top : VerticalAlignment.Center;
+        }
+    }
+
+    /// <summary>
+    /// Whether the text takes the width its place gives it, as the other fields of AddServerWindow do, where a field of
+    /// 400 px would have its arrow cut off in a narrow window; unless told otherwise, it is 400 px wide.
+    /// </summary>
+    public bool FillsWidth
+    {
+        get => _fillsWidth;
+        set
+        {
+            _fillsWidth = value;
+            gridField.ColumnDefinitions[0].Width = value ? GridLength.Star : GridLength.Auto;
+            txtValue.Width = value ? double.NaN : 400;
+            txtValue.HorizontalAlignment = value ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
         }
     }
 

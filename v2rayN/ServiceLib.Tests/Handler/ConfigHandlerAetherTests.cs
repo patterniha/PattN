@@ -135,7 +135,7 @@ public class ConfigHandlerAetherTests
         profile.EchConfigList = "cloudflare-ech.com+https://1.1.1.1/dns-query";
         profile.EchOutbound = """{"tag": "ech-out", "protocol": "freedom"}""";
         profile.VerifyPeerCertByName = "name.example";
-        profile.MuxEnabled = true;
+        profile.SetMuxExtra(new MuxExtraItem { Xray = new() { Enabled = true }, SingBox = new() { Enabled = true } });
         profile.SetTransportExtra(new TransportExtraItem { Host = "host.example", Path = "/ws" });
         // What it keeps beside its Aether settings: the exit-node's finalMask, dialMode and tcpUserTimeout, its outbound's
         // targetStrategy.
@@ -181,7 +181,7 @@ public class ConfigHandlerAetherTests
         {
             await value.IsNullOrEmpty().Should().BeTrue().Because($"{name}: {value}");
         }
-        await stored.MuxEnabled.Should().BeNull();
+        await (stored.GetMuxExtra() == new MuxExtraItem()).Should().BeTrue();
         await stored.EnableSessionResumption.Should().BeFalse();
         await (stored.GetTransportExtra() == new TransportExtraItem()).Should().BeTrue();
 

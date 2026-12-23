@@ -75,7 +75,8 @@ public partial class CoreConfigV2rayService
         try
         {
             var protocolExtra = _node.GetProtocolExtra();
-            var muxEnabled = _node.MuxEnabled ?? false;
+            var muxItem = _node.GetMuxExtra()?.Xray ?? new();
+            var muxEnabled = muxItem.Enabled ?? false;
             var outboundSettings = outbound.settings;
             switch (_node.ConfigType)
             {
@@ -95,7 +96,7 @@ public partial class CoreConfigV2rayService
                             outboundSettings.security = Global.DefaultSecurity;
                         }
 
-                        FillOutboundMux(outbound, muxEnabled, muxEnabled);
+                        FillOutboundMux(outboundSettings, muxEnabled, muxEnabled);
                         break;
                     }
                 case EConfigType.Shadowsocks:
@@ -108,8 +109,6 @@ public partial class CoreConfigV2rayService
                         outboundSettings.uot = protocolExtra.Uot == true ? true : null;
 
                         outboundSettings.ota = false;
-
-                        FillOutboundMux(outbound);
                         break;
                     }
                 case EConfigType.SOCKS:
@@ -123,8 +122,6 @@ public partial class CoreConfigV2rayService
                             outboundSettings.pass = _node.Password;
                             outboundSettings.email = Global.UserEMail;
                         }
-
-                        FillOutboundMux(outbound);
                         break;
                     }
                 case EConfigType.HTTP:
@@ -144,8 +141,6 @@ public partial class CoreConfigV2rayService
                             outboundSettings.pass = _node.Password;
                             outboundSettings.email = Global.UserEMail;
                         }
-
-                        FillOutboundMux(outbound);
                         break;
                     }
                 case EConfigType.VLESS:
@@ -158,12 +153,12 @@ public partial class CoreConfigV2rayService
 
                         if (protocolExtra.Flow.IsNullOrEmpty())
                         {
-                            FillOutboundMux(outbound, muxEnabled, muxEnabled);
+                            FillOutboundMux(outboundSettings, muxEnabled, muxEnabled);
                         }
                         else
                         {
                             outboundSettings.flow = protocolExtra.Flow;
-                            FillOutboundMux(outbound, false, muxEnabled);
+                            FillOutboundMux(outboundSettings, false, muxEnabled);
                         }
                         break;
                     }
@@ -174,8 +169,6 @@ public partial class CoreConfigV2rayService
                         outboundSettings.password = _node.Password;
 
                         outboundSettings.ota = false;
-
-                        FillOutboundMux(outbound);
                         break;
                     }
                 case EConfigType.Hysteria2:
@@ -237,24 +230,33 @@ public partial class CoreConfigV2rayService
         }
     }
 
-    private void FillOutboundMux(Outbounds4Ray outbound, bool enabledTCP = false, bool enabledUDP = false)
+    private void FillOutboundMux(Outboundsettings4Ray setting, bool enabledTCP = false, bool enabledUDP = false)
     {
         try
         {
-            outbound.mux.enabled = false;
-            outbound.mux.concurrency = -1;
+            if (!enabledTCP && !enabledUDP)
+            {
+                setting.multiplex = null;
+                return;
+            }
 
+            var muxItem = _node.GetMuxExtra()?.Xray ?? new();
+            var multiplex = new Mux4Ray
+            {
+                enabled = true,
+            };
             if (enabledTCP)
             {
-                outbound.mux.enabled = true;
-                outbound.mux.concurrency = _config.Mux4RayItem.Concurrency;
+                multiplex.maxInnerConns = muxItem.MaxInnerConns;
+                multiplex.maxReuseTimes = muxItem.MaxReuseTimes;
             }
-            else if (enabledUDP)
+            if (enabledUDP)
             {
-                outbound.mux.enabled = true;
-                outbound.mux.xudpConcurrency = _config.Mux4RayItem.XudpConcurrency;
-                outbound.mux.xudpProxyUDP443 = _config.Mux4RayItem.XudpProxyUDP443;
+                multiplex.xudpMaxInnerConns = muxItem.XudpMaxInnerConns;
+                multiplex.xudpProxyUDP443 = muxItem.XudpProxyUDP443;
+                multiplex.xudpMaxReuseTimes = muxItem.XudpMaxReuseTimes;
             }
+            setting.multiplex = multiplex;
         }
         catch (Exception ex)
         {
@@ -518,7 +520,6 @@ public partial class CoreConfigV2rayService
                     }
 
                     streamSettings.xhttpSettings = xhttpSettings;
-                    FillOutboundMux(outbound);
 
                     break;
 
@@ -609,7 +610,6 @@ public partial class CoreConfigV2rayService
                     }
 
                     streamSettings.xdriveSettings = xdriveSettings;
-                    FillOutboundMux(outbound, true, true);
                     break;
 
                 case "hysteria":

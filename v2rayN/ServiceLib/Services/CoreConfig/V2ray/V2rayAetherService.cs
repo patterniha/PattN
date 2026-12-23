@@ -100,7 +100,6 @@ public partial class CoreConfigV2rayService
         outbound.protocol = Global.ProtocolTypes[EConfigType.Aether];
         outbound.settings.address = Global.Loopback;
         outbound.settings.port = AetherCore.Of(_node, AetherListenPort).Port;
-        FillOutboundMux(outbound);
         outbound.streamSettings = null;
     }
 
