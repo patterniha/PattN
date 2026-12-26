@@ -660,13 +660,13 @@ package_binary() {
 
   mkdir -p "$workdir/debian"
   cat > "$workdir/debian/control" <<EOF
-Source: v2rayn
+Source: pattn
 Section: net
 Priority: optional
-Maintainer: 2dust <noreply@github.com>
+Maintainer: patterniha <noreply@github.com>
 Standards-Version: 4.7.0
 
-Package: v2rayn
+Package: pattn
 Architecture: ${deb_arch}
 Description: PattN
 EOF
@@ -705,15 +705,19 @@ EOF
     final_depends="${extra_depends}"
   fi
 
+  # PattN: a package name of its own. 2dust's v2rayn is another program, and tools like deb-get tell packages apart by
+  # name. Both use /opt/v2rayN and /usr/bin/v2rayn, so installing this one removes v2rayn (2dust's or an older PattN)
   cat > "$debian_dir/control" <<EOF
-Package: v2rayn
+Package: pattn
 Version: ${VERSION}
 Architecture: ${deb_arch}
-Maintainer: 2dust <noreply@github.com>
+Maintainer: patterniha <noreply@github.com>
 Homepage: https://github.com/patterniha/PattN
 Section: net
 Priority: optional
 Depends: ${final_depends}
+Conflicts: v2rayn
+Replaces: v2rayn
 Description: PattN (Avalonia) GUI client for Linux
  Support vless / vmess / Trojan / http / socks / Anytls / Hysteria2 /
  Shadowsocks / tuic / WireGuard.
