@@ -349,8 +349,9 @@ public class CoreConfigSingboxOutboundTests : CoreConfigSingboxServiceTestsBase
         var result = new CoreConfigSingboxService(context).GenerateClientConfigContent();
 
         await result.Success.Should().BeTrue().Because($"ret msg: {result.Msg}");
-        var cfg = JsonUtils.Deserialize<SingboxConfig>(result.Data!.ToString())!;
-        var tls = cfg.outbounds.First(o => o.tag == Global.ProxyTag).tls!;
-        await (tls.fragment != null).Should().BeEqualTo(expected);
+        // PattN: as written for sing-box, which takes no object (TlsFragmentTests)
+        var tls = JsonUtils.ParseJson(result.Data!.ToString())!["outbounds"]!.AsArray()
+            .First(o => o!["tag"]?.GetValue<string>() == Global.ProxyTag)!["tls"]!;
+        await (tls["record_fragment"] != null).Should().BeEqualTo(expected);
     }
 }
