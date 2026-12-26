@@ -1,4 +1,6 @@
 #!/bin/bash
+# PattN: stop at the first command that fails, so that no package goes out without a file
+set -e
 
 Arch="$1"
 OutputPath="$2"

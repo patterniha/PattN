@@ -417,15 +417,17 @@ populate_assets_netcore_mode() {
 
   mkdir -p "$outroot/bin/xray" "$outroot/bin/sing_box"
 
+  # PattN: stop when a download fails, so that no package goes out without a core or a rule file. The calls have no
+  # "|| ...", because that switches "set -e" off inside the function, and a file that failed would go unnoticed
   if [[ "$WITH_CORE" == "xray" || "$WITH_CORE" == "both" ]]; then
-    download_xray "$outroot/bin/xray" || echo "[!] xray download failed (skipped)"
+    download_xray "$outroot/bin/xray"
   fi
 
   if [[ "$WITH_CORE" == "sing-box" || "$WITH_CORE" == "both" ]]; then
-    download_singbox "$outroot/bin/sing_box" || echo "[!] sing-box download failed (skipped)"
+    download_singbox "$outroot/bin/sing_box"
   fi
 
-  download_geo_assets "$outroot" || echo "[!] Geo rules download failed (skipped)"
+  download_geo_assets "$outroot"
 }
 
 stage_runtime_assets() {
@@ -437,8 +439,8 @@ stage_runtime_assets() {
     if populate_assets_zip_mode "$outroot"; then
       # PattN: the core-bin bundle ships upstream Xray; replace it with patterniha/Xray-core
       download_xray "$outroot/bin/xray" || { echo "[!] PattN: failed to fetch patterniha/Xray-core, aborting"; return 1; }
-      # PattN: replace bundled geo files with FDeghy's + Iran rule-sets
-      download_geo_assets "$outroot" || echo "[!] Geo rules download failed (kept bundle defaults)"
+      # PattN: replace bundled geo files with FDeghy's + Iran rule-sets (no "|| ...": see populate_assets_netcore_mode)
+      download_geo_assets "$outroot"
       echo "[*] Using v2rayN bundle bin assets."
     else
       echo "[*] Bundle failed, fallback to separate core + rules."
