@@ -26,6 +26,8 @@ public record CoreConfigContext
     public bool IsMacOS { get; init; }
     public bool IsLinux { get; init; }
 
+    public SemanticVersion CoreVersion { get; init; } = SemanticVersion.Zero;
+
     // Defaults to true so that a context built without this flag keeps routing IPv6 into the
     // tunnel; only a positive detection of the host having no global IPv6 address turns it off.
     // PattN: the Xray TUN ignores it on Windows with strict route, where EnableIPv6Address decides (GenInbounds).

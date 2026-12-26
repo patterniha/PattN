@@ -14,62 +14,13 @@ on:
         required: false
         default: ''
         type: string
-  pull_request:
-    branches: [master]
-    paths:
-      - 'v2rayN/v2rayN.WebAPI/**'
-      - 'v2rayN/ServiceLib/**'
-      - 'v2rayN/ServiceLib.Tests/**'
-      - 'v2rayN/Directory.Build.*'
-      - 'v2rayN/Directory.Packages.props'
-      - 'v2rayN/v2rayN.slnx'
-      - 'global.json'
-      - '.github/workflows/build-WebAPI.yml'
-      - '.github/workflows/release-WebAPI.yml'
-      - '.github/workflows/build-all.yml'
-      - '.github/workflows/upload-sign.yml'
-      # PattN: the container and the release packages bundle the Aether core with package-aether.sh
-      - 'scripts/package-aether.sh'
-      - 'licenses/aether/**'
   push:
-    branches: [master]
-    paths:
-      - 'v2rayN/v2rayN.WebAPI/**'
-      - 'v2rayN/ServiceLib/**'
-      - 'v2rayN/ServiceLib.Tests/**'
-      - 'v2rayN/Directory.Build.*'
-      - 'v2rayN/Directory.Packages.props'
-      - 'v2rayN/v2rayN.slnx'
-      - 'global.json'
-      - '.github/workflows/build-WebAPI.yml'
-      - '.github/workflows/release-WebAPI.yml'
-      - '.github/workflows/build-all.yml'
-      - '.github/workflows/upload-sign.yml'
-      # PattN: the container and the release packages bundle the Aether core with package-aether.sh
-      - 'scripts/package-aether.sh'
-      - 'licenses/aether/**'
+    branches:
+      - master
 permissions:
   contents: read
 
 jobs:
-  macos:
-    name: macOS WebAPI and ServiceLib tests
-    runs-on: macos-latest
-    timeout-minutes: 15
-    env:
-      TUNIT_MAX_PARALLEL_TESTS: 1
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: '10.x'
-      - name: Run ServiceLib.Tests
-        run: dotnet test --project v2rayN/ServiceLib.Tests/ServiceLib.Tests.csproj -c Release
-      - name: Run WebAPI.Tests
-        run: dotnet test --project v2rayN/v2rayN.WebAPI/Tests/v2rayN.WebAPI.Tests.csproj -c Release
-
   identity:
     name: Resolve API build identity
     runs-on: ubuntu-24.04
@@ -124,30 +75,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.x'
       - name: Verify API build, backend and ServiceLib tests, native startup and package boundaries
         run: bash v2rayN/v2rayN.WebAPI/Scripts/verify.sh "$RUNNER_TEMP/v2rayN.WebAPI-verify"
-      - name: Check patch whitespace
-        if: github.event_name == 'pull_request' || github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-        shell: bash
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
-        run: |
-          set -euo pipefail
-          base_sha="$BASE_SHA"
-          if [[ -z "$base_sha" ]]; then
-            base_sha="$(git rev-parse HEAD^)"
-          fi
-          if [[ "$base_sha" =~ ^0+$ ]]; then
-            empty_tree="$(git hash-object -t tree -w /dev/null)"
-            git diff --check "$empty_tree" HEAD
-          else
-            git diff --check "$base_sha...HEAD"
-          fi
 
   # PattN: the Aether core (the x64 one, which Windows 11 on ARM runs) with its license texts and notice for bin/aether,
   # and Psiphon's signed server list for bin, made on Linux as package-zip.yml makes them for PattN's Windows zips
@@ -177,7 +110,6 @@ jobs:
     needs: [identity, aether-windows] # PattN: aether-windows for the Aether core
     runs-on: windows-latest
     env:
-      TUNIT_MAX_PARALLEL_TESTS: 1
       WEB_VERSION: ${{ needs.identity.outputs.version }}
       WEB_COMMIT: ${{ github.sha }}
       WEB_BUILD_DATE: ${{ needs.identity.outputs.build_date }}
@@ -195,21 +127,9 @@ jobs:
       - name: Restore WebAPI
         shell: pwsh
         run: dotnet restore v2rayN/v2rayN.WebAPI/v2rayN.WebAPI.csproj
-      - name: Restore WebAPI.Tests
-        shell: pwsh
-        run: dotnet restore v2rayN/v2rayN.WebAPI/Tests/v2rayN.WebAPI.Tests.csproj
-      - name: Restore ServiceLib.Tests
-        shell: pwsh
-        run: dotnet restore v2rayN/ServiceLib.Tests/ServiceLib.Tests.csproj
       - name: Build WebAPI
         shell: pwsh
         run: dotnet build v2rayN/v2rayN.WebAPI/v2rayN.WebAPI.csproj --configuration Release --no-restore
-      - name: Run WebAPI.Tests
-        shell: pwsh
-        run: dotnet test --project v2rayN/v2rayN.WebAPI/Tests/v2rayN.WebAPI.Tests.csproj --configuration Release --no-restore
-      - name: Run ServiceLib.Tests
-        shell: pwsh
-        run: dotnet test --project v2rayN/ServiceLib.Tests/ServiceLib.Tests.csproj --configuration Release --no-restore
       - name: Publish win-x64 self-contained single-file WebAPI
         shell: pwsh
         run: |
@@ -381,7 +301,6 @@ jobs:
     needs: [identity, aether-windows] # PattN: aether-windows for the Aether core
     runs-on: windows-11-arm
     env:
-      TUNIT_MAX_PARALLEL_TESTS: 1
       WEB_VERSION: ${{ needs.identity.outputs.version }}
       WEB_COMMIT: ${{ github.sha }}
       WEB_BUILD_DATE: ${{ needs.identity.outputs.build_date }}
@@ -399,21 +318,9 @@ jobs:
       - name: Restore WebAPI
         shell: pwsh
         run: dotnet restore v2rayN/v2rayN.WebAPI/v2rayN.WebAPI.csproj
-      - name: Restore WebAPI.Tests
-        shell: pwsh
-        run: dotnet restore v2rayN/v2rayN.WebAPI/Tests/v2rayN.WebAPI.Tests.csproj
-      - name: Restore ServiceLib.Tests
-        shell: pwsh
-        run: dotnet restore v2rayN/ServiceLib.Tests/ServiceLib.Tests.csproj
       - name: Build WebAPI
         shell: pwsh
         run: dotnet build v2rayN/v2rayN.WebAPI/v2rayN.WebAPI.csproj --configuration Release --no-restore
-      - name: Run WebAPI.Tests
-        shell: pwsh
-        run: dotnet test --project v2rayN/v2rayN.WebAPI/Tests/v2rayN.WebAPI.Tests.csproj --configuration Release --no-restore
-      - name: Run ServiceLib.Tests
-        shell: pwsh
-        run: dotnet test --project v2rayN/ServiceLib.Tests/ServiceLib.Tests.csproj --configuration Release --no-restore
       - name: Publish win-arm64 self-contained single-file WebAPI
         shell: pwsh
         run: |

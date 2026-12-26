@@ -284,7 +284,9 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
             }
             ApplyOutboundBindInterface();
             ApplyOutboundSendThrough();
-            var coreConfigContent = ApplyCustomOutboundReplace();
+            var coreConfigObject = ApplyCompatPatch();
+            // PattN: as text, which the parts below work on
+            var coreConfigContent = JsonUtils.Serialize(ApplyCustomOutboundReplace(coreConfigObject));
             // PattN: the ECH outbounds go after every other outbound
             var echOutboundError = AppendEchOutbounds(ref coreConfigContent);
             if (echOutboundError != null)
@@ -391,7 +393,9 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
             ApplyOutboundBindInterface();
             ApplyOutboundSendThrough();
 
-            var coreConfigContent = ApplyCustomOutboundReplace();
+            var coreConfigObject = ApplyCompatPatch();
+            // PattN: as text, which the parts below work on
+            var coreConfigContent = JsonUtils.Serialize(ApplyCustomOutboundReplace(coreConfigObject));
             // PattN: the ECH outbounds go after every other outbound
             var echOutboundError = AppendEchOutbounds(ref coreConfigContent);
             if (echOutboundError != null)
@@ -421,4 +425,19 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
     }
 
     #endregion public gen function
+
+    private string ApplyFinalConfigModifiers()
+    {
+        ApplyOutboundBindInterface();
+        ApplyOutboundSendThrough();
+
+        var coreConfigObject = ApplyCompatPatch();
+
+        coreConfigObject = ApplyCustomOutboundReplace(coreConfigObject);
+
+        coreConfigObject = ApplyFullConfigTemplate(coreConfigObject);
+
+        return JsonUtils.Serialize(coreConfigObject);
+    }
+
 }

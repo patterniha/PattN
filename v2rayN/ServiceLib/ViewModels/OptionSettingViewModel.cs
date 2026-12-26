@@ -95,7 +95,6 @@ public partial class OptionSettingViewModel : MyReactiveObject, ICloseable
     [Reactive] public partial bool TunAutoRoute { get; set; }
     [Reactive] public partial bool TunStrictRoute { get; set; }
     [Reactive] public partial bool XrayRouteOnly { get; set; }
-    [Reactive] public partial string TunStack { get; set; }
     [Reactive] public partial int TunMtu { get; set; }
     [Reactive] public partial bool TunEnableIPv6Address { get; set; }
     [Reactive] public partial string TunIcmpRouting { get; set; }
@@ -104,6 +103,7 @@ public partial class OptionSettingViewModel : MyReactiveObject, ICloseable
     [Reactive] public partial string TunRouteExcludeAddress { get; set; }
     [Reactive] public partial string TunIPv4Address { get; set; }
     [Reactive] public partial string TunIPv6Address { get; set; }
+    [Reactive] public partial bool TunEnableBridge { get; set; }
 
     #endregion Tun mode
 
@@ -225,7 +225,6 @@ public partial class OptionSettingViewModel : MyReactiveObject, ICloseable
         TunStrictRoute = _config.TunModeItem.StrictRoute;
         // PattN: unset, the switch shows the inbound's Route Only, which the TUN follows until this window saves it
         XrayRouteOnly = _config.TunModeItem.XrayRouteOnly ?? inbound.RouteOnly;
-        TunStack = _config.TunModeItem.Stack;
         TunMtu = _config.TunModeItem.Mtu;
         TunEnableIPv6Address = _config.TunModeItem.EnableIPv6Address;
         TunIcmpRouting = _config.TunModeItem.IcmpRouting;
@@ -234,6 +233,7 @@ public partial class OptionSettingViewModel : MyReactiveObject, ICloseable
         TunRouteExcludeAddress = Utils.List2String(_config.TunModeItem.RouteExcludeAddress, true);
         TunIPv4Address = _config.TunModeItem.IPv4Address;
         TunIPv6Address = _config.TunModeItem.IPv6Address;
+        TunEnableBridge = _config.TunModeItem.EnableBridge;
 
         #endregion Tun mode
 
@@ -409,7 +409,6 @@ public partial class OptionSettingViewModel : MyReactiveObject, ICloseable
         _config.TunModeItem.AutoRoute = TunAutoRoute;
         _config.TunModeItem.StrictRoute = TunStrictRoute;
         _config.TunModeItem.XrayRouteOnly = XrayRouteOnly;
-        _config.TunModeItem.Stack = TunStack;
         _config.TunModeItem.Mtu = TunMtu;
         _config.TunModeItem.EnableIPv6Address = TunEnableIPv6Address;
         _config.TunModeItem.IcmpRouting = TunIcmpRouting;
@@ -418,6 +417,7 @@ public partial class OptionSettingViewModel : MyReactiveObject, ICloseable
         _config.TunModeItem.RouteExcludeAddress = Utils.String2List(TunRouteExcludeAddress);
         _config.TunModeItem.IPv4Address = TunIPv4Address;
         _config.TunModeItem.IPv6Address = TunIPv6Address;
+        _config.TunModeItem.EnableBridge = TunEnableBridge;
 
         //coreType
         await SaveCoreType();

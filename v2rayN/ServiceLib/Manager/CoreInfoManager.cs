@@ -1,6 +1,9 @@
+using CliWrap;
+using CliWrap.Buffered;
+
 namespace ServiceLib.Manager;
 
-public sealed class CoreInfoManager
+public sealed partial class CoreInfoManager
 {
     private static readonly Lazy<CoreInfoManager> _instance = new(() => new());
     private List<CoreInfo>? _coreInfo;
@@ -158,9 +161,9 @@ public sealed class CoreInfoManager
     /// version check until it has its answer, and an update from checking that no Xray runs from the copy until both files
     /// are new. So no Xray starts from a copy that differs from xray.exe, and an update replaces both or neither.
     /// </summary>
-    public static async Task<IDisposable> HoldXrayFilesAsync()
+    public static async Task<IDisposable> HoldXrayFilesAsync(CancellationToken cancellationToken = default)
     {
-        await XrayFilesGate.WaitAsync().ConfigureAwait(false);
+        await XrayFilesGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         return new XrayFilesHold();
     }
 
@@ -274,6 +277,119 @@ public sealed class CoreInfoManager
         }
 
         return lst;
+    }
+
+    [GeneratedRegex(@"v?(?<version>\d+\.\d+\.\d+(?:-[0-9a-zA-Z.-]+)?(?:\+[0-9a-zA-Z.-]+)?)", RegexOptions.IgnoreCase)]
+    private static partial Regex SemVerRegex();
+
+    public async Task<SemanticVersion> GetCoreVersion(ECoreType coreType, CancellationToken cancellationToken = default)
+    {
+        var coreInfo = GetCoreInfo(coreType);
+        if (coreInfo == null || coreInfo.VersionArg.IsNullOrEmpty())
+        {
+            throw new ArgumentException($"CoreInfo not found or VersionArg is empty for coreType: {coreType}");
+        }
+
+        var filePath = FindCoreExe(coreInfo);
+        if (filePath.IsNullOrEmpty())
+        {
+            throw new FileNotFoundException($"Core executable not found for coreType: {coreType}");
+        }
+
+        // PattN: Xray on Windows never runs as xray.exe, not even to tell its version: its copy is checked against
+        // xray.exe, made equal to it and asked, in one hold (HoldXrayFilesAsync)
+        using var xrayFiles = coreType == ECoreType.Xray && Utils.IsWindows()
+            ? await HoldXrayFilesAsync(cancellationToken)
+            : null;
+        filePath = RunFileOf(coreInfo, filePath, out var runFailure);
+        if (filePath.IsNullOrEmpty())
+        {
+            throw new CoreRunFileException(runFailure);
+        }
+        // PattN: an Xray that does not answer in time is stopped, rather than hold the files Xray's starts wait for
+        using var versionWait = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        if (xrayFiles != null)
+        {
+            versionWait.CancelAfter(TimeSpan.FromSeconds(10));
+        }
+
+        var result = await Cli.Wrap(filePath)
+            .WithArguments(coreInfo.VersionArg)
+            .ExecuteBufferedAsync(versionWait.Token);
+        if (!result.IsSuccess)
+        {
+            throw new InvalidOperationException($"Failed to run {filePath} {coreInfo.VersionArg}: exit code {result.ExitCode}");
+        }
+        var match = SemVerRegex().Match(result.StandardOutput);
+        if (!match.Success)
+        {
+            throw new FormatException($"Failed to parse version from output for {coreType}");
+        }
+        return new SemanticVersion(match.Groups["version"].Value);
+    }
+
+    public async Task<SemanticVersion> GetCoreVersionOrZero(ECoreType coreType, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await GetCoreVersion(coreType, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog($"Failed to get core version for {coreType}: {ex.Message}");
+            return SemanticVersion.Zero;
+        }
+    }
+
+    /// <summary>PattN: Xray's copy could not be made equal to xray.exe (Windows), for the reason the message gives.</summary>
+    private sealed class CoreRunFileException(string message) : Exception(message);
+
+    /// <summary>
+    /// PattN: <see cref="GetCoreVersionOrZero" /> for an update check, with the reason when Xray's copy could not be
+    /// made equal to xray.exe to be asked (Windows): the check then gives that reason, rather than offer an update for
+    /// a version it could not read.
+    /// </summary>
+    public async Task<(SemanticVersion Version, string? Failure)> GetCoreVersionOrFailure(ECoreType coreType,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return (await GetCoreVersion(coreType, cancellationToken), null);
+        }
+        catch (CoreRunFileException ex)
+        {
+            return (SemanticVersion.Zero, ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog($"Failed to get core version for {coreType}: {ex.Message}");
+            return (SemanticVersion.Zero, null);
+        }
+    }
+
+    private readonly Dictionary<ECoreType, (string File, long At, Task<SemanticVersion> Answer)> _versionAnswers = [];
+
+    /// <summary>
+    /// PattN: <see cref="GetCoreVersion" /> for the configurations written for a core: the core is asked once for those
+    /// built within ten seconds, as a test or an export of many profiles builds them one after the other, unless its
+    /// file changes meanwhile. It is asked off the caller's thread, which may be the window's, as checking Xray's copy
+    /// reads both files.
+    /// </summary>
+    public Task<SemanticVersion> GetCoreVersionForConfig(ECoreType coreType, CancellationToken cancellationToken)
+    {
+        var path = FindCoreExe(GetCoreInfo(coreType));
+        var file = path.IsNullOrEmpty() ? path : $"{path}|{new FileInfo(path).Length}|{File.GetLastWriteTimeUtc(path).Ticks}";
+        lock (_versionAnswers)
+        {
+            if (!_versionAnswers.TryGetValue(coreType, out var last)
+                || last.File != file
+                || Environment.TickCount64 - last.At >= 10_000)
+            {
+                last = (file, Environment.TickCount64, Task.Run(() => GetCoreVersion(coreType, cancellationToken)));
+                _versionAnswers[coreType] = last;
+            }
+            return last.Answer;
+        }
     }
 
     public bool IsCheckUpdateSupported(ECoreType type)
@@ -504,7 +620,7 @@ public sealed class CoreInfoManager
                     DownloadUrlLinuxLoong64 = urlSingbox + "/download/{0}/sing-box-{1}-linux-loong64.tar.gz",
                     DownloadUrlOSX64 = urlSingbox + "/download/{0}/sing-box-{1}-darwin-amd64.tar.gz",
                     DownloadUrlOSXArm64 = urlSingbox + "/download/{0}/sing-box-{1}-darwin-arm64.tar.gz",
-                    //LockedMaxVersion = new SemanticVersion(1, 14, int.MaxValue),
+                    //LockedMaxVersion = new SemanticVersion(1, 15, int.MaxValue),
                     Match = "sing-box",
                     VersionArg = "version",
                 },

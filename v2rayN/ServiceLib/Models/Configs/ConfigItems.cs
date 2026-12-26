@@ -144,7 +144,6 @@ public class TunModeItem
     public bool StrictRoute { get; set; } = true;
     // PattN: unset, the TUN follows the inbound's Route Only, as it did before it had a switch of its own
     public bool? XrayRouteOnly { get; set; }
-    public string Stack { get; set; }
     public int Mtu { get; set; }
     // PattN: on by default; a saved config holds the value, so existing installs keep theirs
     public bool EnableIPv6Address { get; set; } = true;
@@ -156,6 +155,7 @@ public class TunModeItem
     public List<string>? RouteExcludeAddress { get; set; }
     public string IPv4Address { get; set; }
     public string IPv6Address { get; set; }
+    public bool EnableBridge { get; set; }
 }
 
 public class SpeedTestItem

@@ -41,9 +41,31 @@ public partial class CoreConfigContextBuilder
     public static async Task<CoreConfigContextBuilderResult> Build(Config config, ProfileItem node, bool rulesCarriedBehind = false,
         bool refuseRuleTargets = true)
     {
+        var context = await CreateContextAsync(config, node);
+        var validatorResult = NodeValidatorResult.Empty();
+        var (actNode, nodeValidatorResult) = await ResolveNodeAsync(context, node);
+        if (!nodeValidatorResult.Success)
+        {
+            return new CoreConfigContextBuilderResult(context, nodeValidatorResult);
+        }
+
+        context = context with { Node = actNode };
+        validatorResult.Warnings.AddRange(nodeValidatorResult.Warnings);
+        // PattN: with the profile as it was asked for and the two switches of Build (RefusesRuleTarget)
+        context = await ProcessRoutingAsync(context, node, rulesCarriedBehind, refuseRuleTargets, validatorResult);
+        context = await ProcessCoreVersion(context, validatorResult);
+        context = ProcessTunRouteExcludeAddresses(context, config, validatorResult);
+        context = ProcessSendThrough(context, validatorResult);
+        context = ProcessBindInterface(context, validatorResult);
+
+        return new CoreConfigContextBuilderResult(context, validatorResult);
+    }
+
+    private static async Task<CoreConfigContext> CreateContextAsync(Config config, ProfileItem node)
+    {
         var runCoreType = AppManager.Instance.GetCoreType(node, node.ConfigType);
         var coreType = runCoreType == ECoreType.sing_box ? ECoreType.sing_box : ECoreType.Xray;
-        var context = new CoreConfigContext
+        return new CoreConfigContext
         {
             Node = node,
             RunCoreType = runCoreType,
@@ -60,178 +82,245 @@ public partial class CoreConfigContextBuilder
             IsLinux = Utils.IsLinux(),
             HasGlobalIPv6Address = Utils.HasGlobalIPv6Address(),
             IsIPv6DisabledByOs = Utils.IsIPv6DisabledByOs(),
-            ProtectCoreTypeList = config.TunModeItem.EnableTun ? [ECoreType.Xray, ECoreType.sing_box] : []
+            // PattN: what the Aether core and its helpers dial out themselves goes direct under the TUN as well
+            ProtectCoreTypeList = config.TunModeItem.EnableTun ? [ECoreType.Xray, ECoreType.sing_box, ECoreType.aether] : [],
         };
-        // PattN: what the Aether core and its helpers dial out themselves goes direct under the TUN as well
-        if (context.IsTunEnabled)
+    }
+
+    private static async Task<CoreConfigContext> ProcessRoutingAsync(
+        CoreConfigContext context,
+        ProfileItem node,
+        bool rulesCarriedBehind,
+        bool refuseRuleTargets,
+        NodeValidatorResult validatorResult)
+    {
+        if ((context.RoutingItem?.RuleSet.IsNullOrEmpty() ?? true)
+            && context.RoutingItem?.FinalOutboundTag.IsNotEmpty() != true)
         {
-            context.ProtectCoreTypeList.Add(ECoreType.aether);
+            return context;
         }
-        var validatorResult = NodeValidatorResult.Empty();
-        var (actNode, nodeValidatorResult) = await ResolveNodeAsync(context, node);
-        if (!nodeValidatorResult.Success)
-        {
-            return new CoreConfigContextBuilderResult(context, nodeValidatorResult);
-        }
-        context = context with { Node = actNode };
-        validatorResult.Warnings.AddRange(nodeValidatorResult.Warnings);
+
         // PattN: the targets the context is refused for, each told once (E2)
         var refusedTargets = new HashSet<string>(StringComparer.Ordinal);
-        if (!(context.RoutingItem?.RuleSet.IsNullOrEmpty() ?? true)
-            || context.RoutingItem?.FinalOutboundTag.IsNotEmpty() == true)
+        var routing = context.RoutingItem;
+        var rules = JsonUtils.Deserialize<List<RulesItem>>(routing?.RuleSet) ?? [];
+        foreach (var ruleItem in rules.Where(ruleItem =>
+                     ruleItem.Enabled && !Global.OutboundTags.Contains(ruleItem.OutboundTag)))
         {
-            var routing = context.RoutingItem;
-            var rules = JsonUtils.Deserialize<List<RulesItem>>(routing?.RuleSet) ?? [];
-            foreach (var ruleItem in rules.Where(ruleItem =>
-                         ruleItem.Enabled && !Global.OutboundTags.Contains(ruleItem.OutboundTag)))
-            {
-                // PattN: whether this rule's target refuses the context rather than give way to the proxy (E2)
-                ruleItem.OutboundTag = await ResolveRoutingOutboundAsync(ruleItem.OutboundTag, ruleItem.Remarks,
-                    RefusesRuleTarget(node, ruleItem, rulesCarriedBehind, refuseRuleTargets));
-            }
-
-            if (routing is not null
-                && routing.FinalOutboundTag.IsNotEmpty()
-                && !Global.OutboundTags.Contains(routing.FinalOutboundTag))
-            {
-                // PattN: the final outbound is the catch-all rule upstream made it from, and its profile is found, built
-                // and refused as a rule's (E2, D1), where upstream takes the first profile of the name, alone
-                routing.FinalOutboundTag = await ResolveRoutingOutboundAsync(routing.FinalOutboundTag, null,
-                    RefusesFinalTarget(node, rulesCarriedBehind, refuseRuleTargets), true);
-            }
+            // PattN: whether this rule's target refuses the context rather than give way to the proxy (E2)
+            ruleItem.OutboundTag = await ResolveRoutingOutboundAsync(
+                context, ruleItem.OutboundTag, ruleItem.Remarks, false, rulesCarriedBehind,
+                RefusesRuleTarget(node, ruleItem, rulesCarriedBehind, refuseRuleTargets), refusedTargets, validatorResult);
         }
 
-        // PattN: refuses, whether a target that names no profile, a name several have, or a profile that cannot be built
-        // refuses the context (E2); the target keeps its name then, as nothing is built from a refused context
-        async Task<string> ResolveRoutingOutboundAsync(string? outboundTag, string? remarks, bool refuses, bool isFinal = false)
+        if (routing is not null
+            && routing.FinalOutboundTag.IsNotEmpty()
+            && !Global.OutboundTags.Contains(routing.FinalOutboundTag))
         {
-            if (outboundTag.IsNullOrEmpty())
+            // PattN: the final outbound is the catch-all rule upstream made it from, and its profile is found, built
+            // and refused as a rule's (E2, D1), where upstream takes the first profile of the name, alone
+            routing.FinalOutboundTag = await ResolveRoutingOutboundAsync(
+                context, routing.FinalOutboundTag, null, true, rulesCarriedBehind,
+                RefusesFinalTarget(node, rulesCarriedBehind, refuseRuleTargets), refusedTargets, validatorResult);
+        }
+
+        return context;
+    }
+
+    // PattN: refuses, whether a target that names no profile, a name several have, or a profile that cannot be built
+    // refuses the context (E2); the target keeps its name then, as nothing is built from a refused context
+    private static async Task<string> ResolveRoutingOutboundAsync(
+        CoreConfigContext routingContext,
+        string? outboundTag,
+        string? remarks,
+        bool isFinal,
+        bool rulesCarriedBehind,
+        bool refuses,
+        HashSet<string> refusedTargets,
+        NodeValidatorResult validatorResult)
+    {
+        if (outboundTag.IsNullOrEmpty())
+        {
+            validatorResult.Warnings.Add(string.Format(ResUI.MsgRoutingRuleEmptyOutboundTag, remarks));
+            return Global.ProxyTag;
+        }
+
+        // PattN: found by its name among the profiles a rule can send to, never the first of several (E2); this
+        // replaces upstream's GetProfileItemViaRemarks lookup, which takes the first profile of the name
+        var ruleTarget = await FindRuleTargetAsync(outboundTag);
+        var ruleOutboundNode = (ruleTarget as ByName<ProfileItem>.One)?.Value;
+        if (ruleOutboundNode == null)
+        {
+            // PattN: a name no profile has, or several have, refuses the context (E2); where it does not, a name
+            // several have finds none of them, and says so
+            if (refuses)
             {
-                validatorResult.Warnings.Add(string.Format(ResUI.MsgRoutingRuleEmptyOutboundTag, remarks));
-                return Global.ProxyTag;
+                RefuseRuleTarget(validatorResult, refusedTargets, RuleTargetNotFound(ruleTarget, outboundTag));
+                return outboundTag;
             }
-            // PattN: found by its name among the profiles a rule can send to, never the first of several (E2); this
-            // replaces upstream's GetProfileItemViaRemarks lookup, which takes the first profile of the name
-            var ruleTarget = await FindRuleTargetAsync(outboundTag);
-            var ruleOutboundNode = (ruleTarget as ByName<ProfileItem>.One)?.Value;
-            if (ruleOutboundNode == null)
+            if (ruleTarget is ByName<ProfileItem>.Several)
             {
-                // PattN: a name no profile has, or several have, refuses the context (E2); where it does not, a name
-                // several have finds none of them, and says so
-                if (refuses)
-                {
-                    RefuseRuleTarget(validatorResult, refusedTargets, RuleTargetNotFound(ruleTarget, outboundTag));
-                    return outboundTag;
-                }
-                if (ruleTarget is ByName<ProfileItem>.Several)
-                {
-                    var several = RuleTargetNotFound(ruleTarget, outboundTag).Message;
-                    validatorResult.Warnings.Add(isFinal
-                        ? string.Format(ResUI.MsgFinalOutboundNodeError, outboundTag, several)
-                        : string.Format(ResUI.MsgRoutingRuleOutboundNodeError, remarks, outboundTag, several));
-                    return Global.ProxyTag;
-                }
+                var several = RuleTargetNotFound(ruleTarget, outboundTag).Message;
                 validatorResult.Warnings.Add(isFinal
-                    ? string.Format(ResUI.MsgFinalOutboundNodeNotFound, outboundTag)
-                    : string.Format(ResUI.MsgRoutingRuleOutboundNodeNotFound, remarks, outboundTag));
+                    ? string.Format(ResUI.MsgFinalOutboundNodeError, outboundTag, several)
+                    : string.Format(ResUI.MsgRoutingRuleOutboundNodeError, remarks, outboundTag, several));
                 return Global.ProxyTag;
             }
-
-            // PattN: the profile a rule sends to runs inside its subscription's previous/next chain, as the main
-            // profile does (PattNG CoreConfigContextBuilder.kt resolveOutbound), where upstream resolves it alone
-            // (includeSubChain false). A chain whose subscription names a hop no profile has, or several have (N1), or
-            // holding an Aether profile that lacks a hop, is refused for the rule as for the main profile, as any
-            // target that cannot be built: the context is refused for it (E2), or, where rule targets do not refuse
-            // it, the rule goes to the proxy with the error as a warning.
-            // PattN: what resolving it adds to the context is taken back when the rule cannot use it (D1-R4)
-            var stateBeforeRule = RuleTargetState.Of(context);
-            var (actRuleNode, ruleNodeValidatorResult) = await ResolveNodeAsync(context, ruleOutboundNode, true);
-            // PattN: a chain that lost the profile itself, or in front of the core that carries the rule a hop, cannot
-            // carry the rule (D1-R1, D1-R2)
-            if (ruleNodeValidatorResult.Success
-                && await RuleChainShortfallAsync(ruleOutboundNode, actRuleNode, ruleNodeValidatorResult,
-                    rulesCarriedBehind) is { } shortfall)
-            {
-                ruleNodeValidatorResult = shortfall;
-            }
-            validatorResult.Warnings.AddRange(ruleNodeValidatorResult.Warnings.Select(w => isFinal
-                ? string.Format(ResUI.MsgFinalOutboundNodeWarning, outboundTag, w)
-                : string.Format(ResUI.MsgRoutingRuleOutboundNodeWarning, remarks, outboundTag, w)));
-            if (!ruleNodeValidatorResult.Success)
-            {
-                // PattN: a target that cannot be built refuses the context, with why after it (E2); nothing of it stays
-                if (refuses)
-                {
-                    RefuseRuleTarget(validatorResult, refusedTargets,
-                        RuleTargetUnbuilt(outboundTag, ruleNodeValidatorResult.Errors, isFinal));
-                    stateBeforeRule.Restore(context);
-                    return outboundTag;
-                }
-                validatorResult.Warnings.AddRange(ruleNodeValidatorResult.Errors.Select(e => isFinal
-                    ? string.Format(ResUI.MsgFinalOutboundNodeError, outboundTag, e)
-                    : string.Format(ResUI.MsgRoutingRuleOutboundNodeError, remarks, outboundTag, e)));
-                // PattN: (D1-R4)
-                stateBeforeRule.Restore(context);
-                return Global.ProxyTag;
-            }
-            // PattN: a policy group keeps its strategy inside its subscription's chain (D1-R3)
-            KeepRuleGroupStrategy(ruleOutboundNode, actRuleNode);
-
-            context.AllProxiesMap[$"remark:{outboundTag}"] = actRuleNode;
-            return outboundTag;
+            validatorResult.Warnings.Add(isFinal
+                ? string.Format(ResUI.MsgFinalOutboundNodeNotFound, outboundTag)
+                : string.Format(ResUI.MsgRoutingRuleOutboundNodeNotFound, remarks, outboundTag));
+            return Global.ProxyTag;
         }
 
-        if (context.IsTunEnabled && context.AppConfig.TunModeItem.RouteExcludeAddress is { Count: > 0 })
+        // PattN: the profile a rule sends to runs inside its subscription's previous/next chain, as the main profile
+        // does (PattNG CoreConfigContextBuilder.kt resolveOutbound), where upstream resolves it alone (includeSubChain
+        // false). A chain whose subscription names a hop no profile has, or several have (N1), or holding an Aether
+        // profile that lacks a hop, is refused for the rule as for the main profile, as any target that cannot be
+        // built: the context is refused for it (E2), or, where rule targets do not refuse it, the rule goes to the
+        // proxy with the error as a warning.
+        // PattN: what resolving it adds to the context is taken back when the rule cannot use it (D1-R4)
+        var stateBeforeRule = RuleTargetState.Of(routingContext);
+        var (actRuleNode, ruleNodeValidatorResult) = await ResolveNodeAsync(routingContext, ruleOutboundNode, true);
+        // PattN: a chain that lost the profile itself, or in front of the core that carries the rule a hop, cannot
+        // carry the rule (D1-R1, D1-R2)
+        if (ruleNodeValidatorResult.Success
+            && await RuleChainShortfallAsync(ruleOutboundNode, actRuleNode, ruleNodeValidatorResult,
+                rulesCarriedBehind) is { } shortfall)
         {
-            var appConfig = JsonUtils.DeepCopy(config);
-            var routeExcludeAddressList = new List<string>();
-            foreach (var addr in context.AppConfig.TunModeItem.RouteExcludeAddress)
-            {
-                try
-                {
-                    // PattN: both cores get a prefix, without spaces: an address alone stands for itself, not for the
-                    // network of its class IPNetwork2 guesses (all of 188.144.0.0/16 for 188.144.99.0), and sing-box
-                    // refuses an address without a prefix length, or with a space
-                    routeExcludeAddressList.Add(IPNetwork2.Parse(addr.Trim(), CidrGuess.ClassLess).ToString());
-                }
-                catch
-                {
-                    validatorResult.Warnings.Add(string.Format(ResUI.MsgTunRouteExcludeInvalidAddress, addr));
-                }
-            }
-            appConfig.TunModeItem.RouteExcludeAddress = routeExcludeAddressList;
-            context = context with { AppConfig = appConfig };
+            ruleNodeValidatorResult = shortfall;
         }
-        if (!context.AppConfig.CoreBasicItem.SendThrough.IsNullOrEmpty()
-            && !Utils.IsLocalIP(context.AppConfig.CoreBasicItem.SendThrough))
+        validatorResult.Warnings.AddRange(ruleNodeValidatorResult.Warnings.Select(w => isFinal
+            ? string.Format(ResUI.MsgFinalOutboundNodeWarning, outboundTag, w)
+            : string.Format(ResUI.MsgRoutingRuleOutboundNodeWarning, remarks, outboundTag, w)));
+        if (!ruleNodeValidatorResult.Success)
         {
-            validatorResult.Warnings.Add(string.Format(ResUI.MsgInvalidProperty, ResUI.TbSettingsSendThrough));
-            var appConfig = JsonUtils.DeepCopy(context.AppConfig);
-            appConfig.CoreBasicItem.SendThrough = string.Empty;
-            context = context with { AppConfig = appConfig };
+            // PattN: a target that cannot be built refuses the context, with why after it (E2); nothing of it stays
+            if (refuses)
+            {
+                RefuseRuleTarget(validatorResult, refusedTargets,
+                    RuleTargetUnbuilt(outboundTag, ruleNodeValidatorResult.Errors, isFinal));
+                stateBeforeRule.Restore(routingContext);
+                return outboundTag;
+            }
+            validatorResult.Warnings.AddRange(ruleNodeValidatorResult.Errors.Select(e => isFinal
+                ? string.Format(ResUI.MsgFinalOutboundNodeError, outboundTag, e)
+                : string.Format(ResUI.MsgRoutingRuleOutboundNodeError, remarks, outboundTag, e)));
+            // PattN: (D1-R4)
+            stateBeforeRule.Restore(routingContext);
+            return Global.ProxyTag;
         }
+        // PattN: a policy group keeps its strategy inside its subscription's chain (D1-R3)
+        KeepRuleGroupStrategy(ruleOutboundNode, actRuleNode);
+
+        routingContext.AllProxiesMap[$"remark:{outboundTag}"] = actRuleNode;
+        return outboundTag;
+    }
+
+    private static CoreConfigContext ProcessTunRouteExcludeAddresses(
+        CoreConfigContext context,
+        Config config,
+        NodeValidatorResult validatorResult)
+    {
+        if (!context.IsTunEnabled || context.AppConfig.TunModeItem.RouteExcludeAddress is not { Count: > 0 })
+        {
+            return context;
+        }
+
+        var appConfig = JsonUtils.DeepCopy(config);
+        var routeExcludeAddressList = new List<string>();
+        foreach (var addr in context.AppConfig.TunModeItem.RouteExcludeAddress)
+        {
+            try
+            {
+                // PattN: both cores get a prefix, without spaces: an address alone stands for itself, not for the
+                // network of its class IPNetwork2 guesses (all of 188.144.0.0/16 for 188.144.99.0), and sing-box
+                // refuses an address without a prefix length, or with a space
+                routeExcludeAddressList.Add(IPNetwork2.Parse(addr.Trim(), CidrGuess.ClassLess).ToString());
+            }
+            catch
+            {
+                validatorResult.Warnings.Add(string.Format(ResUI.MsgTunRouteExcludeInvalidAddress, addr));
+            }
+        }
+
+        appConfig.TunModeItem.RouteExcludeAddress = routeExcludeAddressList;
+        return context with { AppConfig = appConfig };
+    }
+
+    private static CoreConfigContext ProcessSendThrough(
+        CoreConfigContext context,
+        NodeValidatorResult validatorResult)
+    {
+        if (context.AppConfig.CoreBasicItem.SendThrough.IsNullOrEmpty()
+            || Utils.IsLocalIP(context.AppConfig.CoreBasicItem.SendThrough))
+        {
+            return context;
+        }
+
+        validatorResult.Warnings.Add(string.Format(ResUI.MsgInvalidProperty, ResUI.TbSettingsSendThrough));
+        var appConfig = JsonUtils.DeepCopy(context.AppConfig);
+        appConfig.CoreBasicItem.SendThrough = string.Empty;
+        return context with { AppConfig = appConfig };
+    }
+
+    private static CoreConfigContext ProcessBindInterface(
+        CoreConfigContext context,
+        NodeValidatorResult validatorResult)
+    {
         var bindInterface = context.AppConfig.CoreBasicItem.BindInterface?.TrimEx();
-        if (bindInterface.IsNotEmpty())
+        if (bindInterface.IsNullOrEmpty())
         {
-            if (NetworkUtils.IsAutoBindInterface(bindInterface))
-            {
-                bindInterface = NetworkUtils.GetDefaultPhysicalInterfaceName()?.TrimEx();
-            }
-
-            if (bindInterface.IsNullOrEmpty()
-                || !Utils.ContainsInterfaceName(bindInterface)
-                || !(context.IsTunEnabled || context.IsWindows))
-            {
-                validatorResult.Warnings.Add(string.Format(ResUI.MsgInvalidProperty, ResUI.TbSettingsBindInterface));
-                bindInterface = string.Empty;
-            }
-
-            var appConfig = JsonUtils.DeepCopy(context.AppConfig);
-            appConfig.CoreBasicItem.BindInterface = bindInterface;
-            context = context with { AppConfig = appConfig };
+            return context;
         }
 
-        return new CoreConfigContextBuilderResult(context, validatorResult);
+        if (NetworkUtils.IsAutoBindInterface(bindInterface))
+        {
+            bindInterface = NetworkUtils.GetDefaultPhysicalInterfaceName()?.TrimEx();
+        }
+
+        if (bindInterface.IsNullOrEmpty()
+            || !Utils.ContainsInterfaceName(bindInterface)
+            || !(context.IsTunEnabled || context.IsWindows))
+        {
+            validatorResult.Warnings.Add(string.Format(ResUI.MsgInvalidProperty, ResUI.TbSettingsBindInterface));
+            bindInterface = string.Empty;
+        }
+
+        var appConfig = JsonUtils.DeepCopy(context.AppConfig);
+        appConfig.CoreBasicItem.BindInterface = bindInterface;
+        return context with { AppConfig = appConfig };
+    }
+
+    private static async Task<CoreConfigContext> ProcessCoreVersion(
+        CoreConfigContext context,
+        NodeValidatorResult validatorResult)
+    {
+        // PattN: a custom configuration runs as it is written, whatever the version of its core
+        if (context.Node.ConfigType == EConfigType.Custom)
+        {
+            return context;
+        }
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        try
+        {
+            // PattN: asked once for the configurations built in a row (GetCoreVersionForConfig)
+            var version = await CoreInfoManager.Instance.GetCoreVersionForConfig(context.RunCoreType, cts.Token);
+            return context with { CoreVersion = version };
+        }
+        catch (FileNotFoundException)
+        {
+            // PattN: a core that is not installed has no version to tell; a start says that the core is missing
+        }
+        catch (OperationCanceledException) when (cts.Token.IsCancellationRequested)
+        {
+            validatorResult.Warnings.Add($"Get core version timeout ({context.RunCoreType})");
+        }
+        catch (Exception ex)
+        {
+            validatorResult.Warnings.Add($"Get core version failed ({context.RunCoreType}): {ex.Message}");
+        }
+        return context;
     }
 
     /// <summary>
@@ -296,7 +385,8 @@ public partial class CoreConfigContextBuilder
             // a custom configuration knows none of them
             var preSocksResult = await Build(nodeContext.AppConfig, preSocksItem, rulesCarriedBehind: node.ConfigType != EConfigType.Custom);
 
-            var protectCoreTypeList = new HashSet<ECoreType>(nodeContext.ProtectCoreTypeList) { nodeContext.RunCoreType };
+            var protectCoreTypeList =
+                new HashSet<ECoreType>(nodeContext.ProtectCoreTypeList) { nodeContext.RunCoreType };
 
             return preSocksResult with
             {
@@ -452,7 +542,8 @@ public partial class CoreConfigContextBuilder
             }
             if (!File.Exists(addressFileName))
             {
-                nodeValidatorResult.Errors.Add(string.Format(ResUI.MsgCustomOutboundFileNotFound, node.Remarks, addressFileName));
+                nodeValidatorResult.Errors.Add(string.Format(ResUI.MsgCustomOutboundFileNotFound, node.Remarks,
+                    addressFileName));
             }
             try
             {
@@ -461,7 +552,8 @@ public partial class CoreConfigContextBuilder
             }
             catch
             {
-                nodeValidatorResult.Errors.Add(string.Format(ResUI.MsgCustomOutboundFileNotFound, node.Remarks, addressFileName));
+                nodeValidatorResult.Errors.Add(string.Format(ResUI.MsgCustomOutboundFileNotFound, node.Remarks,
+                    addressFileName));
             }
         }
 
@@ -692,8 +784,8 @@ public partial class CoreConfigContextBuilder
     }
 
     /// <summary>
-    /// Get a SOCKS server profile for pre-SOCKS functionality
-    /// Used when TUN mode is enabled or when a custom config has a pre-SOCKS port
+    ///     Get a SOCKS server profile for pre-SOCKS functionality
+    ///     Used when TUN mode is enabled or when a custom config has a pre-SOCKS port
     /// </summary>
     /// <param name="config">Current configuration</param>
     /// <param name="node">Server node that might need pre-SOCKS</param>
@@ -708,20 +800,22 @@ public partial class CoreConfigContextBuilder
             && config.TunModeItem.EnableTun
             && enableLegacyProtect)
         {
-            itemSocks = new ProfileItem()
+            itemSocks = new ProfileItem
             {
                 CoreType = ECoreType.sing_box,
                 ConfigType = EConfigType.SOCKS,
                 Address = Global.Loopback,
-                Port = AppManager.Instance.GetLocalPort(EInboundProtocol.socks)
+                Port = AppManager.Instance.GetLocalPort(EInboundProtocol.socks),
             };
         }
         else if (node.ConfigType == EConfigType.Custom
-            && node.PreSocksPort is > 0 and <= 65535)
+                 && node.PreSocksPort is > 0 and <= 65535)
         {
             var customPreCoreType = AppManager.Instance.GetCoreType(null, EConfigType.Custom);
-            var preCoreType = (enableLegacyProtect && config.TunModeItem.EnableTun) ? ECoreType.sing_box : customPreCoreType;
-            itemSocks = new ProfileItem()
+            var preCoreType = (enableLegacyProtect && config.TunModeItem.EnableTun)
+                ? ECoreType.sing_box
+                : customPreCoreType;
+            itemSocks = new ProfileItem
             {
                 CoreType = preCoreType,
                 ConfigType = EConfigType.SOCKS,

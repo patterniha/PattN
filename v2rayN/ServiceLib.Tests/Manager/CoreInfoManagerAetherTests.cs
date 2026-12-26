@@ -99,8 +99,8 @@ public class CoreInfoManagerAetherTests
     [Test]
     public async Task TheVersionTheCorePrintsIsRead()
     {
-        // UpdateService reads the output of "aether --version" with its SemVerRegex.
-        var semVer = (Regex)typeof(UpdateService).GetMethod("SemVerRegex", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, null)!;
+        // CoreInfoManager reads the output of "aether --version" with its SemVerRegex.
+        var semVer = (Regex)typeof(CoreInfoManager).GetMethod("SemVerRegex", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, null)!;
         var version = semVer.Match("aether 2.3.2\n").Groups["version"].Value;
 
         await version.Should().BeEqualTo("2.3.2");

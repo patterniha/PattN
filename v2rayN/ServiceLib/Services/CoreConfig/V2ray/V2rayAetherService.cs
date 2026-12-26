@@ -65,7 +65,7 @@ public partial class CoreConfigV2rayService
 
             ApplyOutboundBindInterface();
             ApplyOutboundSendThrough();
-            var coreConfigContent = ApplyCustomOutboundReplace();
+            var coreConfigContent = JsonUtils.Serialize(ApplyCustomOutboundReplace(ApplyCompatPatch()));
             var echOutboundError = AppendEchOutbounds(ref coreConfigContent);
             if (echOutboundError != null)
             {
@@ -668,10 +668,10 @@ public partial class CoreConfigV2rayService
     /// AetherDependency.routeThroughXray), either of which refuses the configuration (<see cref="AetherBuild.Refuse" />):
     /// what such a balancer sends could leave by the exit-node, directly where it is a freedom one.
     /// </summary>
-    private void ApplyAetherToTemplate(JsonNode templateNode)
+    private void ApplyAetherToTemplate(JsonObject template)
     {
         var secondary = _coreConfig.inbounds?.FirstOrDefault(inbound => inbound.tag == Global.AetherSecondarySocksTag);
-        if (context.Aether.Core == null || secondary?.port is not { } port || templateNode is not JsonObject template)
+        if (context.Aether.Core == null || secondary?.port is not { } port)
         {
             return;
         }
@@ -728,14 +728,14 @@ public partial class CoreConfigV2rayService
     }
 
     /// <summary>
-    /// <paramref name="configNode" /> with the command line of the Aether core first, as aetherCommand, the way the
+    /// <paramref name="config" /> with the command line of the Aether core first, as aetherCommand, the way the
     /// generated configuration has it, so that an exported configuration names its core (critique 14).
     /// </summary>
-    private JsonNode WithAetherCommandFirst(JsonNode configNode)
+    private JsonObject WithAetherCommandFirst(JsonObject config)
     {
-        if (context.Aether.Core is not { } core || configNode is not JsonObject config)
+        if (context.Aether.Core is not { } core)
         {
-            return configNode;
+            return config;
         }
         var ordered = new JsonObject { ["aetherCommand"] = core.Command };
         foreach (var (key, value) in config.ToList())
