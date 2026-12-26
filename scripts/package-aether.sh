@@ -263,7 +263,8 @@ go_proxy_escape() {
 lyrebird_license() {
   local folder="$1" tag="$2" work="$3"
   local recipe="$work/pt-build.sh" module commit version
-  if ! curl -fsSL --retry 3 --retry-delay 5 -o "$recipe" "$AETHER_RAW_URL/refs/tags/$tag/pt-build.sh"; then
+  # raw.githubusercontent.com sometimes refuses downloads (503), so this is tried for longer than the rest
+  if ! curl -fsSL --retry 8 --retry-max-time 300 -o "$recipe" "$AETHER_RAW_URL/refs/tags/$tag/pt-build.sh"; then
     echo "[aether] pt-build.sh of $tag cannot be fetched" >&2
     return 1
   fi

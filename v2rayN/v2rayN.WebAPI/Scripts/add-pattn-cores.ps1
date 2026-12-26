@@ -10,6 +10,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
+# raw.githubusercontent.com sometimes refuses downloads (503): try those again, for up to 2.5 minutes
+$PSDefaultParameterValues = @{ 'Invoke-WebRequest:MaximumRetryCount' = 30; 'Invoke-WebRequest:RetryIntervalSec' = 5 }
 $xrayAsset = if ($Rid -eq 'win-arm64') { 'Xray-windows-arm64-v8a.zip' } else { 'Xray-windows-64.zip' }
 $work = Join-Path ([IO.Path]::GetTempPath()) ('pattn-cores-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path (Join-Path $work 'srss') -Force | Out-Null

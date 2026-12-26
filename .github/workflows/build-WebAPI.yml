@@ -203,6 +203,9 @@ jobs:
         if: inputs.release_tag != ''
         shell: pwsh
         run: |
+          # PattN: raw.githubusercontent.com sometimes refuses downloads (503): try those again, for up to 2.5 minutes
+          $PSDefaultParameterValues['Invoke-WebRequest:MaximumRetryCount'] = 30
+          $PSDefaultParameterValues['Invoke-WebRequest:RetryIntervalSec'] = 5
           $bundle = Join-Path $env:RUNNER_TEMP 'v2rayN-windows-64.zip'
           $expanded = Join-Path $env:RUNNER_TEMP 'v2rayN-windows-64-core'
           $publishDirectory = Join-Path $env:RUNNER_TEMP 'v2rayN.WebAPI-win-x64'
@@ -354,6 +357,9 @@ jobs:
         if: inputs.release_tag != ''
         shell: pwsh
         run: |
+          # PattN: raw.githubusercontent.com sometimes refuses downloads (503): try those again, for up to 2.5 minutes
+          $PSDefaultParameterValues['Invoke-WebRequest:MaximumRetryCount'] = 30
+          $PSDefaultParameterValues['Invoke-WebRequest:RetryIntervalSec'] = 5
           $bundle = Join-Path $env:RUNNER_TEMP 'v2rayN-windows-arm64.zip'
           $expanded = Join-Path $env:RUNNER_TEMP 'v2rayN-windows-arm64-core'
           $publishDirectory = Join-Path $env:RUNNER_TEMP 'v2rayN.WebAPI-win-arm64'

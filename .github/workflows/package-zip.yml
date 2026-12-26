@@ -47,6 +47,10 @@ jobs:
     - name: Checkout
       uses: actions/checkout@v7
 
+    # PattN: raw.githubusercontent.com sometimes refuses downloads (503); wget tries those again, up to 20 times
+    - name: Let wget repeat refused downloads
+      run: echo 'retry_on_http_error = 429,500,502,503,504' >> ~/.wgetrc
+
     - name: Set package variables
       id: package-vars
       shell: bash
