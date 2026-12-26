@@ -25,6 +25,31 @@ public class NodeValidatorTests
         await result.Success.Should().BeTrue();
     }
 
+    /// <summary>
+    /// PattN: sing-box checks a pinned certificate since 1.15; an older one, or one whose version could not be read,
+    /// checks nothing with Allow Insecure, which the user is told.
+    /// </summary>
+    [Test]
+    [Arguments(ECoreType.sing_box, null, true)]
+    [Arguments(ECoreType.sing_box, "1.14.11", true)]
+    [Arguments(ECoreType.sing_box, "1.15.0-beta.6", false)]
+    [Arguments(ECoreType.sing_box, "1.15.0", false)]
+    [Arguments(ECoreType.Xray, null, false)]
+    [Arguments(ECoreType.Xray, "26.12.25", false)]
+    public async Task Validate_AllowInsecureWithPinnedCert_ShouldWarnWhereThePinIsNotChecked(ECoreType coreType,
+        string? version, bool warned)
+    {
+        var node = CreateVlessNode(nameof(ETransport.raw));
+        node.StreamSecurity = Global.StreamSecurity;
+        node.AllowInsecure = Global.StringTrue;
+        node.CertSha = new string('a', 64);
+
+        var result = NodeValidator.Validate(node, coreType, version == null ? null : new SemanticVersion(version));
+
+        await result.Success.Should().BeTrue();
+        await result.Warnings.Contains(ResUI.MsgInsecureConfiguration).Should().BeEqualTo(warned);
+    }
+
     private static ProfileItem CreateVlessNode(string network)
     {
         var node = new ProfileItem

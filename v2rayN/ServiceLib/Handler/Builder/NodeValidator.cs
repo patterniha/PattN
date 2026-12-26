@@ -22,10 +22,11 @@ public class NodeValidator
     private static readonly HashSet<string> SingboxShadowsocksAllowedTransports =
         [nameof(ETransport.raw), nameof(ETransport.ws)];
 
-    public static NodeValidatorResult Validate(ProfileItem item, ECoreType coreType)
+    // PattN: with the version of the core, null where it is not known
+    public static NodeValidatorResult Validate(ProfileItem item, ECoreType coreType, SemanticVersion? coreVersion = null)
     {
         var v = new ValidationContext();
-        ValidateNodeAndCoreSupport(item, coreType, v);
+        ValidateNodeAndCoreSupport(item, coreType, coreVersion ?? SemanticVersion.Zero, v);
         return v.ToResult();
     }
 
@@ -114,7 +115,8 @@ public class NodeValidator
                 : null;
     }
 
-    private static void ValidateNodeAndCoreSupport(ProfileItem item, ECoreType coreType, ValidationContext v)
+    private static void ValidateNodeAndCoreSupport(ProfileItem item, ECoreType coreType, SemanticVersion coreVersion,
+        ValidationContext v)
     {
         if (item.ConfigType is EConfigType.Custom)
         {
@@ -257,7 +259,10 @@ public class NodeValidator
         // TLS & Security
         if (item.StreamSecurity == Global.StreamSecurity)
         {
-            var isCertProvided = !item.Cert.IsNullOrEmpty() || !item.CertSha.IsNullOrEmpty();
+            // PattN: sing-box knows certificate_sha256 since 1.15. An older one gets no pin (SingboxCompatPatchService)
+            // and checks nothing with Allow Insecure, of which upstream no longer warns
+            var takesCertSha = coreType != ECoreType.sing_box || coreVersion > new SemanticVersion(1, 14, int.MaxValue);
+            var isCertProvided = !item.Cert.IsNullOrEmpty() || (takesCertSha && !item.CertSha.IsNullOrEmpty());
             if (!item.Cert.IsNullOrEmpty() && CertPemManager.ParsePemChain(item.Cert).Count == 0)
             {
                 v.Error(string.Format(ResUI.MsgInvalidProperty, ResUI.TbFullCertTips));

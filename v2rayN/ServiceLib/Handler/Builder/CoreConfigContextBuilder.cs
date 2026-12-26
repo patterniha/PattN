@@ -43,6 +43,8 @@ public partial class CoreConfigContextBuilder
     {
         var context = await CreateContextAsync(config, node);
         var validatorResult = NodeValidatorResult.Empty();
+        // PattN: before the profiles are checked, where upstream asks for the version after them: a check needs it too
+        context = await ProcessCoreVersion(context, validatorResult);
         var (actNode, nodeValidatorResult) = await ResolveNodeAsync(context, node);
         if (!nodeValidatorResult.Success)
         {
@@ -53,7 +55,6 @@ public partial class CoreConfigContextBuilder
         validatorResult.Warnings.AddRange(nodeValidatorResult.Warnings);
         // PattN: with the profile as it was asked for and the two switches of Build (RefusesRuleTarget)
         context = await ProcessRoutingAsync(context, node, rulesCarriedBehind, refuseRuleTargets, validatorResult);
-        context = await ProcessCoreVersion(context, validatorResult);
         context = ProcessTunRouteExcludeAddresses(context, config, validatorResult);
         context = ProcessSendThrough(context, validatorResult);
         context = ProcessBindInterface(context, validatorResult);
@@ -531,7 +532,7 @@ public partial class CoreConfigContextBuilder
             return NodeValidatorResult.Empty();
         }
 
-        var nodeValidatorResult = NodeValidator.Validate(node, context.RunCoreType);
+        var nodeValidatorResult = NodeValidator.Validate(node, context.RunCoreType, context.CoreVersion);
 
         if (node.ConfigType == EConfigType.Outbound)
         {
