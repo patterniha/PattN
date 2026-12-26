@@ -4,10 +4,8 @@ public partial class CoreConfigSingboxService
 {
     private JsonObject ApplyCompatPatch()
     {
-        if (context.CoreVersion.Equals(SemanticVersion.Zero))
-        {
-            return (JsonUtils.SerializeToNode(_coreConfig) as JsonObject)!;
-        }
+        // PattN: a version that could not be read (zero) counts as an old one, where upstream writes the config of the
+        // latest core for it, which an older sing-box refuses
         // NOTE: Prefer <= (x, x, int.MaxValue) for unreleased/pre-release patches (e.g., 1.15.0-beta.1)
         // because 1.14.x < 1.15.0-beta.1 < 1.15.0.
         if (context.CoreVersion <= new SemanticVersion(1, 14, int.MaxValue))

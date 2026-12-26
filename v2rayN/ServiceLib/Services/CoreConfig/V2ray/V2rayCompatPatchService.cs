@@ -4,10 +4,9 @@ public partial class CoreConfigV2rayService
 {
     private JsonObject ApplyCompatPatch()
     {
-        if (context.CoreVersion.Equals(SemanticVersion.Zero))
-        {
-            return (JsonUtils.SerializeToNode(_coreConfig) as JsonObject)!;
-        }
+        // PattN: a version that could not be read (zero) counts as an old one, where upstream writes the config of the
+        // latest core for it: every Xray blocks with blackhole, but one without freedom's firewall lets everything
+        // that should be blocked out directly
         if (context.CoreVersion < new SemanticVersion(26, 12, 22))
         {
             // blackhole <-> freedom with firewall
