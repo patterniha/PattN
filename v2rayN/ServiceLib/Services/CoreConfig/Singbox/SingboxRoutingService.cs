@@ -223,17 +223,29 @@ public partial class CoreConfigSingboxService
             });
 
             var sniffingEnabled = _config.Inbound.First().SniffingEnabled;
+            var routingStrategy = routingItem.DomainStrategy.NullIfEmpty() ?? _config.RoutingBasicItem.DomainStrategy;
             if (sniffingEnabled || enableBridge)
             {
                 // Pre-match: protocol and domain may be incomplete or missing.
+                // PattN: and so may the IP under IPOnDemand, which resolves a domain only after these rules. Once a
+                // rule may still turn out to match, none with another outbound may decide before it, whatever its own
+                // conditions. Upstream stops only at one that may be incomplete too, so that "these IPs directly"
+                // decided before an earlier "youtube.com to the proxy", whose domain only sniffing tells
+                var resolvesFirst = routingStrategy == Global.IPOnDemand;
                 var hasIncompleteRule = false;
                 var incompleteRuleOutbound = string.Empty;
 
                 foreach (var rule in routingRules)
                 {
-                    var mayBeIncomplete = rule.Protocol?.Count > 0 || rule.Domain?.Count > 0;
+                    var mayBeIncomplete = (sniffingEnabled && (rule.Protocol?.Count > 0 || rule.Domain?.Count > 0))
+                                          || (resolvesFirst && rule.Ip?.Count > 0);
                     var outboundTag = GenRoutingUserRuleOutbound(rule.OutboundTag ?? Global.ProxyTag);
-                    if (sniffingEnabled && hasIncompleteRule && mayBeIncomplete && incompleteRuleOutbound != outboundTag)
+                    if (hasIncompleteRule && incompleteRuleOutbound != outboundTag)
+                    {
+                        break;
+                    }
+                    // PattN: "any IP but these" matches a domain that is not resolved yet, whatever its IP
+                    if (resolvesFirst && rule.Ip?.Any(ip => ip.StartsWith('!')) == true)
                     {
                         break;
                     }
@@ -282,7 +294,6 @@ public partial class CoreConfigSingboxService
                 strategy = domainStrategy,
                 route_only = true,
             };
-            var routingStrategy = routingItem.DomainStrategy.NullIfEmpty() ?? _config.RoutingBasicItem.DomainStrategy;
             if (routingStrategy == Global.IPOnDemand)
             {
                 _coreConfig.route.rules.Add(resolveRule);
