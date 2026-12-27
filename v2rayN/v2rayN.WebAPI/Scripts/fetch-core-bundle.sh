@@ -27,7 +27,7 @@ trap 'rm -rf "$temporary_directory"' EXIT HUP INT TERM
 . "$(dirname "$0")/../../../scripts/github-download.sh"
 
 bundle_url="https://raw.githubusercontent.com/2dust/v2rayN-core-bin/refs/heads/master/$bundle.zip"
-curl --fail --location --retry 3 --retry-delay 2 --silent --show-error \
+curl --fail --location --silent --show-error \
   --output "$temporary_directory/core-bundle.zip" "$bundle_url"
 unzip -q "$temporary_directory/core-bundle.zip" -d "$temporary_directory/unpacked"
 

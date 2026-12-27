@@ -30,7 +30,7 @@ function Invoke-WebRequest($Uri, $OutFile, $MaximumRetryCount, $RetryIntervalSec
             git -C $work fetch -q --depth 1 --no-tags --filter=blob:none origin $ref
             $file = git -C $work unpack-file "FETCH_HEAD:$path"
             if ($LASTEXITCODE -eq 0) {
-                Move-Item -LiteralPath (Join-Path $work $file) -Destination $OutFile -Force
+                Move-Item -LiteralPath (Join-Path $work $file) -Destination $OutFile -Force -ErrorAction Stop
                 Write-Host "[+] $Uri (by git)"
                 return
             }

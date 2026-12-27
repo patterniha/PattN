@@ -8,7 +8,8 @@
 # take the arguments of the programs. github-download.ps1 does the same for PowerShell.
 
 # Gets the file of a curl or wget call that writes a file of raw.githubusercontent.com, or of that server's other
-# address, github.com/<owner>/<repository>/raw/, with -o, -O or --output. Fails at once for any other call.
+# address, github.com/<owner>/<repository>/raw/, with -o, -O or --output. Fails at once for any other call, like one
+# with more than one address.
 raw_download() (
   address="" output="" previous=""
   for argument in "$@"; do
@@ -16,11 +17,20 @@ raw_download() (
       -o | -O | --output) output="$argument" ;;
     esac
     case "$argument" in
-      https://raw.githubusercontent.com/* | https://github.com/*/*/raw/*) address="$argument" ;;
+      https://* | http://*)
+        [ -z "$address" ] || exit 1
+        address="$argument"
+        ;;
     esac
     previous="$argument"
   done
-  [ -n "$address" ] && [ -n "$output" ] || exit 1
+  case "$address" in
+    https://raw.githubusercontent.com/* | https://github.com/*/*/raw/*) ;;
+    *) exit 1 ;;
+  esac
+  case "$output" in
+    "" | - | https://*) exit 1 ;;
+  esac
 
   if command curl -fsSL --retry 2 -o "$output" "$address"; then
     echo "[+] $address" >&2
