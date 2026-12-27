@@ -105,6 +105,16 @@ jobs:
         sudo apt-get update
         sudo apt-get install -y lld llvm binutils-aarch64-linux-gnu gcc-aarch64-linux-gnu g++-aarch64-linux-gnu libc6-dev-arm64-cross
 
+    # PattN: macOS 26 shows an AOT program in the older look if an older SDK of Apple built it, like that of Xcode 16,
+    # the default on the Intel Macs. Should Xcode 26 be missing one day, the default builds the program
+    - name: Select Xcode 26
+      shell: bash
+      if: inputs.target == 'macos' && inputs.isAot
+      run: |
+        for Xcode in /Applications/Xcode_26.*.app; do
+          [ ! -d "$Xcode" ] || echo "DEVELOPER_DIR=$Xcode/Contents/Developer" >> "$GITHUB_ENV"
+        done
+
     - name: Set AOT Environment Variable
       shell: bash
       run: |
