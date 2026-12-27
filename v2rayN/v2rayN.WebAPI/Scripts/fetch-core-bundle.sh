@@ -23,9 +23,11 @@ esac
 temporary_directory="$(mktemp -d)"
 trap 'rm -rf "$temporary_directory"' EXIT HUP INT TERM
 
-# PattN: raw.githubusercontent.com sometimes refuses downloads (503); curl tries those again for up to four minutes
+# PattN: a curl that tries again, and gets by git what raw.githubusercontent.com refuses
+. "$(dirname "$0")/../../../scripts/github-download.sh"
+
 bundle_url="https://raw.githubusercontent.com/2dust/v2rayN-core-bin/refs/heads/master/$bundle.zip"
-curl --fail --location --retry 8 --retry-max-time 300 --silent --show-error \
+curl --fail --location --retry 3 --retry-delay 2 --silent --show-error \
   --output "$temporary_directory/core-bundle.zip" "$bundle_url"
 unzip -q "$temporary_directory/core-bundle.zip" -d "$temporary_directory/unpacked"
 
@@ -67,17 +69,17 @@ case "$rid" in
   linux-riscv64) xray_asset="Xray-linux-riscv64.zip" ;;
   linux-loongarch64) xray_asset="Xray-linux-loong64.zip" ;;
 esac
-curl --fail --location --retry 8 --retry-max-time 300 --silent --show-error \
+curl --fail --location --silent --show-error \
   --output "$temporary_directory/xray-core.zip" "https://github.com/patterniha/Xray-core/releases/latest/download/$xray_asset"
 unzip -q -o "$temporary_directory/xray-core.zip" xray -d "$temporary_directory/xray-core"
 cp "$temporary_directory/xray-core/xray" "$destination/xray/xray"
 for geo_file in geosite.dat geoip.dat; do
-  curl --fail --location --retry 8 --retry-max-time 300 --silent --show-error \
+  curl --fail --location --silent --show-error \
     --output "$destination/$geo_file" "https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/$geo_file"
 done
 mkdir -p "$destination/srss"
 for rule_set in geosite-category-ir geoip-ir; do
-  curl --fail --location --retry 8 --retry-max-time 300 --silent --show-error \
+  curl --fail --location --silent --show-error \
     --output "$destination/srss/$rule_set.srs" "https://raw.githubusercontent.com/chocolate4u/Iran-sing-box-rules/rule-set/$rule_set.srs"
 done
 

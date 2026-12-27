@@ -96,9 +96,8 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
 
-          # PattN: raw.githubusercontent.com sometimes refuses downloads (503): try those again, for up to 2.5 minutes
-          $PSDefaultParameterValues['Invoke-WebRequest:MaximumRetryCount'] = 30
-          $PSDefaultParameterValues['Invoke-WebRequest:RetryIntervalSec'] = 5
+          # PattN: an Invoke-WebRequest that tries again, and gets by git what raw.githubusercontent.com refuses
+          . ./scripts/github-download.ps1
 
           New-Item -ItemType Directory -Force -Path "tmp/probe" | Out-Null
 
@@ -141,9 +140,8 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
 
-          # PattN: raw.githubusercontent.com sometimes refuses downloads (503): try those again, for up to 2.5 minutes
-          $PSDefaultParameterValues['Invoke-WebRequest:MaximumRetryCount'] = 30
-          $PSDefaultParameterValues['Invoke-WebRequest:RetryIntervalSec'] = 5
+          # PattN: an Invoke-WebRequest that tries again, and gets by git what raw.githubusercontent.com refuses
+          . ./scripts/github-download.ps1
 
           $headers = @{
             Authorization = "Bearer $env:GH_TOKEN"

@@ -27,11 +27,8 @@ BUILT_ALL=0
 
 declare -a BUILT_DEBS=()
 
-# PattN: raw.githubusercontent.com sometimes refuses downloads (503). Try those again, for up to four minutes, and
-# name the file when it still fails
-curl() {
-  command curl --retry 8 --retry-max-time 300 "$@" || { local code=$?; echo "[!] Failed: curl $*" >&2; return "$code"; }
-}
+# PattN: a curl that tries again, and gets by git what raw.githubusercontent.com refuses
+source "$(dirname -- "${BASH_SOURCE[0]}")/github-download.sh"
 
 die() {
   echo "$*" >&2

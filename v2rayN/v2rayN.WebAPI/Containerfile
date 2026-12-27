@@ -7,6 +7,9 @@ ARG WEB_REPOSITORY=patterniha/PattN
 FROM --platform=$BUILDPLATFORM docker.io/library/alpine:3.22 AS core-assets
 ARG RID
 RUN apk add --no-cache ca-certificates curl unzip
+# PattN: with these two, fetch-core-bundle.sh gets by git what raw.githubusercontent.com refuses
+RUN apk add --no-cache git
+COPY scripts/github-download.sh /scripts/github-download.sh
 COPY v2rayN/v2rayN.WebAPI/Scripts/fetch-core-bundle.sh /usr/local/bin/fetch-core-bundle
 RUN sh /usr/local/bin/fetch-core-bundle "$RID" /out/bin
 # PattN: the Aether core with its license texts and notice in bin/aether and Psiphon's signed server list in bin, as in
@@ -14,7 +17,7 @@ RUN sh /usr/local/bin/fetch-core-bundle "$RID" /out/bin
 # openssl; a failed checksum, signature or license fetch fails the build. linux-riscv64 and linux-loongarch64 have no
 # Aether archive, and the script bundles nothing there.
 RUN apk add --no-cache bash python3 openssl
-COPY scripts/package-aether.sh /pattn/scripts/package-aether.sh
+COPY scripts/package-aether.sh scripts/github-download.sh /pattn/scripts/
 COPY licenses/aether/ /pattn/licenses/aether/
 COPY v2rayN/ServiceLib/Global.cs /pattn/v2rayN/ServiceLib/Global.cs
 COPY v2rayN/ServiceLib/Aether/PsiphonServerList.cs /pattn/v2rayN/ServiceLib/Aether/PsiphonServerList.cs

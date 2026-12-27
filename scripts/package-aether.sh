@@ -25,7 +25,7 @@
 # fetched, fails the packaging, as it fails PattNG's build, so a broken or foreign download, or a program without its
 # license, never ships.
 #
-# Needs bash, curl, python3 (or python) and openssl.
+# Needs bash, curl, python3 (or python) and openssl, and git when raw.githubusercontent.com refuses a file.
 set -o errexit
 set -o pipefail
 set -o nounset
@@ -43,6 +43,8 @@ GLOBAL_CS="$REPO_ROOT/v2rayN/ServiceLib/Global.cs"
 KEY_SOURCE="$REPO_ROOT/v2rayN/ServiceLib/Aether/PsiphonServerList.cs"
 # The license texts PattN carries for aether (AGPL-3.0) and psiphon-tunnel-core (GPL-3.0).
 LICENSE_SOURCE="$REPO_ROOT/licenses/aether"
+# A curl that gets by git what raw.githubusercontent.com refuses
+source "$SCRIPT_DIR/github-download.sh"
 
 # The release archive of the Aether core for a build, as CoreInfoManager names it for the check-update page: the
 # static musl builds on Linux, which run whatever the C library. Fails for a build that has none.
@@ -263,8 +265,7 @@ go_proxy_escape() {
 lyrebird_license() {
   local folder="$1" tag="$2" work="$3"
   local recipe="$work/pt-build.sh" module commit version
-  # raw.githubusercontent.com sometimes refuses downloads (503), so this is tried for longer than the rest
-  if ! curl -fsSL --retry 8 --retry-max-time 300 -o "$recipe" "$AETHER_RAW_URL/refs/tags/$tag/pt-build.sh"; then
+  if ! curl -fsSL -o "$recipe" "$AETHER_RAW_URL/refs/tags/$tag/pt-build.sh"; then
     echo "[aether] pt-build.sh of $tag cannot be fetched" >&2
     return 1
   fi

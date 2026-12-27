@@ -6,10 +6,8 @@ Arch="$1"
 OutputPath="$2"
 Version="$3"
 
-# PattN: raw.githubusercontent.com sometimes refuses downloads (503); wget tries those again, up to 20 times
-wget() {
-  command wget --retry-on-http-error=429,500,502,503,504 "$@"
-}
+# PattN: a wget that tries again, and gets by git what raw.githubusercontent.com refuses
+source "$(dirname "$0")/github-download.sh"
 
 FileName="v2rayN-${Arch}.zip"
 wget -nv -O $FileName "https://github.com/2dust/v2rayN-core-bin/raw/refs/heads/master/$FileName"
