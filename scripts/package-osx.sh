@@ -88,6 +88,7 @@ cat >"$PackagePath/PattN.app/Contents/Info.plist" <<-EOF
 </plist>
 EOF
 
+# PattN: 8 tries instead of 5 to unmount the disk image, as an Intel Mac can keep it busy for a while
 create-dmg \
     --volname "PattN Installer" \
     --window-size 700 420 \
@@ -95,5 +96,6 @@ create-dmg \
     --icon "PattN.app" 160 185 \
     --hide-extension "PattN.app" \
     --app-drop-link 500 185 \
+    --hdiutil-retries 8 \
     "PattN-${Arch}.dmg" \
     "$PackagePath/PattN.app"
