@@ -54,7 +54,8 @@ jobs:
     strategy:
       matrix:
         arch: [ x64, arm64 ]
-    runs-on: macos-latest
+    # PattN: an Intel Mac, as in build.yml
+    runs-on: macos-15-intel
     env:
       Arch: |-
         ${{
