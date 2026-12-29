@@ -22,7 +22,21 @@
         <DockPanel>
             <DockPanel Margin="{StaticResource Margin8}" DockPanel.Dock="Top">
                 <ContentControl x:Name="conTheme" DockPanel.Dock="Right" />
+                <!--  PattN: at the right, so that the news of an update keeps its place beside a long menu  -->
+                <Button
+                    x:Name="btnNewUpdate"
+                    Margin="{StaticResource MarginLr8}"
+                    Content="{x:Static resx:ResUI.menuNewUpdate}"
+                    DockPanel.Dock="Right"
+                    IsVisible="False" />
                 <Menu Margin="{StaticResource Margin4}">
+                    <!--  PattN: entries that do not fit into the window go to a second line, they were cut off  -->
+                    <Menu.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel />
+                        </ItemsPanelTemplate>
+                    </Menu.ItemsPanel>
+
                     <MenuItem Header="{x:Static resx:ResUI.menuServers}">
                         <MenuItem
                             x:Name="menuAddServerViaClipboard"
@@ -114,13 +128,6 @@
 
                     <MenuItem x:Name="menuClose" Header="{x:Static resx:ResUI.menuExit}" />
                 </Menu>
-
-                <Button
-                    x:Name="btnNewUpdate"
-                    Margin="{StaticResource MarginLr8}"
-                    HorizontalAlignment="Left"
-                    Content="{x:Static resx:ResUI.menuNewUpdate}"
-                    IsVisible="False" />
             </DockPanel>
 
             <ContentControl x:Name="contentStatusBarView" DockPanel.Dock="Bottom" />

@@ -361,11 +361,13 @@
                             <ContentControl x:Name="pbTheme" />
                         </materialDesign:PopupBox>
 
+                        <!--  PattN: never in the extra menu, where nobody would see that there is an update  -->
                         <Button
                             x:Name="btnNewUpdate"
                             Margin="{StaticResource MarginLeftRight8}"
                             Content="{x:Static resx:ResUI.menuNewUpdate}"
                             Style="{StaticResource DefButton}"
+                            ToolBar.OverflowMode="Never"
                             Visibility="Hidden" />
                     </ToolBar>
                 </ToolBarTray>
