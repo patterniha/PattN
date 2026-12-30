@@ -65,7 +65,7 @@ public sealed class AetherEditorSource(Config config) : IAetherEditorSource
     public int ListenPort => Cores.ListenPort;
 
     public IReadOnlyCollection<int> TakenPorts =>
-        AetherPorts.LocalPortsOf(AppManager.Instance.GetLocalPort(EInboundProtocol.socks))
+        AetherPorts.LocalPortsOf(ConfigTextHandler.GetLocalPort())
             .Append(AetherPorts.SecondarySocksPortOf(ListenPort))
             .ToHashSet();
 

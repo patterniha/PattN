@@ -375,7 +375,15 @@ public class RuleTargetChainTests
 
         var context = await Built(NewConfig(), main, group.Remarks);
 
-        var chain = await AssertChain(context, group, prev, group);
+        // A copy of the group stands in the chain, with the members that were built.
+        var chain = RuleNode(context, group)!;
+        await chain.ConfigType.Should().BeEqualTo(EConfigType.ProxyChain);
+        var hops = Utils.String2List(chain.GetProtocolExtra().ChildItems)!;
+        await hops.Count.Should().BeEqualTo(2);
+        await hops[0].Should().BeEqualTo(prev.IndexId);
+        var inside = context.AllProxiesMap[hops[1]];
+        await inside.Remarks.Should().BeEqualTo(group.Remarks);
+        await inside.GetProtocolExtra().ChildItems.Should().BeEqualTo($"{first.IndexId},{second.IndexId}");
         var g = await Succeeds(context);
         var tag = RuleTag(chain);
         var balancer = g.Config.routing.balancers?.SingleOrDefault(balancer => balancer.tag == $"{tag}{Global.BalancerTagSuffix}");
@@ -384,6 +392,51 @@ public class RuleTargetChainTests
         await (g.Config.observatory?.subjectSelector?.Contains(tag) ?? false).Should().BeFalse();
         await (g.Config.burstObservatory?.subjectSelector?.Contains(tag) ?? false).Should().BeFalse();
         await g.Config.routing.rules.Any(rule => rule.domain?.Contains($"full:{RuleDomain}") == true && rule.balancerTag == balancer!.tag).Should().BeTrue();
+    }
+
+    // What was built of a group or a chain stands in the chain of its subscription in its place: it is there as long as
+    // one of its members is, and lost with the last.
+    [Test]
+    public async Task ARuleToAChainOfASubscriptionRunsItsHopsInsideTheNeighbours()
+    {
+        var prev = XrayHop("prev", "198.51.100.74");
+        var next = XrayHop("next", "198.51.100.77");
+        var entry = XrayHop("entry", "198.51.100.75");
+        var exit = XrayHop("exit", "198.51.100.76");
+        var target = CoreConfigTestFactory.CreateProxyChainNode(ECoreType.Xray, NewName("chain"), NewName("chain"), [entry.IndexId, exit.IndexId]);
+        target = In(await Subscription(prev.Remarks, next.Remarks), target);
+        await Store(prev, next, entry, exit, target);
+        var main = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, NewName("main"), NewName("main"));
+
+        var context = await Built(NewConfig(), main, target.Remarks);
+
+        var chain = await AssertChain(context, target, prev, entry, exit, next);
+        await AssertXrayChain(context, chain, prev, entry, exit, next);
+    }
+
+    [Test]
+    [Arguments(EConfigType.PolicyGroup)]
+    [Arguments(EConfigType.ProxyChain)]
+    public async Task ARuleToAGroupOfASubscriptionNothingCouldBeBuiltOfRefusesTheSession(EConfigType type)
+    {
+        var prev = XrayHop("prev", "198.51.100.78");
+        var tuic = TuicHop("tuic", "198.51.100.79");
+        var target = type == EConfigType.PolicyGroup
+            ? CoreConfigTestFactory.CreatePolicyGroupNode(ECoreType.Xray, NewName("group"), NewName("group"), [tuic.IndexId])
+            : CoreConfigTestFactory.CreateProxyChainNode(ECoreType.Xray, NewName("group"), NewName("group"), [tuic.IndexId]);
+        target = In(await Subscription(prev.Remarks, null), target);
+        await Store(prev, tuic, target);
+        var main = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, NewName("main"), NewName("main"));
+
+        // Never through the neighbour alone, which the rule does not name.
+        var built = await BuildWithRuleTo(NewConfig(), main, target.Remarks);
+        await AssertRefused(built, Unbuilt(target, string.Format(ResUI.MsgRoutingRuleChainHopNotBuilt, target.Remarks)), prev, tuic, target);
+
+        var (context, result) = await BuildWithRuleTo(NewConfig(), main, target.Remarks, refuseRuleTargets: false);
+        await result.Success.Should().BeTrue();
+        await result.Warnings.Should().Contain(ChainLost(target, target));
+        await RuleNode(context, target).Should().BeNull();
+        await AssertNoneRegistered(context, prev, tuic, target);
     }
 
     // ---- sing-box in front of Xray (the legacy TUN)

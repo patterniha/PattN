@@ -3130,6 +3130,15 @@ namespace ServiceLib.Resx {
         }
         
         /// <summary>
+        ///   查找类似 Search 的本地化字符串。
+        /// </summary>
+        public static string MsgFilterSearch {
+            get {
+                return ResourceManager.GetString("MsgFilterSearch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   查找类似 Filter, supports regular expressions 的本地化字符串。
         /// </summary>
         public static string MsgFilterTitle {
@@ -3180,6 +3189,15 @@ namespace ServiceLib.Resx {
         public static string MsgGetSubscriptionSuccessfully {
             get {
                 return ResourceManager.GetString("MsgGetSubscriptionSuccessfully", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Proxy Chain {0} contains a repeated non-adjacent node {1}. Consider reviewing the configuration. 的本地化字符串。
+        /// </summary>
+        public static string MsgGroupChainDuplicateNodeWarning {
+            get {
+                return ResourceManager.GetString("MsgGroupChainDuplicateNodeWarning", resourceCulture);
             }
         }
         
@@ -5352,6 +5370,15 @@ namespace ServiceLib.Resx {
         public static string TbClearSystemProxy {
             get {
                 return ResourceManager.GetString("TbClearSystemProxy", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Closed 的本地化字符串。
+        /// </summary>
+        public static string TbClosed {
+            get {
+                return ResourceManager.GetString("TbClosed", resourceCulture);
             }
         }
         

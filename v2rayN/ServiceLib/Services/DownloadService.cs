@@ -68,7 +68,7 @@ public class DownloadService : IDisposable
     {
         return new DownloadService
         {
-            Handler = HttpClientHelper.Instance.CreateFallbackHandler(preferProxy, new()),
+            Handler = HttpClientHelper.Instance.CreateFallbackHandler(preferProxy, new(), ConfigTextHandler.GetLocalPort()),
             DisposeHandler = true,
         };
     }
@@ -394,7 +394,7 @@ public class DownloadService : IDisposable
         {
             return null;
         }
-        var port = AppManager.Instance.GetLocalPort(EInboundProtocol.socks);
+        var port = ConfigTextHandler.GetLocalPort();
         if (!await SocksPortCheck(Global.Loopback, port, cancellationToken))
         {
             return null;

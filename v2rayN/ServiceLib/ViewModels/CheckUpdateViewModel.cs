@@ -541,6 +541,11 @@ public partial class CheckUpdateViewModel : MyReactiveObject
             {
                 outcome = copyFailure;
             }
+            // PattN: forgotten, where upstream asks the new core at once (ForgetCoreVersion)
+            if (item.CoreType.HasValue)
+            {
+                CoreInfoManager.Instance.ForgetCoreVersion(item.CoreType.Value);
+            }
             await UpdateView(item.CoreType, outcome);
 
             if (File.Exists(fileName))

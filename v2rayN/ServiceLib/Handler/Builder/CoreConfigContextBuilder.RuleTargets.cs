@@ -113,7 +113,8 @@ public partial class CoreConfigContextBuilder
     /// </item>
     /// </list>
     /// </summary>
-    private static async Task<NodeValidatorResult?> RuleChainShortfallAsync(
+    private static NodeValidatorResult? RuleChainShortfall(
+        CoreConfigContext context,
         ProfileItem target,
         ProfileItem resolved,
         NodeValidatorResult resolution,
@@ -123,22 +124,10 @@ public partial class CoreConfigContextBuilder
         {
             return null;
         }
-        // The traversal leaves the hops it built in the chain's ChildItems.
-        var built = (Utils.String2List(resolved.GetProtocolExtra().ChildItems) ?? []).ToHashSet();
-        string? lost = null;
-        if (!built.Contains(target.IndexId))
-        {
-            lost = target.Remarks;
-        }
-        else if (carriedBehind)
-        {
-            // The hops the subscription names, as BuildSubscriptionChainNodeAsync found them for the chain.
-            var (named, _) = await BuildSubscriptionChainNodeAsync(target);
-            if ((Utils.String2List(named?.GetProtocolExtra().ChildItems) ?? []).FirstOrDefault(id => !built.Contains(id)) is { } lostId)
-            {
-                lost = (await ConfigDbQuery.GetProfileItem(lostId))?.Remarks ?? lostId;
-            }
-        }
+        // What was built of a target that is a group or a chain stands in the chain in its place (LostChainHops)
+        var lostHops = context.LostChainHops.GetValueOrDefault(resolved.IndexId) ?? [];
+        var lost = (lostHops.FirstOrDefault(hop => hop.IndexId == target.IndexId)
+                    ?? (carriedBehind ? lostHops.FirstOrDefault() : null))?.Name;
         if (lost == null)
         {
             return null;

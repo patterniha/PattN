@@ -222,8 +222,20 @@ public partial class CoreConfigSingboxService
                 clash_mode = nameof(ERuleMode.Global),
             });
 
-            var sniffingEnabled = _config.Inbound.First().SniffingEnabled;
+            var domainStrategy = _config.RoutingBasicItem.DomainStrategy4Singbox.NullIfEmpty();
+            if (routingItem != null && routingItem.DomainStrategy4Singbox.IsNotEmpty())
+            {
+                domainStrategy = routingItem.DomainStrategy4Singbox;
+            }
+            var resolveRule = new Rule4Sbox
+            {
+                action = "resolve",
+                strategy = domainStrategy,
+                route_only = true,
+            };
             var routingStrategy = routingItem.DomainStrategy.NullIfEmpty() ?? _config.RoutingBasicItem.DomainStrategy;
+
+            var sniffingEnabled = _config.Inbound.First().SniffingEnabled;
             if (sniffingEnabled || enableBridge)
             {
                 // Pre-match: protocol and domain may be incomplete or missing.
@@ -283,17 +295,9 @@ public partial class CoreConfigSingboxService
                 }
             }
 
-            var domainStrategy = _config.RoutingBasicItem.DomainStrategy4Singbox.NullIfEmpty();
-            if (routingItem != null && routingItem.DomainStrategy4Singbox.IsNotEmpty())
-            {
-                domainStrategy = routingItem.DomainStrategy4Singbox;
-            }
-            var resolveRule = new Rule4Sbox
-            {
-                action = "resolve",
-                strategy = domainStrategy,
-                route_only = true,
-            };
+            // PattN: behind sniffing, where upstream resolves before all the rules above. sing-box decides about a new
+            // connection of the TUN inside the loop that takes all its packets, and for TCP only up to "sniff": with a
+            // resolver ahead of it, the whole TUN stood still while the domain of a FakeIP was looked up in there
             if (routingStrategy == Global.IPOnDemand)
             {
                 _coreConfig.route.rules.Add(resolveRule);

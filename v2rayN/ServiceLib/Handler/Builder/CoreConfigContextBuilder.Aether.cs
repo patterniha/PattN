@@ -80,10 +80,12 @@ public partial class CoreConfigContextBuilder
     }
 
     /// <summary>
-    /// Why the group or chain <paramref name="node" /> cannot be built with its registered children
-    /// <paramref name="childIndexIds" /> of <paramref name="children" />, as a localized message, or null; a policy group a
-    /// filter fills loses its Aether children that need another core, with a warning each, in
-    /// <paramref name="childIndexIds" /> and <paramref name="result" />.
+    /// Why the group or chain <paramref name="group" /> cannot be built, as a localized message, or null.
+    /// <paramref name="children" /> are the profiles loaded for it, <paramref name="built" /> those that were built,
+    /// and <paramref name="entries" /> what stands for them: for a group inside one of its own type, its members. A
+    /// policy group a filter fills loses its Aether children that need another core, with a warning each, in
+    /// <paramref name="entries" /> and <paramref name="result" />. The hops a chain lost are kept in
+    /// <paramref name="context" /> (LostChainHops).
     /// <para>
     /// A proxy chain holding an Aether profile is built whole or not at all (critique 4, PattNG chainHops): without a hop
     /// it would carry the traffic a shorter way than it names, as to WARP directly where a hop was to hide it, or, under
@@ -95,57 +97,80 @@ public partial class CoreConfigContextBuilder
     /// conflict among them refuses the configuration when it is generated.
     /// </para>
     /// </summary>
-    private static string? SettleAetherChildren(
+    private static async Task<string?> SettleAetherChildrenAsync(
         CoreConfigContext context,
-        ProfileItem node,
+        ProfileItem group,
         List<ProfileItem> children,
-        List<string> childIndexIds,
+        List<ProfileItem> built,
+        List<GroupEntry> entries,
         NodeValidatorResult result)
     {
-        if (node.ConfigType == EConfigType.ProxyChain)
+        if (group.ConfigType == EConfigType.ProxyChain)
         {
-            if (!children.Any(child => child.ConfigType == EConfigType.Aether))
+            // The hops the chain names, as it stores them: the profiles loaded for it leave out a hop whose profile is
+            // gone (a subscription update gives its profiles new ids). A chain whose Aether profile itself is gone is
+            // no Aether chain here.
+            var lost = (Utils.String2List(group.GetProtocolExtra().ChildItems) ?? [])
+                .Where(id => !id.IsNullOrEmpty() && children.All(child => child.IndexId != id))
+                .Select(id => new LostChainHop(id, id))
+                .ToList();
+            foreach (var child in children)
             {
-                return null;
+                if (!built.Contains(child))
+                {
+                    lost.Add(new LostChainHop(child.IndexId, child.Remarks));
+                }
+                else if (context.LostChainHops.TryGetValue(child.IndexId, out var lostInside))
+                {
+                    lost.AddRange(lostInside);
+                }
             }
-            // The hops the chain names, as it stores them: the profiles loaded for it leave out a hop whose profile is gone
-            // (a subscription update gives its profiles new ids) and name a hop it repeats once, either of which would
-            // build the chain shorter than it names. A chain whose Aether profile itself is gone is no Aether chain here.
-            var named = (Utils.String2List(node.GetProtocolExtra().ChildItems) ?? []).Where(id => !id.IsNullOrEmpty()).ToList();
-            if (named.FirstOrDefault(id => children.All(child => child.IndexId != id)) is { } gone)
+            context.LostChainHops[group.IndexId] = lost;
+
+            if (lost.Count > 0 && (entries.Any(HoldsAether) || await HoldsAetherAsync(children.Except(built))))
             {
-                return string.Format(ResUI.MsgAetherChainHopDropped, node.Remarks, gone);
+                return string.Format(ResUI.MsgAetherChainHopDropped, group.Remarks, lost.First().Name);
             }
-            if (named.GroupBy(id => id).FirstOrDefault(ids => ids.Count() > 1)?.Key is { } repeatedId
-                && children.First(child => child.IndexId == repeatedId) is var repeated)
-            {
-                return repeated.ConfigType == EConfigType.Aether
-                    ? ResUI.MsgAetherChainOneProfile
-                    : string.Format(ResUI.MsgAetherChainHopDropped, node.Remarks, repeated.Remarks);
-            }
-            var dropped = children.FirstOrDefault(child => !childIndexIds.Contains(child.IndexId));
-            return dropped == null ? null : string.Format(ResUI.MsgAetherChainHopDropped, node.Remarks, dropped.Remarks);
+            // Counted before equal neighbours become one hop: the core serves one hop of the chain
+            var aetherHops = entries.Where(entry => entry.Item?.ConfigType == EConfigType.Aether).Select(entry => entry.Key).ToList();
+            return aetherHops.Count > aetherHops.Distinct().Count() ? ResUI.MsgAetherChainOneProfile : null;
         }
-        if (node.ConfigType != EConfigType.PolicyGroup)
+        if (group.ConfigType != EConfigType.PolicyGroup)
         {
             return null;
         }
-        var picked = (Utils.String2List(node.GetProtocolExtra().ChildItems) ?? []).ToHashSet();
-        var registered = childIndexIds
-            .Distinct()
-            .Select(id => children.FirstOrDefault(child => child.IndexId == id))
-            .OfType<ProfileItem>()
-            .ToList();
+        var picked = (Utils.String2List(group.GetProtocolExtra().ChildItems) ?? []).ToHashSet();
         var (_, leftOut) = AetherMembers.WithOneAetherProfile(
-            registered,
+            built.DistinctBy(child => child.IndexId).ToList(),
             child => !picked.Contains(child.IndexId),
             AetherPorts.ListenPortOf(context.AppConfig.CoreBasicItem.AetherListenPort));
         foreach (var child in leftOut)
         {
-            Logging.SaveLog($"Policy group '{node.Remarks}' leaves out '{child.Remarks}': a second Aether profile with other settings, and one core serves one profile");
-            result.Warnings.Add(string.Format(ResUI.MsgAetherGroupLeavesOut, node.Remarks, child.Remarks));
-            childIndexIds.RemoveAll(id => id == child.IndexId);
+            Logging.SaveLog($"Policy group '{group.Remarks}' leaves out '{child.Remarks}': a second Aether profile with other settings, and one core serves one profile");
+            result.Warnings.Add(string.Format(ResUI.MsgAetherGroupLeavesOut, group.Remarks, child.Remarks));
+            // The filter's children come first; the same profile after them is a member of a group picked by hand
+            entries.RemoveAt(entries.FindIndex(entry => entry.Key == child.IndexId));
         }
         return null;
+    }
+
+    /// <summary>Whether <paramref name="entry" /> is an Aether profile, or has one inside it.</summary>
+    private static bool HoldsAether(GroupEntry entry)
+    {
+        return entry.Item?.ConfigType == EConfigType.Aether || entry.Children?.Any(HoldsAether) == true;
+    }
+
+    /// <summary>Whether one of <paramref name="profiles" /> is an Aether profile, or has one inside it.</summary>
+    private static async Task<bool> HoldsAetherAsync(IEnumerable<ProfileItem> profiles)
+    {
+        foreach (var profile in profiles)
+        {
+            if (profile.ConfigType == EConfigType.Aether
+                || (await GroupProfileManager.GetAllChildProfileItems(profile)).Values.Any(child => child.ConfigType == EConfigType.Aether))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 }

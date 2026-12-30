@@ -51,7 +51,7 @@ public partial class UpdateService
     /// </summary>
     private static async Task<IWebProxy?> LocalSocksProxyAsync(CancellationToken cancellationToken)
     {
-        var port = AppManager.Instance.GetLocalPort(EInboundProtocol.socks);
+        var port = ConfigTextHandler.GetLocalPort();
         return await AetherCoreManager.AnswersSocksAsync(port, cancellationToken)
             ? new WebProxy($"socks5://{Global.Loopback}:{port}")
             : null;

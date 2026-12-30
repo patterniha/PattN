@@ -282,7 +282,46 @@ public sealed partial class CoreInfoManager
     [GeneratedRegex(@"v?(?<version>\d+\.\d+\.\d+(?:-[0-9a-zA-Z.-]+)?(?:\+[0-9a-zA-Z.-]+)?)", RegexOptions.IgnoreCase)]
     private static partial Regex SemVerRegex();
 
-    public async Task<SemanticVersion> GetCoreVersion(ECoreType coreType, CancellationToken cancellationToken = default)
+    // PattN: the answers GetCoreVersion keeps, each with the file it is of and when it was asked for
+    private readonly Dictionary<ECoreType, (string File, long At, Task<SemanticVersion> Answer)> _versionAnswers = [];
+
+    /// <summary>
+    /// The version of a core, for the configurations written for it. PattN: the core is asked once for those written
+    /// within ten seconds, as a test or an export of many profiles writes them one after the other, unless its file
+    /// changes meanwhile; upstream keeps the first answer until the next update check, for a core replaced by hand too.
+    /// It is asked off the caller's thread, which may be the window's, as checking Xray's copy reads both files.
+    /// </summary>
+    public Task<SemanticVersion> GetCoreVersion(ECoreType coreType, CancellationToken cancellationToken = default)
+    {
+        var path = FindCoreExe(GetCoreInfo(coreType));
+        var file = path.IsNullOrEmpty() ? path : $"{path}|{new FileInfo(path).Length}|{File.GetLastWriteTimeUtc(path).Ticks}";
+        lock (_versionAnswers)
+        {
+            if (!_versionAnswers.TryGetValue(coreType, out var last)
+                || last.File != file
+                || Environment.TickCount64 - last.At >= 10_000)
+            {
+                last = (file, Environment.TickCount64, Task.Run(() => ReadCoreVersion(coreType, cancellationToken)));
+                _versionAnswers[coreType] = last;
+            }
+            return last.Answer;
+        }
+    }
+
+    /// <summary>
+    /// PattN: the core is asked again for the next configuration: an update replaced its file, and the new one may have
+    /// the size and the time of the old. Upstream asks it at once here (RefreshCoreVersion), which would wait for ever:
+    /// the update still holds Xray's files (<see cref="HoldXrayFilesAsync" />).
+    /// </summary>
+    public void ForgetCoreVersion(ECoreType coreType)
+    {
+        lock (_versionAnswers)
+        {
+            _versionAnswers.Remove(coreType);
+        }
+    }
+
+    private async Task<SemanticVersion> ReadCoreVersion(ECoreType coreType, CancellationToken cancellationToken)
     {
         var coreInfo = GetCoreInfo(coreType);
         if (coreInfo == null || coreInfo.VersionArg.IsNullOrEmpty())
@@ -328,33 +367,20 @@ public sealed partial class CoreInfoManager
         return new SemanticVersion(match.Groups["version"].Value);
     }
 
-    public async Task<SemanticVersion> GetCoreVersionOrZero(ECoreType coreType, CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            return await GetCoreVersion(coreType, cancellationToken);
-        }
-        catch (Exception ex)
-        {
-            Logging.SaveLog($"Failed to get core version for {coreType}: {ex.Message}");
-            return SemanticVersion.Zero;
-        }
-    }
-
     /// <summary>PattN: Xray's copy could not be made equal to xray.exe (Windows), for the reason the message gives.</summary>
     private sealed class CoreRunFileException(string message) : Exception(message);
 
     /// <summary>
-    /// PattN: <see cref="GetCoreVersionOrZero" /> for an update check, with the reason when Xray's copy could not be
-    /// made equal to xray.exe to be asked (Windows): the check then gives that reason, rather than offer an update for
-    /// a version it could not read.
+    /// PattN: the version of a core for an update check, asked anew, zero when it cannot be read; with the reason when
+    /// Xray's copy could not be made equal to xray.exe to be asked (Windows): the check then gives that reason, rather
+    /// than offer an update for a version it could not read.
     /// </summary>
     public async Task<(SemanticVersion Version, string? Failure)> GetCoreVersionOrFailure(ECoreType coreType,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            return (await GetCoreVersion(coreType, cancellationToken), null);
+            return (await ReadCoreVersion(coreType, cancellationToken), null);
         }
         catch (CoreRunFileException ex)
         {
@@ -364,31 +390,6 @@ public sealed partial class CoreInfoManager
         {
             Logging.SaveLog($"Failed to get core version for {coreType}: {ex.Message}");
             return (SemanticVersion.Zero, null);
-        }
-    }
-
-    private readonly Dictionary<ECoreType, (string File, long At, Task<SemanticVersion> Answer)> _versionAnswers = [];
-
-    /// <summary>
-    /// PattN: <see cref="GetCoreVersion" /> for the configurations written for a core: the core is asked once for those
-    /// built within ten seconds, as a test or an export of many profiles builds them one after the other, unless its
-    /// file changes meanwhile. It is asked off the caller's thread, which may be the window's, as checking Xray's copy
-    /// reads both files.
-    /// </summary>
-    public Task<SemanticVersion> GetCoreVersionForConfig(ECoreType coreType, CancellationToken cancellationToken)
-    {
-        var path = FindCoreExe(GetCoreInfo(coreType));
-        var file = path.IsNullOrEmpty() ? path : $"{path}|{new FileInfo(path).Length}|{File.GetLastWriteTimeUtc(path).Ticks}";
-        lock (_versionAnswers)
-        {
-            if (!_versionAnswers.TryGetValue(coreType, out var last)
-                || last.File != file
-                || Environment.TickCount64 - last.At >= 10_000)
-            {
-                last = (file, Environment.TickCount64, Task.Run(() => GetCoreVersion(coreType, cancellationToken)));
-                _versionAnswers[coreType] = last;
-            }
-            return last.Answer;
         }
     }
 

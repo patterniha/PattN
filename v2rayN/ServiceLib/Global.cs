@@ -792,7 +792,6 @@ public class Global
         "socks",
         "socks2",
         "socks3",
-        "dns-module"
     ];
 
     public static readonly List<string> RuleProtocols =

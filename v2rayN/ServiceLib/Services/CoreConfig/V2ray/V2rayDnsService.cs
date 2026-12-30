@@ -113,31 +113,20 @@ public partial class CoreConfigV2rayService
                 dnsItem.queryStrategy = "UseIPv4";
             }
 
-            // DNS routing, inserted at the top so user rules cannot hijack DNS module queries
-            var dnsRouteRules = new List<RulesItem4Ray>();
-            // PattN: the direct DNS servers' rule only where there is one (upstream adds it always)
-            if (dnsItem.servers.Any(server => (server as JsonObject)?["tag"] is JsonValue value
-                    && value.TryGetValue<string>(out var tag) && tag == Global.DirectDnsTag))
-            {
-                dnsRouteRules.Add(new()
-                {
-                    inboundTag = [Global.DirectDnsTag],
-                    outboundTag = Global.DirectTag,
-                });
-            }
-
-            // PattN: the DNS module's own queries, the remote servers', go to the proxy whatever the final outbound is, as
-            // they did before it and as sing-box's remote DNS does (its detour): a final outbound of direct would send them
-            // out direct, one of block would drop them
+            // DNS routing
             var finalRule = BuildFinalRule(false);
             dnsItem.tag = Global.DnsTag;
-            dnsRouteRules.Add(new()
+            _coreConfig.routing.rules.Insert(0, new()
             {
                 inboundTag = [Global.DnsTag],
                 outboundTag = finalRule.outboundTag,
                 balancerTag = finalRule.balancerTag,
             });
-            _coreConfig.routing.rules.InsertRange(0, dnsRouteRules);
+            _coreConfig.routing.rules.Insert(0, new()
+            {
+                inboundTag = [Global.DirectDnsTag],
+                outboundTag = Global.DirectTag,
+            });
 
             _coreConfig.dns = (JsonObject)JsonUtils.SerializeToNode(dnsItem);
         }

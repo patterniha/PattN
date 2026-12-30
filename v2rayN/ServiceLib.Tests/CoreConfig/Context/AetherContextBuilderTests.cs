@@ -342,29 +342,127 @@ public class AetherContextBuilderTests
         await context.AllProxiesMap.Should().NotContainKey(chain.IndexId);
     }
 
-    [Test]
-    public async Task AChainHoldingAnAetherProfileThatRepeatsAHopIsRefused()
+    /// <summary>The ids of the hops <paramref name="node" />, resolved, is built of.</summary>
+    private static List<string> ChildrenOf(ProfileItem node)
     {
-        // The profiles loaded for a chain name a hop it repeats once: X, WARP, X would run as X, WARP, its traffic leaving
-        // at WARP instead of X; and WARP, X, WARP would run as WARP, X, past the rule that a chain has one Aether profile.
+        return Utils.String2List(node.GetProtocolExtra().ChildItems) ?? [];
+    }
+
+    [Test]
+    public async Task AChainHoldingAnAetherProfileRepeatsAnotherHopAsItNamesIt()
+    {
+        // X, WARP, X: the core dials out through X, and the traffic leaves at X behind WARP.
         var x = Vless(NewName("x"), NewName("X"));
         var warp = Warp(NewName("warp"), NewName("WARP"));
         await Store(x, warp);
+        var chain = CoreConfigTestFactory.CreateProxyChainNode(ECoreType.Xray, NewName("chain"), "x twice", [x.IndexId, warp.IndexId, x.IndexId]);
+        var context = ContextOf(NewConfig(), chain);
 
-        var twiceX = CoreConfigTestFactory.CreateProxyChainNode(ECoreType.Xray, NewName("chain"), "x twice", [x.IndexId, warp.IndexId, x.IndexId]);
-        var (_, xResult) = await CoreConfigContextBuilder.ResolveNodeAsync(ContextOf(NewConfig(), twiceX), twiceX, false);
-        await xResult.Success.Should().BeFalse();
-        await xResult.Errors.Should().Contain(string.Format(ResUI.MsgAetherChainHopDropped, "x twice", x.Remarks));
+        var (_, result) = await CoreConfigContextBuilder.ResolveNodeAsync(context, chain, false);
 
-        var twiceWarp = CoreConfigTestFactory.CreateProxyChainNode(ECoreType.Xray, NewName("chain"), "warp twice", [warp.IndexId, x.IndexId, warp.IndexId]);
-        var (_, warpResult) = await CoreConfigContextBuilder.ResolveNodeAsync(ContextOf(NewConfig(), twiceWarp), twiceWarp, false);
-        await warpResult.Success.Should().BeFalse();
-        await warpResult.Errors.Should().Contain(ResUI.MsgAetherChainOneProfile);
+        await result.Success.Should().BeTrue().Because(string.Join(" | ", result.Errors));
+        await ChildrenOf(chain).Should().BeEquivalentTo([x.IndexId, warp.IndexId, x.IndexId], CollectionOrdering.Matching);
+        var g = await Succeeds(context);
+        var hop = $"chain-{Global.ProxyTag}-1-{warp.Remarks}";
+        await g.Outbound(Global.ProxyTag).settings.address!.ToString().Should().BeEqualTo(x.Address);
+        await (g.Outbound(Global.ProxyTag).streamSettings?.sockopt?.dialerProxy).Should().BeEqualTo(hop);
+        await g.Outbound(hop).protocol.Should().BeEqualTo("socks");
+        await g.Outbound(Global.AetherExitNodeTag).settings.address!.ToString().Should().BeEqualTo(x.Address);
+        await (g.Outbound(Global.AetherExitNodeTag).streamSettings?.sockopt?.dialerProxy).Should().BeNull();
+        await g.Core.Exit.Should().BeEqualTo(AetherExit.Through([x]));
+    }
 
-        // Named once each, it is built as it names.
-        var once = CoreConfigTestFactory.CreateProxyChainNode(ECoreType.Xray, NewName("chain"), "once", [x.IndexId, warp.IndexId]);
-        var (_, onceResult) = await CoreConfigContextBuilder.ResolveNodeAsync(ContextOf(NewConfig(), once), once, false);
-        await onceResult.Success.Should().BeTrue();
+    [Test]
+    public async Task AChainThatRepeatsAnAetherProfileIsRefused()
+    {
+        // One core serves one hop of a chain, wherever the chain names the profile again: also beside itself, or in a
+        // chain that is a hop.
+        var x = Vless(NewName("x"), NewName("X"));
+        var warp = Warp(NewName("warp"), NewName("WARP"));
+        var inside = CoreConfigTestFactory.CreateProxyChainNode(ECoreType.Xray, NewName("chain"), NewName("inside"), [x.IndexId, warp.IndexId]);
+        await Store(x, warp, inside);
+
+        foreach (var hops in new[]
+                 {
+                     new[] { warp.IndexId, x.IndexId, warp.IndexId },
+                     [warp.IndexId, warp.IndexId],
+                     [warp.IndexId, inside.IndexId],
+                 })
+        {
+            var chain = CoreConfigTestFactory.CreateProxyChainNode(ECoreType.Xray, NewName("chain"), "warp twice", hops);
+            var context = ContextOf(NewConfig(), chain);
+            var (_, result) = await CoreConfigContextBuilder.ResolveNodeAsync(context, chain, false);
+            await result.Success.Should().BeFalse().Because(string.Join(",", hops));
+            await result.Errors.Should().Contain(ResUI.MsgAetherChainOneProfile);
+            await context.AllProxiesMap.Should().NotContainKey(chain.IndexId);
+        }
+    }
+
+    [Test]
+    public async Task AChainInsideAChainThatHoldsAnAetherProfileGivesItItsHops()
+    {
+        // A chain as a hop stands for its own hops, so that its Aether profile is a hop of the whole chain.
+        var (a, b, c) = (Vless(NewName("a"), NewName("A"), "203.0.113.11"), Vless(NewName("b"), NewName("B"), "203.0.113.12"),
+            Vless(NewName("c"), NewName("C"), "203.0.113.13"));
+        var warp = Warp(NewName("warp"), NewName("WARP"));
+        var inside = CoreConfigTestFactory.CreateProxyChainNode(ECoreType.Xray, NewName("chain"), NewName("inside"), [b.IndexId, warp.IndexId]);
+        await Store(a, b, c, warp, inside);
+        var chain = CoreConfigTestFactory.CreateProxyChainNode(ECoreType.Xray, NewName("chain"), "outside", [a.IndexId, inside.IndexId, c.IndexId]);
+        var context = ContextOf(NewConfig(), chain);
+
+        var (_, result) = await CoreConfigContextBuilder.ResolveNodeAsync(context, chain, false);
+
+        await result.Success.Should().BeTrue().Because(string.Join(" | ", result.Errors));
+        await ChildrenOf(chain).Should().BeEquivalentTo([a.IndexId, b.IndexId, warp.IndexId, c.IndexId], CollectionOrdering.Matching);
+        var g = await Succeeds(context);
+        await g.Outbound(Global.ProxyTag).settings.address!.ToString().Should().BeEqualTo(c.Address);
+        await g.Core.Exit.Should().BeEqualTo(AetherExit.Through([b, a]));
+    }
+
+    [Test]
+    public async Task AChainThatLostAHopInsideAnotherIsRefusedBesideAnAetherProfile()
+    {
+        // The chain inside is shortened with a warning where it runs alone; before WARP it would carry the core's
+        // traffic a shorter way than it names.
+        var gone = NewName("gone");
+        var x = Vless(NewName("x"), NewName("X"));
+        var warp = Warp(NewName("warp"), NewName("WARP"));
+        var inside = CoreConfigTestFactory.CreateProxyChainNode(ECoreType.Xray, NewName("chain"), NewName("inside"), [gone, x.IndexId]);
+        await Store(x, warp, inside);
+
+        var chain = CoreConfigTestFactory.CreateProxyChainNode(ECoreType.Xray, NewName("chain"), "outside", [inside.IndexId, warp.IndexId]);
+        var context = ContextOf(NewConfig(), chain);
+        var (_, refused) = await CoreConfigContextBuilder.ResolveNodeAsync(context, chain, false);
+        await refused.Success.Should().BeFalse();
+        await refused.Errors.Should().Contain(string.Format(ResUI.MsgAetherChainHopDropped, "outside", gone));
+        await context.AllProxiesMap.Should().NotContainKey(chain.IndexId);
+
+        // Without an Aether profile it is shortened there too.
+        var y = Vless(NewName("y"), NewName("Y"));
+        await Store(y);
+        var plain = CoreConfigTestFactory.CreateProxyChainNode(ECoreType.Xray, NewName("chain"), "plain", [inside.IndexId, y.IndexId]);
+        var (_, shortened) = await CoreConfigContextBuilder.ResolveNodeAsync(ContextOf(NewConfig(), plain), plain, false);
+        await shortened.Success.Should().BeTrue();
+        await ChildrenOf(plain).Should().BeEquivalentTo([x.IndexId, y.IndexId], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task AChainWhoseAetherHopCannotBeBuiltIsRefusedThoughItStandsInsideAnother()
+    {
+        // The hop that would be left out holds the Aether profile itself: the chain would run without WARP.
+        var gone = NewName("gone");
+        var x = Vless(NewName("x"), NewName("X"));
+        var warp = Warp(NewName("warp"), NewName("WARP"));
+        var inside = CoreConfigTestFactory.CreateProxyChainNode(ECoreType.Xray, NewName("chain"), NewName("inside"), [gone, warp.IndexId]);
+        await Store(x, warp, inside);
+        var chain = CoreConfigTestFactory.CreateProxyChainNode(ECoreType.Xray, NewName("chain"), "outside", [inside.IndexId, x.IndexId]);
+        var context = ContextOf(NewConfig(), chain);
+
+        var (_, result) = await CoreConfigContextBuilder.ResolveNodeAsync(context, chain, false);
+
+        await result.Success.Should().BeFalse();
+        await result.Errors.Should().Contain(string.Format(ResUI.MsgAetherChainHopDropped, "outside", inside.Remarks));
+        await context.AllProxiesMap.Should().NotContainKey(chain.IndexId);
     }
 
     // critique 4: under sing-box, which runs no Aether profile, the chain would run without WARP.

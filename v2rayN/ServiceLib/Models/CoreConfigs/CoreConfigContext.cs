@@ -43,6 +43,10 @@ public record CoreConfigContext
     // PattN: the ECH outbounds of the profiles in this config, appended after every other outbound
     public List<EchOutboundItem> EchOutbounds { get; init; } = [];
 
+    // PattN: by the id of a proxy chain, the hops it names that were not built, those of the chains inside it as well:
+    // the builder refuses a chain that has to be whole for them
+    public Dictionary<string, List<LostChainHop>> LostChainHops { get; init; } = new();
+
     // PattN: what the Aether outbounds of this config need: filled while the outbounds are built, read by GenAether and
     // by whoever starts the core it settles on (Aether.Core)
     public AetherBuild Aether { get; init; } = new();
@@ -50,3 +54,6 @@ public record CoreConfigContext
 
 // PattN: an ECH outbound as a profile wrote it, and the tag it has in the generated config
 public record EchOutboundItem(JsonObject Outbound, string Tag);
+
+// PattN: a hop of a proxy chain that was not built, and its name: the id again when no profile has it any more
+public record LostChainHop(string IndexId, string Name);

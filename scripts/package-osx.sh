@@ -1,5 +1,5 @@
 #!/bin/bash
-# PattN: stop at the first command that fails, so that no package goes out without a file
+
 set -e
 
 Arch="$1"
@@ -10,9 +10,12 @@ Version="$3"
 source "$(dirname "$0")/github-download.sh"
 
 FileName="v2rayN-${Arch}.zip"
-wget -nv -O $FileName "https://github.com/2dust/v2rayN-core-bin/raw/refs/heads/master/$FileName"
-7z x $FileName
-cp -rf v2rayN-${Arch}/* $OutputPath
+wget -nv -O "$FileName" "https://github.com/2dust/v2rayN-core-bin/raw/refs/heads/master/$FileName"
+ExtractDir="$(mktemp -d)"
+trap 'rm -rf "$ExtractDir"' EXIT
+7z x "$FileName" "-o$ExtractDir"
+mkdir -p "$OutputPath"
+cp -rf "$ExtractDir/v2rayN-${Arch}/"* "$OutputPath"
 
 # PattN: bundle patterniha/Xray-core instead of the upstream core shipped in v2rayN-core-bin
 case "$Arch" in
