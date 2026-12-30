@@ -108,7 +108,8 @@ public static class CoreConfigHandler
         var unresolved = new HashSet<ServerTestItem>(ReferenceEqualityComparer.Instance);
         foreach (var testItem in selecteds)
         {
-            var node = testItem.Profile;
+            // PattN: a group in a copy of its own, as each further try of the test resolves it again (CopyOfGroup)
+            var node = CoreConfigContextBuilder.CopyOfGroup(testItem.Profile);
             var (actNode, resolved) = await CoreConfigContextBuilder.ResolveNodeAsync(context, node, true);
             // PattN: a profile that cannot be resolved is not tested, as when upstream finds no outbound of it: a chain its
             // subscription names a hop of that no profile has, or several have, is refused (N1), and the profile, which

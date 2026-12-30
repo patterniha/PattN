@@ -45,7 +45,8 @@ public partial class CoreConfigContextBuilder
         var validatorResult = NodeValidatorResult.Empty();
         // PattN: before the profiles are checked, where upstream asks for the version after them: a check needs it too
         context = await ProcessCoreVersion(context, validatorResult);
-        var (actNode, nodeValidatorResult) = await ResolveNodeAsync(context, node);
+        // PattN: a group in a copy of its own (CopyOfGroup)
+        var (actNode, nodeValidatorResult) = await ResolveNodeAsync(context, CopyOfGroup(node));
         if (!nodeValidatorResult.Success)
         {
             return new CoreConfigContextBuilderResult(context, nodeValidatorResult);
@@ -60,6 +61,17 @@ public partial class CoreConfigContextBuilder
         context = ProcessBindInterface(context, validatorResult);
 
         return new CoreConfigContextBuilderResult(context, validatorResult);
+    }
+
+    /// <summary>
+    ///     PattN: the profile to resolve for a caller that may resolve it again, as an export does for its file and a
+    ///     latency test for its next try. Resolving a group writes the children it has in that one context into it, and
+    ///     a group nested in it has an id there that no other context knows, so that the next time its hops were left
+    ///     out without a word. A copy takes them, and the caller's group stays as it is stored.
+    /// </summary>
+    public static ProfileItem CopyOfGroup(ProfileItem node)
+    {
+        return node.ConfigType.IsGroupType() ? JsonUtils.DeepCopy(node) ?? node : node;
     }
 
     private static async Task<CoreConfigContext> CreateContextAsync(Config config, ProfileItem node)
