@@ -358,8 +358,28 @@ public partial class CoreConfigSingboxService
                 }
                 bridgeRule.preferred_by = preferredBy;
                 bridgeRule.outbound = Global.SingboxBridgeTag;
-                _coreConfig.route.rules.Add(resolveFakeipRule);
-                _coreConfig.route.rules.Add(bridgeRule);
+                _coreConfig.route.rules.Add(KeepConditionsApart(resolveFakeipRule));
+                _coreConfig.route.rules.Add(KeepConditionsApart(bridgeRule));
+            }
+
+            // PattN: for a logical rule sing-box knows no conditions beside its rules, and refused the whole
+            // configuration over the two added above. An inverted rule would turn them round with its own
+            static Rule4Sbox KeepConditionsApart(Rule4Sbox rule)
+            {
+                if (rule.type != "logical" && rule.invert != true)
+                {
+                    return rule;
+                }
+                var around = new Rule4Sbox
+                {
+                    type = "logical",
+                    mode = "and",
+                    rules = [new() { inbound = rule.inbound, preferred_by = rule.preferred_by }, rule],
+                    action = rule.action,
+                    outbound = rule.outbound,
+                };
+                (rule.inbound, rule.preferred_by, rule.action, rule.outbound) = (null, null, null, null);
+                return around;
             }
         }
         catch (Exception ex)

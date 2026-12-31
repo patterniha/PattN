@@ -228,4 +228,39 @@ public class PreMatchTests
         await ShouldBe(InShort(rules[(resolver - expected.Length)..resolver]), expected);
         await rules.Count(IsLine).Should().BeEqualTo(expected.Length).Because(string.Join(" | ", InShort(rules)));
     }
+
+    [Test]
+    public async Task TheBridgeKeepsItsConditionsApartFromThoseOfTheRule()
+    {
+        var domainAndIp = new RulesItem
+        {
+            Enabled = true, RuleType = ERuleType.Routing, OutboundTag = Global.DirectTag,
+            Domain = ["domain:site.example"], Ip = ["5.160.0.0/16"],
+        };
+        var allOtherIps = new RulesItem
+        {
+            Enabled = true, RuleType = ERuleType.Routing, OutboundTag = Global.DirectTag, Ip = ["!5.160.0.0/16"],
+        };
+
+        foreach (var (rule, condition) in new[]
+                 {
+                     (domainAndIp,
+                         """{"type":"logical","mode":"and","rules":[{"domain_suffix":["site.example"]},{"ip_cidr":["5.160.0.0/16"]}]}"""),
+                     (allOtherIps, """{"ip_cidr":["5.160.0.0/16"],"invert":true}"""),
+                 })
+        {
+            var rules = await Rules(Socks(), [rule], bridge: true);
+
+            string[] expected =
+            [
+                $$"""{"type":"logical","mode":"and","rules":[{"inbound":["tun"]},{{condition}}],"action":"resolve"}""",
+                $$"""{"type":"logical","mode":"and","rules":[{"inbound":["tun"],"preferred_by":["bridge-out"]},{{condition}}],"outbound":"bridge-out"}""",
+            ];
+            var at = rules.FindIndex(r => r["outbound"]?.ToString() == Global.DirectTag && r["clash_mode"] == null);
+            foreach (var (json, actual) in expected.Zip(rules[(at - expected.Length)..at]))
+            {
+                await JsonNode.DeepEquals(JsonNode.Parse(json), actual).Should().BeTrue().Because(actual.ToJsonString());
+            }
+        }
+    }
 }
