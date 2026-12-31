@@ -3,14 +3,15 @@ namespace ServiceLib.Services.CoreConfig;
 public partial class CoreConfigSingboxService
 {
     /// <summary>
-    ///     PattN: lets connections of the TUN to a FakeIP reach a WireGuard server, or any other endpoint. Since 1.14
-    ///     sing-box goes through the rules once before it accepts a connection ("pre-match"). A connection that gets to
-    ///     an endpoint there is handed over packet by packet, and refused as long as the domain of its FakeIP has no
-    ///     IP. For TCP this first pass ends at "sniff", so that hit all UDP by domain, and TCP at the rules ahead of
-    ///     "sniff".
-    ///     So each rule that leads to an endpoint, and the final outbound if it does, gets lines ahead of it that end
-    ///     the first pass for its own connections while their domain has no IP. sing-box then accepts them as for any
-    ///     other server, and looks the domain up for each alone.
+    ///     PattN: ends sing-box's first pass through the rules where it harms connections of the TUN to a FakeIP. Since
+    ///     1.14 sing-box goes through the rules once before it accepts a connection ("pre-match"), inside the loop that
+    ///     takes all packets of the TUN: for TCP up to "sniff", for UDP beyond it. As long as the domain of the FakeIP
+    ///     has no IP,
+    ///     - a rule that leads to a WireGuard server, or any other endpoint, refuses the connection there, as it would
+    ///     be handed over packet by packet;
+    ///     - "resolve" looks the domain up there, and the whole TUN stands still until the answer comes.
+    ///     So both get lines ahead of them that end the first pass for just these connections. sing-box then accepts
+    ///     them, and looks the domain up for each alone.
     /// </summary>
     private void EndPreMatchForFakeIps()
     {
@@ -36,14 +37,19 @@ public partial class CoreConfigSingboxService
         var resolved = false;
         foreach (var rule in _coreConfig.route.rules)
         {
-            if (rule.outbound != null && endpoints.Contains(rule.outbound))
+            // The one for all domains, not the one for those of the hosts
+            var resolves = rule is { action: "resolve", route_only: true };
+            if (resolves)
+            {
+                EndPreMatch(null, true);
+            }
+            else if (rule.outbound != null && endpoints.Contains(rule.outbound))
             {
                 EndPreMatch(rule);
             }
             rules.Add(rule);
             sniffed |= rule.action == "sniff";
-            // The one for all domains, not the one for those of the hosts
-            resolved |= rule is { action: "resolve", route_only: true };
+            resolved |= resolves;
         }
         if (_coreConfig.route.final != null && endpoints.Contains(_coreConfig.route.final))
         {
@@ -51,7 +57,7 @@ public partial class CoreConfigSingboxService
         }
         _coreConfig.route.rules = rules;
 
-        void EndPreMatch(Rule4Sbox? rule)
+        void EndPreMatch(Rule4Sbox? rule, bool resolverFollows = false)
         {
             if (resolved)
             {
@@ -68,8 +74,12 @@ public partial class CoreConfigSingboxService
                 // alone, and as skipped elsewhere. A sing-box before 1.13 refuses it
                 AddLine(rule, ["udp"], new() { action = "bypass" });
             }
-            // The documented way, in case "bypass" does nothing one day. All packets of the TUN wait for this one
-            AddLine(rule, ["udp", "icmp"], new() { action = "resolve", strategy = domainStrategy, route_only = true });
+            if (!resolverFollows)
+            {
+                // The documented way, in case "bypass" does nothing one day
+                AddLine(rule, ["udp", "icmp"],
+                    new() { action = "resolve", strategy = domainStrategy, route_only = true });
+            }
         }
 
         void AddLine(Rule4Sbox? rule, List<string> network, Rule4Sbox line)

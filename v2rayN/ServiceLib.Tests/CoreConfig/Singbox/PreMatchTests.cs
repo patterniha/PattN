@@ -2,7 +2,8 @@ namespace ServiceLib.Tests.CoreConfig.Singbox;
 
 /// <summary>
 /// PattN: the lines that end sing-box's first pass through the rules for connections of the TUN to a FakeIP. Without
-/// them 1.14 refuses such a connection at a rule that leads to a WireGuard server.
+/// them 1.14 refuses such a connection at a rule that leads to a WireGuard server, and the whole TUN waits while it
+/// looks a domain up.
 /// </summary>
 public class PreMatchTests
 {
@@ -210,5 +211,21 @@ public class PreMatchTests
             "sniff",
             $"udp:bypass {condition}", $"udp+icmp:resolve {condition}", $"{condition} wg2-proxy-wg2",
             "site.example direct");
+    }
+
+    [Test]
+    [Arguments(Global.IPOnDemand, true)]
+    [Arguments(Global.IPOnDemand, false)]
+    [Arguments(Global.IPIfNonMatch, true)]
+    [Arguments(Global.IPIfNonMatch, false)]
+    public async Task ForAnyServerNoDomainIsResolvedOnTheFirstPass(string strategy, bool sniffing)
+    {
+        var rules = await Rules(Socks(), [ShopToProxy, IpToProxy], strategy, sniffing: sniffing);
+
+        // Without "sniff" the first pass gets to the resolver for TCP too
+        string[] expected = sniffing ? ["udp:bypass"] : ["tcp:sniff", "udp:bypass"];
+        var resolver = InShort(rules).IndexOf("resolve");
+        await ShouldBe(InShort(rules[(resolver - expected.Length)..resolver]), expected);
+        await rules.Count(IsLine).Should().BeEqualTo(expected.Length).Because(string.Join(" | ", InShort(rules)));
     }
 }
