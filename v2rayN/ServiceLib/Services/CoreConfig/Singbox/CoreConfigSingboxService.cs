@@ -53,6 +53,8 @@ public partial class CoreConfigSingboxService(CoreConfigContext context)
 
             GenDns();
 
+            EndPreMatchForFakeIps();
+
             GenExperimental();
 
             ConvertGeo2Ruleset();

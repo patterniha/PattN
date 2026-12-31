@@ -76,6 +76,7 @@ public class Rule4Sbox
     public string? action { get; set; }
     public string? strategy { get; set; }
     public List<string>? sniffer { get; set; }
+    public string? timeout { get; set; }
     public string? rcode { get; set; }
     public List<int>? query_type { get; set; }
     public List<string>? answer { get; set; }
