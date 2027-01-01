@@ -63,6 +63,8 @@ public class DnsEditorParityTests
         await settings.MixedConcurrencyCounts.SequenceEqual(Enumerable.Range(Global.SpeedTestConcurrencyCountMin, 20)).Should().BeTrue();
         await settings.SpeedTestTimeouts.SequenceEqual(Enumerable.Range(2, 5).Select(value => value * 5)).Should().BeTrue();
         await settings.SpeedTestUrls.SequenceEqual(Global.SpeedTestUrls).Should().BeTrue();
+        await settings.SpeedTestUploadUrls!.SequenceEqual(Global.SpeedTestUploadUrls).Should().BeTrue();
+        await settings.SpeedTestSizesMb!.SequenceEqual(Global.SpeedTestSizesMb).Should().BeTrue();
         await settings.SpeedPingTestUrls.SequenceEqual(Global.SpeedPingTestUrls).Should().BeTrue();
         await settings.UdpTestTargets.SequenceEqual(Global.UdpTestTargets).Should().BeTrue();
         await settings.IPAPIUrls.SequenceEqual(Global.IPAPIUrls).Should().BeTrue();

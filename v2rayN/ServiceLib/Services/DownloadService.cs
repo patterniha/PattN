@@ -77,12 +77,48 @@ public class DownloadService : IDisposable
     ///     Downloads data with the specified proxy and reports progress messages.
     /// </summary>
     public async Task<int> DownloadDataAsync(string url, Func<bool, string, Task> updateFunc,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, long? maxBytes = null)
     {
         try
         {
             await DownloaderHelper.DownloadDataAsync4Speed(
                 url,
+                OnProgress,
+                cancellationToken,
+                maxBytes);
+
+            void OnProgress(string message)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                updateFunc.Invoke(false, $"{message}");
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            await updateFunc.Invoke(false, ex.Message);
+            if (ex.InnerException != null)
+            {
+                await updateFunc.Invoke(false, ex.InnerException.Message);
+            }
+        }
+        return 0;
+    }
+
+    /// <summary>
+    ///     Uploads generated data of the specified size with the configured proxy and reports progress messages.
+    /// </summary>
+    public async Task<int> UploadDataAsync(string url, long totalBytes, Func<bool, string, Task> updateFunc,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await DownloaderHelper.UploadDataAsync4Speed(
+                url,
+                totalBytes,
                 OnProgress,
                 cancellationToken);
 

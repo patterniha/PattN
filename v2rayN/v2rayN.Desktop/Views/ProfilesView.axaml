@@ -236,6 +236,9 @@
                             x:Name="menuSpeedServer"
                             Header="{x:Static resx:ResUI.menuSpeedServer}"
                             InputGesture="Ctrl+T" />
+                        <MenuItem
+                            x:Name="menuUploadSpeedServer"
+                            Header="{x:Static resx:ResUI.menuUploadSpeedServer}" />
                         <MenuItem x:Name="menuUdpTestServer" Header="{x:Static resx:ResUI.menuUdpTestServer}" />
                         <MenuItem x:Name="menuSortServerResult" Header="{x:Static resx:ResUI.menuSortServerResult}" />
                         <Separator />
@@ -385,6 +388,12 @@
                         Header="{x:Static resx:ResUI.LvTestSpeed}"
                         IsReadOnly="True"
                         Tag="SpeedVal" />
+                    <DataGridTextColumn
+                        Width="100"
+                        Binding="{Binding UploadSpeedVal}"
+                        Header="{x:Static resx:ResUI.LvTestUploadSpeed}"
+                        IsReadOnly="True"
+                        Tag="UploadSpeedVal" />
 
                     <DataGridTemplateColumn
                         Header="{x:Static resx:ResUI.LvTestIpInfo}"

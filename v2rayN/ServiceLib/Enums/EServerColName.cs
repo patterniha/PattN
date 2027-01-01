@@ -17,5 +17,6 @@ public enum EServerColName
     TodayDown,
     TodayUp,
     TotalDown,
-    TotalUp
+    TotalUp,
+    UploadSpeedVal
 }

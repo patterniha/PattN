@@ -2874,4 +2874,16 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="MsgFilterSearch" xml:space="preserve">
     <value>Search</value>
   </data>
+  <data name="menuUploadSpeedServer" xml:space="preserve">
+    <value>Test upload speed</value>
+  </data>
+  <data name="LvTestUploadSpeed" xml:space="preserve">
+    <value>Upload (MB/s)</value>
+  </data>
+  <data name="TbSettingsSpeedTestUploadUrl" xml:space="preserve">
+    <value>Upload Speed Test URL</value>
+  </data>
+  <data name="TbSettingsSpeedTestSize" xml:space="preserve">
+    <value>Speed Test Size (MB)</value>
+  </data>
 </root>

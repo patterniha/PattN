@@ -1,3 +1,5 @@
+using System.Buffers;
+using System.Globalization;
 using Downloader;
 using DownloadService = Downloader.DownloadService;
 
@@ -5,9 +7,19 @@ namespace ServiceLib.Helper;
 
 public class DownloaderHelper : IDisposable
 {
+    private const int SpeedTestChunkSize = 64 * 1024;
+    private static readonly byte[] UploadPayloadChunk = CreateUploadPayloadChunk();
+
     public HttpMessageHandler Handler { get; init; } = HttpClientHelper.Instance.DirectHandler;
 
     public bool DisposeHandler { get; init; } = false;
+
+    private static byte[] CreateUploadPayloadChunk()
+    {
+        var buffer = new byte[SpeedTestChunkSize];
+        new Random(42).NextBytes(buffer);
+        return buffer;
+    }
 
     public async Task<string?> DownloadStringAsync(string url,
         CancellationToken cancellationToken = default)
@@ -51,11 +63,17 @@ public class DownloaderHelper : IDisposable
     }
 
     public async Task DownloadDataAsync4Speed(string url, Action<string> onProgress,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, long? maxBytes = null)
     {
         if (url.IsNullOrEmpty())
         {
             throw new ArgumentNullException(nameof(url));
+        }
+
+        if (maxBytes is > 0)
+        {
+            await DownloadDataAsync4SpeedWithLimit(url, maxBytes.Value, onProgress, cancellationToken);
+            return;
         }
 
         var downloadOpt = new DownloadConfiguration
@@ -107,6 +125,174 @@ public class DownloaderHelper : IDisposable
         };
         // progress.Invoke("......");
         await using var stream = await downloader.DownloadFileTaskAsync(url, cancellationToken);
+    }
+
+    private async Task DownloadDataAsync4SpeedWithLimit(string url, long maxBytes, Action<string> onProgress,
+        CancellationToken cancellationToken)
+    {
+        using var client = new HttpClient(GetHandler(), false)
+        {
+            Timeout = Timeout.InfiniteTimeSpan,
+        };
+        using var response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        response.EnsureSuccessStatusCode();
+
+        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+        var buffer = ArrayPool<byte>.Shared.Rent(SpeedTestChunkSize);
+        var totalRead = 0L;
+        var sampleBytes = 0L;
+        var hasValue = false;
+        double maxSpeed = 0;
+        var stopwatch = Stopwatch.StartNew();
+        var lastSampleTime = TimeSpan.Zero;
+        var lastUpdateTime = TimeSpan.Zero;
+
+        try
+        {
+            while (totalRead < maxBytes)
+            {
+                var remaining = maxBytes - totalRead;
+                var toRead = (int)Math.Min(buffer.Length, remaining);
+                var read = await stream.ReadAsync(buffer.AsMemory(0, toRead), cancellationToken);
+                if (read == 0)
+                {
+                    break;
+                }
+
+                totalRead += read;
+                sampleBytes += read;
+                var elapsed = stopwatch.Elapsed;
+                var sampleElapsed = elapsed - lastSampleTime;
+                if (sampleElapsed.TotalMilliseconds >= 250)
+                {
+                    var sampleSpeed = sampleBytes / sampleElapsed.TotalSeconds;
+                    if (sampleSpeed > maxSpeed)
+                    {
+                        maxSpeed = sampleSpeed;
+                    }
+                    hasValue = true;
+                    sampleBytes = 0;
+                    lastSampleTime = elapsed;
+                }
+
+                if (hasValue && (elapsed - lastUpdateTime).TotalMilliseconds >= 1000)
+                {
+                    lastUpdateTime = elapsed;
+                    onProgress.Invoke(FormatSpeedMbps(maxSpeed));
+                }
+            }
+
+            stopwatch.Stop();
+            if (totalRead > 0 && stopwatch.Elapsed.TotalSeconds > 0)
+            {
+                var avgSpeed = totalRead / stopwatch.Elapsed.TotalSeconds;
+                if (avgSpeed > maxSpeed)
+                {
+                    maxSpeed = avgSpeed;
+                }
+                hasValue = true;
+            }
+
+            onProgress.Invoke(hasValue && maxSpeed > 0 ? FormatSpeedMbps(maxSpeed) : "0");
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(buffer);
+        }
+    }
+
+    public async Task UploadDataAsync4Speed(string url, long totalBytes, Action<string> onProgress,
+        CancellationToken cancellationToken = default)
+    {
+        if (url.IsNullOrEmpty())
+        {
+            throw new ArgumentNullException(nameof(url));
+        }
+        if (totalBytes <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(totalBytes));
+        }
+
+        using var client = new HttpClient(GetHandler(), false)
+        {
+            Timeout = Timeout.InfiniteTimeSpan,
+        };
+        using var content = new UploadSpeedContent(UploadPayloadChunk, totalBytes, onProgress);
+        using var response = await client.PostAsync(url, content, cancellationToken);
+        content.StopTiming();
+        response.EnsureSuccessStatusCode();
+
+        var elapsedSeconds = content.ElapsedSeconds;
+        var bytesSent = content.BytesSent;
+        var finalSpeed = bytesSent > 0 && elapsedSeconds > 0
+            ? FormatSpeedMbps(bytesSent / elapsedSeconds)
+            : "0";
+        onProgress.Invoke(finalSpeed);
+    }
+
+    private static string FormatSpeedMbps(double bytesPerSecond)
+    {
+        return (bytesPerSecond / 1_000_000.0).ToString("#0.0", CultureInfo.InvariantCulture);
+    }
+
+    private sealed class UploadSpeedContent : HttpContent
+    {
+        private readonly byte[] _chunk;
+        private readonly long _totalBytes;
+        private readonly Action<string> _onProgress;
+        private readonly Stopwatch _stopwatch = new();
+        private long _bytesSent;
+
+        public UploadSpeedContent(byte[] chunk, long totalBytes, Action<string> onProgress)
+        {
+            _chunk = chunk;
+            _totalBytes = totalBytes;
+            _onProgress = onProgress;
+            Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/octet-stream");
+        }
+
+        public long BytesSent => Interlocked.Read(ref _bytesSent);
+        public double ElapsedSeconds => _stopwatch.Elapsed.TotalSeconds;
+
+        public void StopTiming() => _stopwatch.Stop();
+
+        protected override bool TryComputeLength(out long length)
+        {
+            length = _totalBytes;
+            return true;
+        }
+
+        protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context)
+        {
+            return SerializeToStreamAsync(stream, context, CancellationToken.None);
+        }
+
+        protected override async Task SerializeToStreamAsync(Stream stream, TransportContext? context,
+            CancellationToken cancellationToken)
+        {
+            Interlocked.Exchange(ref _bytesSent, 0);
+            _stopwatch.Restart();
+            var lastUpdateTime = TimeSpan.Zero;
+            var remaining = _totalBytes;
+
+            while (remaining > 0)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var count = (int)Math.Min(_chunk.Length, remaining);
+                await stream.WriteAsync(_chunk.AsMemory(0, count), cancellationToken);
+                remaining -= count;
+                var sent = Interlocked.Add(ref _bytesSent, count);
+
+                var elapsed = _stopwatch.Elapsed;
+                if ((elapsed - lastUpdateTime).TotalMilliseconds >= 1000 && elapsed.TotalSeconds > 0)
+                {
+                    lastUpdateTime = elapsed;
+                    _onProgress.Invoke(FormatSpeedMbps(sent / elapsed.TotalSeconds));
+                }
+            }
+
+            await stream.FlushAsync(cancellationToken);
+        }
     }
 
     public async Task DownloadFileAsync(FileDownloadRequest request, Action<FileDownloadState> onProgress,

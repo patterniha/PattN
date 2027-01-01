@@ -64,6 +64,8 @@ public partial class OptionSettingViewModel : MyReactiveObject, ICloseable
 
     [Reactive] public partial int SpeedTestTimeout { get; set; }
     [Reactive] public partial string SpeedTestUrl { get; set; }
+    [Reactive] public partial string SpeedTestUploadUrl { get; set; }
+    [Reactive] public partial int SpeedTestSizeMb { get; set; }
     [Reactive] public partial string SpeedPingTestUrl { get; set; }
     [Reactive] public partial string UdpTestTarget { get; set; }
     [Reactive] public partial int MixedConcurrencyCount { get; set; }
@@ -202,6 +204,10 @@ public partial class OptionSettingViewModel : MyReactiveObject, ICloseable
 
         SpeedTestTimeout = _config.SpeedTestItem.SpeedTestTimeout;
         SpeedTestUrl = _config.SpeedTestItem.SpeedTestUrl;
+        SpeedTestUploadUrl = _config.SpeedTestItem.SpeedTestUploadUrl.IsNullOrEmpty()
+            ? Global.SpeedTestUploadUrls.First()
+            : _config.SpeedTestItem.SpeedTestUploadUrl;
+        SpeedTestSizeMb = SpeedTestSizeHelper.NormalizeSizeMb(_config.SpeedTestItem.SpeedTestSizeMb);
         MixedConcurrencyCount = _config.SpeedTestItem.MixedConcurrencyCount;
         SpeedPingTestUrl = _config.SpeedTestItem.SpeedPingTestUrl;
         UdpTestTarget = _config.SpeedTestItem.UdpTestTarget;
@@ -394,6 +400,8 @@ public partial class OptionSettingViewModel : MyReactiveObject, ICloseable
         _config.SpeedTestItem.SpeedTestTimeout = SpeedTestTimeout;
         _config.SpeedTestItem.MixedConcurrencyCount = MixedConcurrencyCount;
         _config.SpeedTestItem.SpeedTestUrl = SpeedTestUrl;
+        _config.SpeedTestItem.SpeedTestUploadUrl = SpeedTestUploadUrl;
+        _config.SpeedTestItem.SpeedTestSizeMb = SpeedTestSizeHelper.NormalizeSizeMb(SpeedTestSizeMb);
         _config.SpeedTestItem.SpeedPingTestUrl = SpeedPingTestUrl;
         _config.SpeedTestItem.UdpTestTarget = UdpTestTarget;
         _config.SpeedTestItem.IPAPIUrl = IPAPIUrl;

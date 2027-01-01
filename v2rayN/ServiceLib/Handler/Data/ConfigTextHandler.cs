@@ -181,6 +181,14 @@ public static class ConfigTextHandler
         {
             config.SpeedTestItem.SpeedTestUrl = Global.SpeedTestUrls.First();
         }
+        if (config.SpeedTestItem.SpeedTestUploadUrl.IsNullOrEmpty())
+        {
+            config.SpeedTestItem.SpeedTestUploadUrl = Global.SpeedTestUploadUrls.First();
+        }
+        if (!Global.SpeedTestSizesMb.Contains(config.SpeedTestItem.SpeedTestSizeMb))
+        {
+            config.SpeedTestItem.SpeedTestSizeMb = Global.DefaultSpeedTestSizeMb;
+        }
         if (config.SpeedTestItem.SpeedPingTestUrl.IsNullOrEmpty())
         {
             config.SpeedTestItem.SpeedPingTestUrl = Global.SpeedPingTestUrls.First();

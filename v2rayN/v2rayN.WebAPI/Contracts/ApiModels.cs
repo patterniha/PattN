@@ -163,7 +163,9 @@ public sealed record SpeedTestSettingsView(
     string? SpeedPingTestUrl,
     int MixedConcurrencyCount,
     string? IPAPIUrl,
-    string? UdpTestTarget);
+    string? UdpTestTarget,
+    string? SpeedTestUploadUrl = null,
+    int SpeedTestSizeMb = Global.DefaultSpeedTestSizeMb);
 
 public sealed record WebSettingsOptionsView(
     string[] LogLevels,
@@ -187,7 +189,9 @@ public sealed record WebSettingsOptionsView(
     string[] SubConvertUrls,
     string[] GeoFilesSources,
     string[] SingboxRulesetSources,
-    string[] RoutingRulesSources);
+    string[] RoutingRulesSources,
+    string[]? SpeedTestUploadUrls = null,
+    int[]? SpeedTestSizesMb = null);
 
 public sealed record CoreTypeMapping(EConfigType ConfigType, ECoreType CoreType);
 
@@ -255,7 +259,9 @@ public sealed record SpeedTestSettingsInput(
     string SpeedPingTestUrl,
     int MixedConcurrencyCount,
     string IPAPIUrl,
-    string UdpTestTarget);
+    string UdpTestTarget,
+    string? SpeedTestUploadUrl = null,
+    int? SpeedTestSizeMb = null);
 
 public sealed record RoutingSettingsInput(string? DomainStrategy, string? DomainStrategy4Singbox);
 

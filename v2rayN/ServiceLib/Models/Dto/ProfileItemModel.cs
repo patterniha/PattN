@@ -19,11 +19,16 @@ public partial class ProfileItemModel : ReactiveObject
 
     public decimal Speed { get; set; }
 
+    public decimal UploadSpeed { get; set; }
+
     [Reactive]
     public partial string DelayVal { get; set; }
 
     [Reactive]
     public partial string SpeedVal { get; set; }
+
+    [Reactive]
+    public partial string UploadSpeedVal { get; set; }
 
     [Reactive]
     public partial string IpInfo { get; set; }

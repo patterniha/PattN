@@ -8324,5 +8324,29 @@ namespace ServiceLib.Resx {
                 return ResourceManager.GetString("XdriveService", resourceCulture);
             }
         }
+
+        public static string menuUploadSpeedServer {
+            get {
+                return ResourceManager.GetString("menuUploadSpeedServer", resourceCulture);
+            }
+        }
+
+        public static string LvTestUploadSpeed {
+            get {
+                return ResourceManager.GetString("LvTestUploadSpeed", resourceCulture);
+            }
+        }
+
+        public static string TbSettingsSpeedTestUploadUrl {
+            get {
+                return ResourceManager.GetString("TbSettingsSpeedTestUploadUrl", resourceCulture);
+            }
+        }
+
+        public static string TbSettingsSpeedTestSize {
+            get {
+                return ResourceManager.GetString("TbSettingsSpeedTestSize", resourceCulture);
+            }
+        }
     }
 }

@@ -7,7 +7,9 @@ public class ProfileExItem
 
     public int Delay { get; set; }
     public decimal Speed { get; set; }
+    public decimal UploadSpeed { get; set; }
     public int Sort { get; set; }
     public string? Message { get; set; }
+    public string? UploadMessage { get; set; }
     public string? IpInfo { get; set; }
 }

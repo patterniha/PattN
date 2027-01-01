@@ -79,7 +79,9 @@ public sealed partial class V2rayRuntime
                 Config.SpeedTestItem.SpeedPingTestUrl,
                 Config.SpeedTestItem.MixedConcurrencyCount,
                 Config.SpeedTestItem.IPAPIUrl,
-                Config.SpeedTestItem.UdpTestTarget),
+                Config.SpeedTestItem.UdpTestTarget,
+                Config.SpeedTestItem.SpeedTestUploadUrl,
+                SpeedTestSizeHelper.NormalizeSizeMb(Config.SpeedTestItem.SpeedTestSizeMb)),
             Config.RoutingBasicItem.DomainStrategy,
             Config.RoutingBasicItem.DomainStrategy4Singbox,
             Config.CoreTypeItem
@@ -112,7 +114,9 @@ public sealed partial class V2rayRuntime
         Global.SubConvertUrls.ToArray(),
         Global.GeoFilesSources.ToArray(),
         Global.SingboxRulesetSources.ToArray(),
-        Global.RoutingRulesSources.ToArray());
+        Global.RoutingRulesSources.ToArray(),
+        Global.SpeedTestUploadUrls.ToArray(),
+        Global.SpeedTestSizesMb.ToArray());
 
     public static WebEditorOptionsView GetEditorOptions() => new(
         new SubscriptionEditorOptionsView(
@@ -447,7 +451,9 @@ public sealed partial class V2rayRuntime
     public async Task<OperationView> UpdateSpeedTestSettingsAsync(SpeedTestSettingsInput input)
     {
         if (input.SpeedTestTimeout <= 0 || input.MixedConcurrencyCount <= 0
-            || !IsHttpUrl(input.SpeedTestUrl) || !IsHttpUrl(input.SpeedPingTestUrl))
+            || !IsHttpUrl(input.SpeedTestUrl) || !IsHttpUrl(input.SpeedPingTestUrl)
+            || (!string.IsNullOrEmpty(input.SpeedTestUploadUrl) && !IsHttpUrl(input.SpeedTestUploadUrl))
+            || (input.SpeedTestSizeMb.HasValue && !Global.SpeedTestSizesMb.Contains(input.SpeedTestSizeMb.Value)))
         {
             return OperationView.Fail("speedtest_settings_invalid", ApiMessageKeys.SettingsInvalidSpeedTest);
         }
@@ -460,6 +466,14 @@ public sealed partial class V2rayRuntime
             Config.SpeedTestItem.MixedConcurrencyCount = Math.Max(input.MixedConcurrencyCount, Global.SpeedTestConcurrencyCountMin);
             Config.SpeedTestItem.IPAPIUrl = input.IPAPIUrl;
             Config.SpeedTestItem.UdpTestTarget = input.UdpTestTarget;
+            if (!string.IsNullOrEmpty(input.SpeedTestUploadUrl))
+            {
+                Config.SpeedTestItem.SpeedTestUploadUrl = input.SpeedTestUploadUrl;
+            }
+            if (input.SpeedTestSizeMb.HasValue)
+            {
+                Config.SpeedTestItem.SpeedTestSizeMb = SpeedTestSizeHelper.NormalizeSizeMb(input.SpeedTestSizeMb.Value);
+            }
             await EnsureConfigSaveSucceededAsync(() => ConfigTextHandler.SaveConfig());
         });
         _events.Publish("settings-changed", new { section = "speedtest", restartRequired = false });
