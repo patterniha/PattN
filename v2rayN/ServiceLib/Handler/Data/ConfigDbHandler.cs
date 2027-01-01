@@ -877,6 +877,7 @@ public static class ConfigDbHandler
                               SubRemarks = t.SubRemarks,
                               Delay = t33?.Delay ?? 0,
                               Speed = t33?.Speed ?? 0,
+                              UploadSpeed = t33?.UploadSpeed ?? 0,
                               Sort = t33?.Sort ?? 0,
                               IpInfo = t33?.IpInfo ?? string.Empty,
                               TodayDown = (t22?.TodayDown ?? 0).ToString("D16"),
