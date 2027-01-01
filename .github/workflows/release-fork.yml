@@ -1,0 +1,179 @@
+name: Fork Test and Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag (e.g. 8.0.7-P58)'
+        required: true
+        type: string
+        default: '8.0.7-P58'
+  push:
+    branches:
+      - my-releases
+    paths:
+      - 'v2rayN/**'
+      - '.github/workflows/release-fork.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: 'recursive'
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+          dotnet-quality: 'ga'
+
+      - name: Build Code
+        run: |
+          for project in \
+            ./v2rayN/ServiceLib/ServiceLib.csproj \
+            ./v2rayN/ServiceLib.Tests/ServiceLib.Tests.csproj \
+            ./v2rayN/v2rayN.Desktop/v2rayN.Desktop.csproj \
+            ./v2rayN/v2rayN.WebAPI/v2rayN.WebAPI.csproj \
+            ./v2rayN/v2rayN.WebAPI/Tests/v2rayN.WebAPI.Tests.csproj; do
+            dotnet build "$project" -c Release
+          done
+
+      - name: Test ServiceLib
+        run: dotnet test --project ./v2rayN/ServiceLib.Tests -c Release --no-build
+
+      - name: Test WebAPI
+        run: dotnet test --project ./v2rayN/v2rayN.WebAPI/Tests/v2rayN.WebAPI.Tests.csproj -c Release --no-build
+
+  build-windows:
+    needs: test
+    if: github.event_name == 'workflow_dispatch'
+    strategy:
+      matrix:
+        variant: [wpf, desktop]
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: 'recursive'
+          fetch-depth: '0'
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+          dotnet-quality: 'ga'
+
+      - name: Validate release tag
+        shell: bash
+        env:
+          VERSION: ${{ inputs.release_tag }}
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-P[0-9]+)?$ ]] || { echo "::error::release_tag must be x.y.z-P<n> (got '$VERSION')"; exit 1; }
+          Base="$(sed -n 's/.*<Version>\([^<]*\)<\/Version>.*/\1/p' v2rayN/Directory.Build.props | head -n 1)"
+          [[ "${VERSION%%-P*}" == "$Base" ]] || { echo "::error::release_tag '$VERSION' must be based on $Base"; exit 1; }
+
+      - name: Publish AmazTool and app
+        shell: bash
+        working-directory: ./v2rayN
+        env:
+          VERSION: ${{ inputs.release_tag }}
+          VARIANT: ${{ matrix.variant }}
+          OUTPUT: ${{ github.workspace }}/out-${{ matrix.variant }}
+        run: |
+          OUT="${OUTPUT//\\//}"
+          dotnet publish ./AmazTool/AmazTool.csproj -c Release -r win-x64 -p:SelfContained=true -p:PublishTrimmed=true -p:EnableWindowsTargeting=true -p:IsAot=false -p:Version="$VERSION" -o "$OUT"
+          if [ "$VARIANT" = "wpf" ]; then
+            dotnet publish ./v2rayN.Windows/v2rayN.Windows.csproj -c Release -r win-x64 -p:SelfContained=true -p:EnableWindowsTargeting=true -p:Version="$VERSION" -o "$OUT"
+          else
+            dotnet publish ./v2rayN.Desktop/v2rayN.Desktop.csproj -c Release -r win-x64 -p:SelfContained=true -p:EnableWindowsTargeting=true -p:IsAot=false -p:Version="$VERSION" -o "$OUT"
+          fi
+          find "$OUT" -type f \( -name '*.pdb' -o -name '*.debug' -o -name '*.dbg' -o -name '*.sym' \) -delete
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: win-x64-${{ matrix.variant }}
+          path: out-${{ matrix.variant }}
+
+  release:
+    needs: build-windows
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Download WPF build
+        uses: actions/download-artifact@v8
+        with:
+          name: win-x64-wpf
+          path: stage/wpf/PattN-windows-64
+
+      - name: Download Desktop build
+        uses: actions/download-artifact@v8
+        with:
+          name: win-x64-desktop
+          path: stage/desktop/PattN-windows-64
+
+      - name: Bundle cores and rules and create zips
+        shell: bash
+        run: |
+          set -euo pipefail
+          source "$GITHUB_WORKSPACE/scripts/github-download.sh"
+
+          mkdir -p shared/bin/xray shared/bin/srss
+
+          wget -nv -O core-bin.zip "https://github.com/2dust/v2rayN-core-bin/raw/refs/heads/master/v2rayN-windows-64.zip"
+          7z x -y -ocore-bin core-bin.zip
+          cp -an core-bin/v2rayN-windows-64/. shared/
+
+          wget -nv -O xray-core.zip "https://github.com/patterniha/Xray-core/releases/latest/download/Xray-windows-64.zip"
+          7z x -y -oxray-core xray-core.zip
+          cp -f xray-core/xray* shared/bin/xray/
+
+          bash scripts/package-aether.sh "windows-64" "shared/bin"
+
+          wget -nv -O shared/bin/geosite.dat "https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/geosite.dat"
+          wget -nv -O shared/bin/geoip.dat "https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/geoip.dat"
+          wget -nv -O shared/bin/srss/geosite-category-ir.srs "https://raw.githubusercontent.com/chocolate4u/Iran-sing-box-rules/rule-set/geosite-category-ir.srs"
+          wget -nv -O shared/bin/srss/geoip-ir.srs "https://raw.githubusercontent.com/chocolate4u/Iran-sing-box-rules/rule-set/geoip-ir.srs"
+
+          cp -an shared/. stage/wpf/PattN-windows-64/
+          cp -an shared/. stage/desktop/PattN-windows-64/
+
+          mkdir -p dist
+          (cd stage/wpf && 7z a -tZip "$GITHUB_WORKSPACE/dist/PattN-windows-64.zip" PattN-windows-64 -mx1)
+          (cd stage/desktop && 7z a -tZip "$GITHUB_WORKSPACE/dist/PattN-windows-64-desktop.zip" PattN-windows-64 -mx1)
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          NOTES=$(cat <<EOF
+          PattN fork release based on \`patterniha/PattN\` 8.0.7-P57.
+
+          ### Added
+          - **Upload speed test** (\`ESpeedActionType.Uploadtest\`, menu item, separate \`Upload (MB/s)\` column, sorting, Aether support)
+          - **Selectable speed test size** (\`5\`, \`10\`, \`20\`, \`50\` MB) for both download and upload speed tests
+
+          > Note: Unsigned build produced automatically via GitHub Actions on this fork.
+          EOF
+          )
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/PattN-windows-64.zip dist/PattN-windows-64-desktop.zip --clobber
+          else
+            gh release create "$TAG" dist/PattN-windows-64.zip dist/PattN-windows-64-desktop.zip \
+              --title "PattN v$TAG" \
+              --notes "$NOTES"
+          fi
