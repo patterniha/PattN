@@ -131,6 +131,51 @@ public class ConfigDbHandlerSortServersTests
         }
     }
 
+    [Test]
+    public async Task SortServers_ByUploadSpeedVal_ShouldPlaceFailedAndUntestedNodesAfterValidNodes()
+    {
+        TestDatabase.Initialize();
+        CoreConfigTestFactory.BindAppManagerConfig(CoreConfigTestFactory.CreateConfig(ECoreType.Xray));
+        await ProfileExManager.Instance.Init();
+
+        var prefix = Guid.NewGuid().ToString("N");
+        var subId = $"{prefix}-sub-upload-speed";
+        var failed = CreateProfile($"{prefix}-failed", subId, "Failed");
+        var untested = CreateProfile($"{prefix}-untested", subId, "Untested");
+        var slow = CreateProfile($"{prefix}-slow", subId, "Slow");
+        var fast = CreateProfile($"{prefix}-fast", subId, "Fast");
+
+        await SQLiteHelper.Instance.InsertAllAsync([failed, untested, slow, fast]);
+        ProfileExManager.Instance.SetTestUploadSpeed(failed.IndexId, -1m);
+        ProfileExManager.Instance.SetTestUploadSpeed(untested.IndexId, 0m);
+        ProfileExManager.Instance.SetTestUploadSpeed(slow.IndexId, 4.2m);
+        ProfileExManager.Instance.SetTestUploadSpeed(fast.IndexId, 28.0m);
+        ProfileExManager.Instance.SetSort(failed.IndexId, 1);
+        ProfileExManager.Instance.SetSort(untested.IndexId, 2);
+        ProfileExManager.Instance.SetSort(slow.IndexId, 3);
+        ProfileExManager.Instance.SetSort(fast.IndexId, 4);
+        try
+        {
+            await (await ConfigDbHandler.SortServers(subId, nameof(EServerColName.UploadSpeedVal), asc: false)).Should().BeEqualTo(0);
+
+            var fastSort = ProfileExManager.Instance.GetSort(fast.IndexId);
+            var slowSort = ProfileExManager.Instance.GetSort(slow.IndexId);
+            var untestedSort = ProfileExManager.Instance.GetSort(untested.IndexId);
+            var failedSort = ProfileExManager.Instance.GetSort(failed.IndexId);
+
+            await (fastSort < slowSort).Should().BeTrue();
+            await (slowSort < untestedSort).Should().BeTrue();
+            await (slowSort < failedSort).Should().BeTrue();
+        }
+        finally
+        {
+            await SQLiteHelper.Instance.DeleteAsync(failed);
+            await SQLiteHelper.Instance.DeleteAsync(untested);
+            await SQLiteHelper.Instance.DeleteAsync(slow);
+            await SQLiteHelper.Instance.DeleteAsync(fast);
+        }
+    }
+
     private static ProfileItem CreateProfile(string indexId, string subid, string remarks) => new()
     {
         IndexId = indexId,

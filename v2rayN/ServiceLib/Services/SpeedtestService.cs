@@ -111,12 +111,16 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
                     break;
 
                 case ESpeedActionType.Speedtest:
-                    await RunMixedTestAsync(lstSelected, completedIds, 1, true, ct);
+                    await RunMixedTestAsync(lstSelected, completedIds, 1, true, ct, false);
+                    break;
+
+                case ESpeedActionType.Uploadtest:
+                    await RunMixedTestAsync(lstSelected, completedIds, 1, false, ct, true);
                     break;
 
                 case ESpeedActionType.Mixedtest:
                     await RunMixedTestAsync(lstSelected, completedIds, _config.SpeedTestItem.MixedConcurrencyCount, true,
-                        ct);
+                        ct, false);
                     break;
             }
             // PattN
@@ -178,7 +182,7 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
         //clear test result
         await SetTestResultAsync(lstSelected, actionType, ResUI.Speedtesting).ConfigureAwait(false);
 
-        if (lstSelected.Count > 1 && (actionType == ESpeedActionType.Speedtest || actionType == ESpeedActionType.Mixedtest))
+        if (lstSelected.Count > 1 && actionType is ESpeedActionType.Speedtest or ESpeedActionType.Uploadtest or ESpeedActionType.Mixedtest)
         {
             NoticeManager.Instance.Enqueue(ResUI.SpeedtestingPressEscToExit);
         }
@@ -202,6 +206,12 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
                     // A skipped or failed test must not leave the last speed behind for sorting.
                     ProfileExManager.Instance.SetTestSpeed(it.IndexId, 0);
                     await UpdateFunc(it.IndexId, "", message);
+                    break;
+
+                case ESpeedActionType.Uploadtest:
+                    // A skipped or failed test must not leave the last upload speed behind for sorting.
+                    ProfileExManager.Instance.SetTestUploadSpeed(it.IndexId, 0);
+                    await UpdateUploadFunc(it.IndexId, message);
                     break;
 
                 case ESpeedActionType.Mixedtest:
@@ -444,7 +454,7 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
 
     private async Task RunMixedTestAsync(List<ServerTestItem> selecteds,
         ConcurrentDictionary<string, byte> completedIds, int concurrencyCount, bool blSpeedTest,
-        CancellationToken ct = default)
+        CancellationToken ct = default, bool blUploadTest = false)
     {
         var parallelOptions = new ParallelOptions
         {
@@ -462,7 +472,14 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
                 processService = await CoreManager.Instance.LoadCoreConfigSpeedtest(it);
                 if (processService is null)
                 {
-                    await UpdateFunc(it.IndexId, "", ResUI.FailedToRunCore);
+                    if (blUploadTest)
+                    {
+                        await UpdateUploadFunc(it.IndexId, ResUI.FailedToRunCore);
+                    }
+                    else
+                    {
+                        await UpdateFunc(it.IndexId, "", ResUI.FailedToRunCore);
+                    }
                     return;
                 }
 
@@ -478,6 +495,17 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
                     else
                     {
                         await UpdateFunc(it.IndexId, "", ResUI.SpeedtestingSkip);
+                    }
+                }
+                if (blUploadTest)
+                {
+                    if (delay > 0)
+                    {
+                        await DoUploadSpeedTest(it, completedIds, innerCt);
+                    }
+                    else
+                    {
+                        await UpdateUploadFunc(it.IndexId, ResUI.SpeedtestingSkip);
                     }
                 }
             }
@@ -549,7 +577,9 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
         await UpdateFunc(it.IndexId, "", ResUI.Speedtesting);
 
         var handler = HttpClientHelper.CreateProxySocketsHttpHandler(it.Port, new());
-        var url = _config.SpeedTestItem.SpeedTestUrl;
+        var sizeMb = SpeedTestSizeHelper.NormalizeSizeMb(_config.SpeedTestItem.SpeedTestSizeMb);
+        var url = SpeedTestSizeHelper.ResolveDownloadUrl(_config.SpeedTestItem.SpeedTestUrl, sizeMb);
+        var maxBytes = SpeedTestSizeHelper.SizeMbToBytes(sizeMb);
         var timeout = _config.SpeedTestItem.SpeedTestTimeout;
         using var timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(timeout));
         using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(ct, timeoutCts.Token);
@@ -561,12 +591,51 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
         };
         await downloadHandle.DownloadDataAsync(url, async (success, msg) =>
         {
-            decimal.TryParse(msg, out var dec);
+            decimal.TryParse(msg, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var dec);
+            if (dec <= 0)
+            {
+                decimal.TryParse(msg, out dec);
+            }
             if (dec > 0)
             {
                 ProfileExManager.Instance.SetTestSpeed(it.IndexId, dec);
             }
             await UpdateFunc(it.IndexId, "", msg);
+        }, linkedCt, maxBytes);
+        completedIds.TryAdd(it.IndexId, 0);
+    }
+
+    private async Task DoUploadSpeedTest(ServerTestItem it,
+        ConcurrentDictionary<string, byte> completedIds, CancellationToken ct = default)
+    {
+        await UpdateUploadFunc(it.IndexId, ResUI.Speedtesting);
+
+        var handler = HttpClientHelper.CreateProxySocketsHttpHandler(it.Port, new());
+        var url = _config.SpeedTestItem.SpeedTestUploadUrl.IsNullOrEmpty()
+            ? Global.SpeedTestUploadUrls.First()
+            : _config.SpeedTestItem.SpeedTestUploadUrl;
+        var totalBytes = SpeedTestSizeHelper.SizeMbToBytes(_config.SpeedTestItem.SpeedTestSizeMb);
+        var timeout = _config.SpeedTestItem.SpeedTestTimeout;
+        using var timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(timeout));
+        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(ct, timeoutCts.Token);
+        var linkedCt = linkedCts.Token;
+        using var downloadHandle = new DownloadService
+        {
+            Handler = handler,
+            DisposeHandler = true,
+        };
+        await downloadHandle.UploadDataAsync(url, totalBytes, async (success, msg) =>
+        {
+            decimal.TryParse(msg, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var dec);
+            if (dec <= 0)
+            {
+                decimal.TryParse(msg, out dec);
+            }
+            if (dec > 0)
+            {
+                ProfileExManager.Instance.SetTestUploadSpeed(it.IndexId, dec);
+            }
+            await UpdateUploadFunc(it.IndexId, msg);
         }, linkedCt);
         completedIds.TryAdd(it.IndexId, 0);
     }
@@ -665,6 +734,15 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
         }
     }
 
+    private async Task UpdateUploadFunc(string indexId, string uploadSpeed)
+    {
+        await _updateFunc?.Invoke(new() { IndexId = indexId, UploadSpeed = uploadSpeed });
+        if (indexId.IsNotEmpty() && uploadSpeed.IsNotEmpty())
+        {
+            ProfileExManager.Instance.SetTestUploadMessage(indexId, uploadSpeed);
+        }
+    }
+
     private async Task UpdateIpInfoFunc(string indexId, string ip)
     {
         await _updateFunc?.Invoke(new() { IndexId = indexId, IpInfo = ip });
@@ -716,6 +794,10 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
                         await DoAetherTest(it, true, completedIds, ct);
                         break;
 
+                    case ESpeedActionType.Uploadtest:
+                        await DoAetherTest(it, false, completedIds, ct, true);
+                        break;
+
                     default:
                         await UpdateFunc(it.IndexId, ResUI.SpeedtestingSkip);
                         completedIds.TryAdd(it.IndexId, 0);
@@ -743,7 +825,7 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
     /// its reason (critique 24); and a speed test that did not finish, because a session start ended the test, is skipped.
     /// </summary>
     private async Task DoAetherTest(ServerTestItem it, bool withSpeedTest,
-        ConcurrentDictionary<string, byte> completedIds, CancellationToken ct = default)
+        ConcurrentDictionary<string, byte> completedIds, CancellationToken ct = default, bool withUploadTest = false)
     {
         var delayShown = false;
         var speedDone = false;
@@ -769,6 +851,19 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
                     }
                     speedDone = true;
                 }
+                if (withUploadTest)
+                {
+                    if (delay > 0)
+                    {
+                        it.Port = port;
+                        await DoUploadSpeedTest(it, completedIds, token);
+                    }
+                    else
+                    {
+                        await UpdateUploadFunc(it.IndexId, ResUI.SpeedtestingSkip);
+                    }
+                    speedDone = true;
+                }
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)
             {
@@ -790,6 +885,10 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
         if (withSpeedTest && !speedDone)
         {
             await UpdateFunc(it.IndexId, "", ResUI.SpeedtestingSkip);
+        }
+        if (withUploadTest && !speedDone)
+        {
+            await UpdateUploadFunc(it.IndexId, ResUI.SpeedtestingSkip);
         }
         completedIds.TryAdd(it.IndexId, 0);
     }

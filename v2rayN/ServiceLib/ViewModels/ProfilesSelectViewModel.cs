@@ -202,8 +202,10 @@ public partial class ProfilesSelectViewModel : MyReactiveObject, ICloseable
                         Sort = t33?.Sort ?? 0,
                         Delay = t33?.Delay ?? 0,
                         Speed = t33?.Speed ?? 0,
+                        UploadSpeed = t33?.UploadSpeed ?? 0,
                         DelayVal = t33?.Delay != 0 ? $"{t33?.Delay}" : string.Empty,
                         SpeedVal = t33?.Speed > 0 ? $"{t33?.Speed}" : t33?.Message ?? string.Empty,
+                        UploadSpeedVal = t33?.UploadSpeed > 0 ? $"{t33?.UploadSpeed}" : t33?.UploadMessage ?? string.Empty,
                         IpInfo = t33?.IpInfo ?? string.Empty,
                     }).OrderBy(t => t.Sort).ToList();
 

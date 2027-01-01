@@ -586,6 +586,9 @@ public sealed partial class V2rayRuntime
         decimal? speed = decimal.TryParse(result.Speed, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var parsedSpeed)
             ? parsedSpeed
             : null;
+        decimal? uploadSpeed = decimal.TryParse(result.UploadSpeed, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var parsedUploadSpeed)
+            ? parsedUploadSpeed
+            : null;
         _events.Publish("speedtest-result", new
         {
             code = ApiMessageKeys.SpeedTestResult,
@@ -593,12 +596,13 @@ public sealed partial class V2rayRuntime
             indexId = result.IndexId,
             delay,
             speed,
+            uploadSpeed,
             ipInfo = result.IpInfo,
-            rawResult = delay is null && speed is null ? (result.Delay ?? result.Speed) : null,
+            rawResult = delay is null && speed is null && uploadSpeed is null ? (result.Delay ?? result.Speed ?? result.UploadSpeed) : null,
         });
         if (!string.IsNullOrEmpty(result.IndexId))
         {
-            AddLog("speedtest", $"{result.IndexId}: delay={result.Delay}, speed={result.Speed}");
+            AddLog("speedtest", $"{result.IndexId}: delay={result.Delay}, speed={result.Speed}, uploadSpeed={result.UploadSpeed}");
         }
         return Task.CompletedTask;
     });

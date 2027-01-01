@@ -798,7 +798,7 @@
                     <Grid
                         Margin="{StaticResource Margin4}"
                         ColumnDefinitions="Auto,Auto,*"
-                        RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                        RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
                         <TextBlock
                             Grid.Row="1"
                             Grid.Column="0"
@@ -844,9 +844,9 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsSpeedPingTestUrl}" />
+                            Text="{x:Static resx:ResUI.TbSettingsSpeedTestUploadUrl}" />
                         <ComboBox
-                            x:Name="cmbSpeedPingTestUrl"
+                            x:Name="cmbSpeedTestUploadUrl"
                             Grid.Row="4"
                             Grid.Column="1"
                             Width="300"
@@ -858,24 +858,51 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsUdpTestUrl}" />
+                            Text="{x:Static resx:ResUI.TbSettingsSpeedTestSize}" />
                         <ComboBox
-                            x:Name="cmbUdpTestTarget"
+                            x:Name="cmbSpeedTestSize"
                             Grid.Row="5"
                             Grid.Column="1"
                             Width="200"
-                            Margin="{StaticResource Margin4}"
-                            IsEditable="True" />
+                            Margin="{StaticResource Margin4}" />
 
                         <TextBlock
                             Grid.Row="6"
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
+                            Text="{x:Static resx:ResUI.TbSettingsSpeedPingTestUrl}" />
+                        <ComboBox
+                            x:Name="cmbSpeedPingTestUrl"
+                            Grid.Row="6"
+                            Grid.Column="1"
+                            Width="300"
+                            Margin="{StaticResource Margin4}"
+                            IsEditable="True" />
+
+                        <TextBlock
+                            Grid.Row="7"
+                            Grid.Column="0"
+                            Margin="{StaticResource Margin4}"
+                            VerticalAlignment="Center"
+                            Text="{x:Static resx:ResUI.TbSettingsUdpTestUrl}" />
+                        <ComboBox
+                            x:Name="cmbUdpTestTarget"
+                            Grid.Row="7"
+                            Grid.Column="1"
+                            Width="200"
+                            Margin="{StaticResource Margin4}"
+                            IsEditable="True" />
+
+                        <TextBlock
+                            Grid.Row="8"
+                            Grid.Column="0"
+                            Margin="{StaticResource Margin4}"
+                            VerticalAlignment="Center"
                             Text="{x:Static resx:ResUI.TbSettingsIPAPIUrl}" />
                         <ComboBox
                             x:Name="cmbIPAPIUrl"
-                            Grid.Row="6"
+                            Grid.Row="8"
                             Grid.Column="1"
                             Width="300"
                             Margin="{StaticResource Margin4}"

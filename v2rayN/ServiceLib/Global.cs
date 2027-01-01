@@ -192,9 +192,26 @@ public class Global
         @"https://cachefly.cachefly.net/100mb.test",
         @"https://cachefly.cachefly.net/1mb.test",
         @"https://cachefly.cachefly.net/10mb.test",
+        @"https://speed.cloudflare.com/__down?bytes=5000000",
         @"https://speed.cloudflare.com/__down?bytes=10000000",
+        @"https://speed.cloudflare.com/__down?bytes=20000000",
         @"https://speed.cloudflare.com/__down?bytes=50000000",
         @"https://speed.cloudflare.com/__down?bytes=99999999",
+    ];
+
+    public static readonly List<string> SpeedTestUploadUrls =
+    [
+        @"https://speed.cloudflare.com/__up",
+    ];
+
+    public const int DefaultSpeedTestSizeMb = 10;
+
+    public static readonly List<int> SpeedTestSizesMb =
+    [
+        5,
+        10,
+        20,
+        50,
     ];
 
     public static readonly List<string> SpeedPingTestUrls =

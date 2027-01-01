@@ -154,11 +154,27 @@ public class ProfileExManager
         IndexIdEnqueue(indexId);
     }
 
+    public void SetTestUploadSpeed(string indexId, decimal uploadSpeed)
+    {
+        var profileEx = GetProfileExItem(indexId);
+
+        profileEx.UploadSpeed = uploadSpeed;
+        IndexIdEnqueue(indexId);
+    }
+
     public void SetTestMessage(string indexId, string message)
     {
         var profileEx = GetProfileExItem(indexId);
 
         profileEx.Message = message;
+        IndexIdEnqueue(indexId);
+    }
+
+    public void SetTestUploadMessage(string indexId, string message)
+    {
+        var profileEx = GetProfileExItem(indexId);
+
+        profileEx.UploadMessage = message;
         IndexIdEnqueue(indexId);
     }
 

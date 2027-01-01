@@ -49,6 +49,8 @@ public partial class OptionSettingWindow : WindowBase<OptionSettingViewModel>
         cmbMixedConcurrencyCount.ItemsSource = Enumerable.Range(Global.SpeedTestConcurrencyCountMin, 20).ToList();
         cmbSpeedTestTimeout.ItemsSource = Enumerable.Range(2, 5).Select(i => i * 5).ToList();
         cmbSpeedTestUrl.ItemsSource = Global.SpeedTestUrls;
+        cmbSpeedTestUploadUrl.ItemsSource = Global.SpeedTestUploadUrls;
+        cmbSpeedTestSize.ItemsSource = Global.SpeedTestSizesMb;
         cmbSpeedPingTestUrl.ItemsSource = Global.SpeedPingTestUrls;
         cmbUdpTestTarget.ItemsSource = Global.UdpTestTargets;
         cmbSubConvertUrl.ItemsSource = Global.SubConvertUrls;
@@ -114,6 +116,8 @@ public partial class OptionSettingWindow : WindowBase<OptionSettingViewModel>
 
             this.Bind(ViewModel, vm => vm.SpeedTestTimeout, v => v.cmbSpeedTestTimeout.SelectedValue).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.SpeedTestUrl, v => v.cmbSpeedTestUrl.Text).DisposeWith(disposables);
+            this.Bind(ViewModel, vm => vm.SpeedTestUploadUrl, v => v.cmbSpeedTestUploadUrl.Text).DisposeWith(disposables);
+            this.Bind(ViewModel, vm => vm.SpeedTestSizeMb, v => v.cmbSpeedTestSize.SelectedValue).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.SpeedPingTestUrl, v => v.cmbSpeedPingTestUrl.Text).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.UdpTestTarget, v => v.cmbUdpTestTarget.Text).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.MixedConcurrencyCount, v => v.cmbMixedConcurrencyCount.SelectedValue).DisposeWith(disposables);

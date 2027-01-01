@@ -162,6 +162,8 @@ public class SpeedTestItem
 {
     public int SpeedTestTimeout { get; set; }
     public string SpeedTestUrl { get; set; }
+    public string SpeedTestUploadUrl { get; set; }
+    public int SpeedTestSizeMb { get; set; }
     public string SpeedPingTestUrl { get; set; }
     public int MixedConcurrencyCount { get; set; }
     public string IPAPIUrl { get; set; }
